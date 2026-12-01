@@ -477,11 +477,7 @@ export function KeboDoc<T>({
         lineHeight: 1.45,
       }}
     >
-      {/*
-       * On paper the margins come from @page, and the footer and page numbers are drawn in the bottom margin of every
-       * page. A table's last row never starts a page: a totals row a page gives as `foot` (the packing list's Total)
-       * stays with the row before it, as the money total does below.
-       */}
+      {/* On paper the margins come from @page, and the footer and page numbers are drawn in the bottom margin of every page. */}
       <style>{`@page { size: A4; margin: ${MARGIN.top}px ${MARGIN.side}px ${MARGIN.bottom}px;
   @bottom-left { content: ${cssString(footLeft)}; font: 11.5px ${SANS}; color: ${TEXT_2}; vertical-align: top; padding-top: 12px; border-top: 1px solid ${RULE}; }
   @bottom-center { content: ${cssString(thanks)}; text-align: center; font: 11.5px ${SANS}; color: ${TEXT_2}; vertical-align: top; padding-top: 12px; border-top: 1px solid ${RULE}; }
@@ -690,8 +686,8 @@ ${paperZoomCss(".kebo-doc")}`}</style>
                 </tr>
               ))}
               {((g.sums ?? []).length > 0 || g.total) && (
-                // The total stays with the last item: alone on the next page it printed under the column names
-                // with no items between them.
+                // The total stays with the last item: alone on the next page it printed under the column names with
+                // no items between them. A totals row given as `foot` is kept by the last-row rule in <style> above.
                 <tr style={{ breakInside: "avoid", breakBefore: "avoid" }}>
                   <td colSpan={columns.length} style={{ padding: "16px 0 0" }}>
                     <Totals sums={g.sums ?? []} total={g.total ?? null} lang={lang} />
