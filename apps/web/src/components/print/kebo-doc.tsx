@@ -477,13 +477,18 @@ export function KeboDoc<T>({
         lineHeight: 1.45,
       }}
     >
-      {/* On paper the margins come from @page, and the footer and page numbers are drawn in the bottom margin of every page. */}
+      {/*
+       * On paper the margins come from @page, and the footer and page numbers are drawn in the bottom margin of every
+       * page. A table's last row never starts a page: a totals row a page gives as `foot` (the packing list's Total)
+       * stays with the row before it, as the money total does below.
+       */}
       <style>{`@page { size: A4; margin: ${MARGIN.top}px ${MARGIN.side}px ${MARGIN.bottom}px;
   @bottom-left { content: ${cssString(footLeft)}; font: 11.5px ${SANS}; color: ${TEXT_2}; vertical-align: top; padding-top: 12px; border-top: 1px solid ${RULE}; }
   @bottom-center { content: ${cssString(thanks)}; text-align: center; font: 11.5px ${SANS}; color: ${TEXT_2}; vertical-align: top; padding-top: 12px; border-top: 1px solid ${RULE}; }
   @bottom-right { content: "Page " counter(page) " of " counter(pages); text-align: right; font: 11.5px ${SANS}; color: ${TEXT_2}; vertical-align: top; padding-top: 12px; border-top: 1px solid ${RULE}; }
 }
 @media print { .kebo-doc { width: auto !important; min-height: 0 !important; padding: 0 !important; } .kebo-doc-foot { display: none !important; } }
+.kebo-doc table > tbody > tr:last-child { break-before: avoid; }
 ${paperZoomCss(".kebo-doc")}`}</style>
       {watermark && (
         // The stamp (DRAFT, VOID, PREVIEW) is meant to be faint behind the paper, so it is drawn (CSS content) and
@@ -685,7 +690,9 @@ ${paperZoomCss(".kebo-doc")}`}</style>
                 </tr>
               ))}
               {((g.sums ?? []).length > 0 || g.total) && (
-                <tr style={{ breakInside: "avoid" }}>
+                // The total stays with the last item: alone on the next page it printed under the column names
+                // with no items between them.
+                <tr style={{ breakInside: "avoid", breakBefore: "avoid" }}>
                   <td colSpan={columns.length} style={{ padding: "16px 0 0" }}>
                     <Totals sums={g.sums ?? []} total={g.total ?? null} lang={lang} />
                   </td>
