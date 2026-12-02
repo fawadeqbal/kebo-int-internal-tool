@@ -145,7 +145,9 @@ describe("messages", () => {
     await api(app, manager).post(`/orders/${order.id}/payments`, { kind: "deposit", amount: 35850, currency: "USD", paidOn: today }).expect(201);
     const [paid] = await bell(sana, "payment.in");
     expect(paid!.title).toBe(`Payment in: USD 35,850 from ${customer} (${order.refNo})`);
-    expect(paid!.message!.sentence).toBe(`${customer} paid USD 35,850 on ${order.refNo}, received ${new Date(`${today}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}.`);
+    // The company's default date format, as the app writes every day: two digits ("03 Dec 2026").
+    const received = new Date(`${today}T00:00:00Z`).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" });
+    expect(paid!.message!.sentence).toBe(`${customer} paid USD 35,850 on ${order.refNo}, received ${received}.`);
     expect(paid!.message!.money).toEqual(
       expect.arrayContaining([
         { label: "Received", value: "USD 35,850" },
