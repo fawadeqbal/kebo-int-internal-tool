@@ -2,6 +2,7 @@ import type { INestApplication } from "@nestjs/common";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { FIRST_COMPANY_ID } from "@kebo/database";
 import { messageLine, type Message } from "@kebo/shared";
+import { formatDate } from "@kebo/utils";
 import { api, signIn, startApp } from "./app";
 import { PrismaService } from "../src/database/prisma.service";
 import { CompanyMail } from "../src/common/notify/company-mail";
@@ -145,7 +146,7 @@ describe("messages", () => {
     await api(app, manager).post(`/orders/${order.id}/payments`, { kind: "deposit", amount: 35850, currency: "USD", paidOn: today }).expect(201);
     const [paid] = await bell(sana, "payment.in");
     expect(paid!.title).toBe(`Payment in: USD 35,850 from ${customer} (${order.refNo})`);
-    expect(paid!.message!.sentence).toBe(`${customer} paid USD 35,850 on ${order.refNo}, received ${new Date(`${today}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}.`);
+    expect(paid!.message!.sentence).toBe(`${customer} paid USD 35,850 on ${order.refNo}, received ${formatDate(today)}.`);
     expect(paid!.message!.money).toEqual(
       expect.arrayContaining([
         { label: "Received", value: "USD 35,850" },
