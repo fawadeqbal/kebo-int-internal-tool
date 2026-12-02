@@ -207,16 +207,15 @@ class Outbox extends ChangeNotifier {
         bytes: bytes,
         fileName: s.fileName!,
         fields: {for (final e in s.fields.entries) e.key: _fill(e.value) as String?},
-        oldNames: s.names == null,
+        names: s.names,
       );
     } else {
       final body = _fill(s.body) ?? const <String, Object?>{};
       // A POST carries its step's id as a one-time key: sent again after a lost answer, the server does it once.
-      final old = s.names == null;
       reply = switch (s.method) {
-        'PUT' => await api.put(path, body, oldNames: old),
-        'PATCH' => await api.patch(path, body, oldNames: old),
-        _ => await api.postOnce(path, body, 'out-${s.id}', oldNames: old),
+        'PUT' => await api.put(path, body, names: s.names),
+        'PATCH' => await api.patch(path, body, names: s.names),
+        _ => await api.postOnce(path, body, 'out-${s.id}', names: s.names),
       };
     }
     if (s.key != null) {
@@ -229,7 +228,7 @@ class Outbox extends ChangeNotifier {
   /// Someone changed the guarded value since it was typed: true, with their value kept for the sheet.
   Future<bool> _conflict(OutStep s) async {
     final g = s.guard!;
-    final now = await api.get(g['get']! as String, oldNames: s.names == null);
+    final now = await api.get(g['get']! as String, names: s.names);
     final where = (g['where'] as Map<String, dynamic>?) ?? const {};
     final row = now
         .listAt(g['list']! as String)

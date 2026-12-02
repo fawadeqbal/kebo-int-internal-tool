@@ -8,6 +8,9 @@ import 'download.dart';
 import 'keep.dart';
 
 import 'json.dart';
+import 'names.dart';
+
+export 'names.dart';
 
 /// The server's error: always `{ message | error, code?, fieldErrors?, ... }`.
 class ApiException implements Exception {
@@ -103,11 +106,6 @@ String notKeptMessage(String path) {
   return "$what isn't on the phone. Open it once while online.";
 }
 
-/// The names this app reads in answers: `supplier` (once `factory`). Sent as `x-names` with every call, so the
-/// server answers with the new names only. A save queued by an app from before (no names of its own) goes without
-/// it, as that app sent it: its fields are read the old way and its answer carries the old names beside the new.
-const kNames = 'supplier.2';
-
 /// Talks to `<server>/api/...` with the bearer token.
 class Api {
   Api({required String server, Dio? dio}) : _dio = dio ?? Dio() {
@@ -120,7 +118,9 @@ class Api {
       InterceptorsWrapper(
         onRequest: (o, h) {
           if (token != null) o.headers['Authorization'] = 'Bearer $token';
-          if (o.extra['oldNames'] != true) o.headers['x-names'] = kNames;
+          // The names this call is written in: today's, or a queued save's own (none for one from before).
+          final names = o.extra.containsKey('names') ? o.extra['names'] as String? : kNames;
+          if (names != null) o.headers['x-names'] = names;
           h.next(o);
         },
       ),
@@ -156,10 +156,10 @@ class Api {
   set server(String v) =>
       _dio.options.baseUrl = v.trim().replaceAll(RegExp(r'/+$'), '').replaceAll(RegExp(r'/api$'), '');
 
-  /// [oldNames]: asked as an app from before the rename (a queued save's check); never kept.
-  Future<Json> get(String path, {Map<String, Object?>? query, bool oldNames = false}) async {
-    final data = oldNames
-        ? await _send(() => _dio.get<Object?>(path, queryParameters: _clean(query), options: _old))
+  /// [names]: other than today's for a queued save's check (null: as the app from before asked); then never kept.
+  Future<Json> get(String path, {Map<String, Object?>? query, String? names = kNames}) async {
+    final data = names != kNames
+        ? await _send(() => _dio.get<Object?>(path, queryParameters: _clean(query), options: _names(names)))
         : await _read(path, query);
     return data is Map<String, dynamic> ? data : <String, dynamic>{};
   }
@@ -181,20 +181,20 @@ class Api {
 
   /// A money save that must happen once: the server keeps the answer for [once] (its Idempotency-Key), so sending
   /// it again (the answer was lost, the waiting saves go again) does nothing twice and gets the first answer.
-  /// [oldNames]: a save queued by the app from before the rename, sent as it would have sent it.
-  Future<Json> postOnce(String path, Object? body, String once, {bool oldNames = false}) => _map(
+  /// [names]: the names a queued save was written in (null: by the app from before the rename), sent with it.
+  Future<Json> postOnce(String path, Object? body, String once, {String? names = kNames}) => _map(
     () => _dio.post<Object?>(
       path,
       data: body ?? const <String, Object?>{},
-      options: Options(headers: {'Idempotency-Key': once}, extra: {'oldNames': oldNames}),
+      options: Options(headers: {'Idempotency-Key': once}, extra: {'names': names}),
     ),
   );
-  Future<Json> put(String path, Object body, {bool oldNames = false}) =>
-      _map(() => _dio.put<Object?>(path, data: body, options: oldNames ? _old : null));
-  Future<Json> patch(String path, Object body, {bool oldNames = false}) =>
-      _map(() => _dio.patch<Object?>(path, data: body, options: oldNames ? _old : null));
+  Future<Json> put(String path, Object body, {String? names = kNames}) =>
+      _map(() => _dio.put<Object?>(path, data: body, options: _names(names)));
+  Future<Json> patch(String path, Object body, {String? names = kNames}) =>
+      _map(() => _dio.patch<Object?>(path, data: body, options: _names(names)));
 
-  static final _old = Options(extra: {'oldNames': true});
+  static Options _names(String? names) => Options(extra: {'names': names});
   Future<void> delete(String path) => _send(() => _dio.delete<Object?>(path));
 
   /// A DELETE that says what to delete in its body.
@@ -241,7 +241,7 @@ class Api {
     required String fileName,
     Map<String, String?> fields = const {},
     void Function(double)? progress,
-    bool oldNames = false,
+    String? names = kNames,
   }) => _map(
     () => _dio.post<Object?>(
       path,
@@ -253,7 +253,7 @@ class Api {
       options: Options(
         sendTimeout: const Duration(minutes: 5),
         receiveTimeout: const Duration(minutes: 2),
-        extra: {'oldNames': oldNames},
+        extra: {'names': names},
       ),
       onSendProgress: progress == null ? null : (sent, total) => total > 0 ? progress(sent / total) : null,
     ),

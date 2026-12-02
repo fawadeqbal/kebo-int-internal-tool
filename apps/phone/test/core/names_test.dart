@@ -49,6 +49,55 @@ void main() {
     api.net.stop();
   });
 
+  test('a save queued now keeps its names through a restart of the app', () async {
+    final (api, box, server, store) = _setup({
+      '/api/expenses': {'id': 'e1'},
+    });
+    server.offline = true;
+    await (box.chain('Expense')..post('/api/expenses', {'amount': '5'}, idAt: 'id')).send();
+    // The app is closed and opened again: a new outbox reads outbox.json.
+    final again = Outbox(api, store)..owner = 'me';
+    await again.load();
+    expect(again.steps.single.names, kNames);
+    server.offline = false;
+    expect(await api.net.check(), isTrue);
+    await again.flush();
+    expect([for (final c in server.calls) '${c.method} ${c.path} ${_names(c)}'], ['POST /api/expenses supplier.2']);
+    api.net.stop();
+  });
+
+  test('a save goes with the names it was written in, not with today\'s', () async {
+    final (api, box, server, store) = _setup({
+      '/api/expenses': {'id': 'e1'},
+    });
+    // Written by a version that read other names than today's (here the compound names only).
+    await store.write(
+      'outbox.json',
+      jsonEncode({
+        'steps': [
+          {
+            'id': 's1',
+            'group': 'g1',
+            'label': 'Expense',
+            'method': 'POST',
+            'path': '/api/expenses',
+            'owner': 'me',
+            'body': {'amount': '5'},
+            'fields': <String, Object?>{},
+            'idAt': 'id',
+            'names': 'supplier',
+            'at': '2026-12-01T10:00:00.000',
+            'errorData': <String, Object?>{},
+          },
+        ],
+      }),
+    );
+    await box.load();
+    await box.flush();
+    expect([for (final c in server.calls) '${c.method} ${c.path} ${_names(c)}'], ['POST /api/expenses supplier']);
+    api.net.stop();
+  });
+
   test('a save the app from before left waiting goes as it sent it: no names, its fields, its addresses', () async {
     final (api, box, server, store) = _setup({
       '/api/orders/o1/factory-payments': {'createdId': 'fp1'},
@@ -175,8 +224,10 @@ void main() {
         'factory': {'name': 'Ruian'},
       },
     });
-    await store.write(ReadCache.fileName(cache.owner, url, names: null), old);
+    final oldFile = ReadCache.fileName(cache.owner, url, names: null);
+    await store.write(oldFile, old);
     expect(await cache.get(url), isNull);
+    expect(await store.read(oldFile), isNull, reason: 'what the app from before kept is dropped, once');
     await cache.put(url, {
       'supplier': {'name': 'Ruian'},
     });

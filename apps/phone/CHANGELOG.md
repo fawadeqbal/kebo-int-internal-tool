@@ -7,10 +7,10 @@ Versions and builds follow `tool/src/version.dart`; tags are `phone-v<version>`.
 
 "Supplier" everywhere, as on the web.
 
-- Suppliers, their prices, offers and payments are called suppliers, and the app asks the server in the new names.
+- What the app called a factory is a supplier: on the screens, in the price requests and offers, and in paying them. The app asks the server in the new names.
 - A link to a supplier opens it in the app, by its new address or its old one.
 - Saves made with no signal by the app before this update still go when the signal is back, exactly as that app would have sent them.
-- Pages kept for when there is no signal are kept again: open them once online after updating.
+- Pages kept from before this update for when there is no signal are dropped once; the app keeps them again as you use it online.
 - "Confirmed" orders are orange, as on the web: they wait on us.
 
 ## 3.0.0-beta.7 — 2026-11-16

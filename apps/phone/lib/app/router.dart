@@ -117,8 +117,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/search', builder: (context, state) => const SearchScreen()),
       GoRoute(
         path: '/partners',
-        builder: (context, state) =>
-            PartnersScreen(suppliers: const {'suppliers', 'factories'}.contains(state.uri.queryParameters['kind'])),
+        builder: (context, state) => PartnersScreen(suppliers: state.uri.queryParameters['kind'] == 'suppliers'),
         routes: [
           GoRoute(
             path: 'customer/:id',
