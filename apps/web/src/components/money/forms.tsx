@@ -276,7 +276,7 @@ const rateText = (r: number) => r.toFixed(4).replace(/\.?0+$/, "");
  */
 export function SupplierPaymentForm({
   action,
-  suppliers: suppliers,
+  suppliers,
   people,
   orderCurrency,
   fx,

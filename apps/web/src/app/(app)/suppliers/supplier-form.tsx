@@ -31,7 +31,7 @@ const stepOfField = (k: string): SupplierStep => (CONTACT_KEYS.has(k) ? "contact
  */
 function SupplierForm({
   action,
-  supplier: supplier,
+  supplier,
   people,
   meId,
   onSaved,
@@ -146,7 +146,7 @@ function SupplierForm({
  */
 export function SupplierPanel({
   action,
-  supplier: supplier,
+  supplier,
   people,
   meId,
   onRecord,

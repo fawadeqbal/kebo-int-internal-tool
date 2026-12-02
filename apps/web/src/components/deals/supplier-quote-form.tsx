@@ -287,7 +287,7 @@ export function offerChanges(a: QuoteState, b: QuoteState): OfferChange[] {
   const plan = (x: QuoteState) => (x.parts.length ? x.parts.map((p) => `${p.share}%`).join(" / ") : "");
   const warranty = (x: QuoteState) => (x.warrantyMonths.trim() ? `${x.warrantyMonths.trim()} months from ${WARRANTY_FROM_LABEL[x.warrantyFrom]}` : "");
   const all: (OfferChange & { same: boolean })[] = [
-    { key: "supplier", label: "Supplier", from: a.supplier?.name ?? "", to: b.supplier?.name ?? "", part: "factory", same: (a.supplier?.id ?? a.supplier?.name) === (b.supplier?.id ?? b.supplier?.name) },
+    { key: "factory", label: "Supplier", from: a.supplier?.name ?? "", to: b.supplier?.name ?? "", part: "factory", same: (a.supplier?.id ?? a.supplier?.name) === (b.supplier?.id ?? b.supplier?.name) },
     { key: "receivedOn", label: "Received on", from: day(a.receivedOn), to: day(b.receivedOn), part: "factory", same: a.receivedOn === b.receivedOn },
     { key: "validUntil", label: "Valid until", from: day(a.validUntil), to: day(b.validUntil), part: "factory", same: a.validUntil === b.validUntil },
     { key: "reference", label: "Their reference", from: short(a.reference), to: short(b.reference), part: "factory", same: a.reference.trim() === b.reference.trim() },
@@ -477,7 +477,10 @@ export function OfferHeaderForm({
         ? { taxIncluded: start.taxIncluded, taxRate: start.taxRate }
         : k === "lead"
           ? { leadDays: start.leadDays, leadFrom: start.leadFrom, leadTime: start.leadTime }
-          : k === "warrantyMonths"
+          : // The supplier's change keeps its stored key, "factory" (kept in the offer's history; R3 renames it).
+            k === "factory"
+            ? { supplier: start.supplier }
+            : k === "warrantyMonths"
             ? { warrantyMonths: start.warrantyMonths, warrantyFrom: start.warrantyFrom }
             : { [k]: start[k as keyof QuoteState] };
     setS((x) => ({ ...x, ...back }));
@@ -640,10 +643,10 @@ export function OfferHeaderForm({
                   htmlFor="factory"
                   required
                   error={st.errors?.supplierId ?? st.errors?.newSupplierName}
-                  className={cn("md:col-span-2", changedField("supplier"))}
+                  className={cn("md:col-span-2", changedField("factory"))}
                 >
                   <SupplierPicker value={s.supplier} search={searchSuppliers} asked={asked} error={st.errors?.supplierId} onChange={(f) => set("supplier", f)} onNew={setAdding} contact={addedContact} />
-                  {changedNote("supplier")}
+                  {changedNote("factory")}
                 </Field>
                 <Field label="Received on" htmlFor="receivedOn" required error={st.errors?.receivedOn} className={changedField("receivedOn")}>
                   <Input id="receivedOn" type="date" value={s.receivedOn} max={today} onChange={(e) => set("receivedOn", e.target.value)} />
