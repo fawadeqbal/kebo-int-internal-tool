@@ -484,6 +484,7 @@ export function KeboDoc<T>({
   @bottom-right { content: "Page " counter(page) " of " counter(pages); text-align: right; font: 11.5px ${SANS}; color: ${TEXT_2}; vertical-align: top; padding-top: 12px; border-top: 1px solid ${RULE}; }
 }
 @media print { .kebo-doc { width: auto !important; min-height: 0 !important; padding: 0 !important; } .kebo-doc-foot { display: none !important; } }
+.kebo-doc table > tbody > tr:last-child { break-before: avoid; }
 ${paperZoomCss(".kebo-doc")}`}</style>
       {watermark && (
         // The stamp (DRAFT, VOID, PREVIEW) is meant to be faint behind the paper, so it is drawn (CSS content) and
@@ -685,7 +686,9 @@ ${paperZoomCss(".kebo-doc")}`}</style>
                 </tr>
               ))}
               {((g.sums ?? []).length > 0 || g.total) && (
-                <tr style={{ breakInside: "avoid" }}>
+                // The total stays with the last item: alone on the next page it printed under the column names with
+                // no items between them. A totals row given as `foot` is kept by the last-row rule in <style> above.
+                <tr style={{ breakInside: "avoid", breakBefore: "avoid" }}>
                   <td colSpan={columns.length} style={{ padding: "16px 0 0" }}>
                     <Totals sums={g.sums ?? []} total={g.total ?? null} lang={lang} />
                   </td>

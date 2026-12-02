@@ -30,6 +30,14 @@ async function partsOf(page: Page) {
 
 const pages = appRoutes().filter((r) => r.area === "app" && !r.forwards && r.route !== "/loading-preview");
 
+/**
+ * Tabs that follow the calendar: how many of the skeleton's may be missing there (two on every other page).
+ * Company costs has a tab for each kind of cost in this month, and the demo's costs are dated up to six days back
+ * from today: on a month's first days three kinds (hotel, travel, samples) are still in last month, and Removed is
+ * there only once a cost was removed. So the page shows 5 to 9 tabs for the skeleton's 9.
+ */
+const TABS_MAY_MISS: Record<string, number> = { "/money/company-costs": 4 };
+
 test.describe("every page loads in its own shape", () => {
   for (const r of pages) {
     test(r.route, async ({ page }) => {
@@ -44,11 +52,13 @@ test.describe("every page loads in its own shape", () => {
       await expect(page.locator("main [data-preview]")).toBeAttached();
       const skeleton = await partsOf(page);
       // The parts, their order and the record's side panel must be the same. A count may run up to two short of
-      // the skeleton's: a list's tabs and facts that show only when they have something (the demo data varies).
+      // the skeleton's: a list's tabs and facts that show only when they have something (the demo data varies);
+      // tabs that follow the calendar may run shorter (TABS_MAY_MISS).
       const name = (x: string) => x.replace(/:\d+$/, "");
       const n = (x: string) => Number(/:(\d+)$/.exec(x)?.[1] ?? 0);
+      const short = (x: string) => (x.startsWith("tabs:") ? (TABS_MAY_MISS[r.route] ?? 2) : 2);
       expect(skeleton.map(name), `the skeleton of ${r.route} (lib/page-shapes.ts) against the page`).toEqual(real.map(name));
-      const off = real.filter((x, i) => n(skeleton[i]!) - n(x) < 0 || n(skeleton[i]!) - n(x) > 2 || (/^(record-tabs|filter)/.test(x) && x !== skeleton[i]));
+      const off = real.filter((x, i) => n(skeleton[i]!) - n(x) < 0 || n(skeleton[i]!) - n(x) > short(x) || (/^(record-tabs|filter)/.test(x) && x !== skeleton[i]));
       expect(off, `counts in ${r.route}: page ${real.join(" · ")}; skeleton ${skeleton.join(" · ")}`).toEqual([]);
     });
   }
