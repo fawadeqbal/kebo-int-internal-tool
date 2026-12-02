@@ -8,7 +8,7 @@ import { Badge, cn, Dash } from "@kebo/ui";
 import { BatchLines } from "@/components/edits/batch-lines";
 import type { EditCard, EditRef } from "@/lib/types-edits";
 import { type LineColumn, type LineResult, type LineRow, type LineValues } from "@/components/lines/line-table";
-import { orderLineAction } from "@/app/(app)/orders/actions";
+import { orderLineAction } from "@/features/orders/actions";
 import { formatDate } from "@kebo/utils";
 import type { OrderLineView } from "@/lib/types-orders";
 import { ItemsBody, type ItemsPhoneRow } from "@/components/records/items-box";

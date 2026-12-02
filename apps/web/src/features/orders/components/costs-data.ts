@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { can } from "@kebo/shared";
 import { requireUser } from "@/lib/session";
-import { orderCostsOf, orderMoneyOf, orderOf, orderPeopleOf } from "@/lib/order-data";
+import { orderCostsOf, orderMoneyOf, orderOf, orderPeopleOf } from "@/features/orders/data";
 import { optional } from "@/components/print/data";
 import type { CostSetup } from "@/components/money/cost-window";
 import { today } from "./today";

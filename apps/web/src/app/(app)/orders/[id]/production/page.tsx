@@ -1,17 +1,17 @@
 import { RULES } from "@kebo/ui";
 import { can, dayMonth, FAT_RESULT_LABEL, FAT_RESULT_TONE, FAT_RESULTS, REQUEST_CHANNEL_LABEL, REQUEST_CHANNELS } from "@kebo/shared";
-import { orderPeopleOf, orderPurchaseOrdersOf, orderSectionsOf } from "@/lib/order-data";
+import { orderPeopleOf, orderPurchaseOrdersOf, orderSectionsOf } from "@/features/orders/data";
 import { optional } from "@/components/print/data";
 import { date } from "@/lib/format";
 import { editsOf } from "@/lib/edit-data";
-import { OrderPage } from "@/components/order-sections/order-side";
-import { EmptySection, Section } from "@/components/order-sections/section";
-import { SectionFiles } from "@/components/order-sections/section-files";
-import { FieldsWindow } from "@/components/order-sections/fields-window";
-import { AllReceivedWindow } from "@/components/order-sections/production-windows";
-import { OrderLinesEditor, OrderLinesView } from "@/components/orders/order-lines";
-import { PanelButton } from "@/components/orders/step-view";
-import { supplierTestAction, goodsReceivedAction, readyDateAction } from "../../section-actions";
+import { OrderPage } from "@/features/orders/sections/order-side";
+import { EmptySection, Section } from "@/features/orders/sections/section";
+import { SectionFiles } from "@/features/orders/sections/section-files";
+import { FieldsWindow } from "@/features/orders/sections/fields-window";
+import { AllReceivedWindow } from "@/features/orders/sections/production-windows";
+import { OrderLinesEditor, OrderLinesView } from "@/features/orders/components/order-lines";
+import { PanelButton } from "@/features/orders/components/step-view";
+import { supplierTestAction, goodsReceivedAction, readyDateAction } from "@/features/orders/section-actions";
 import { stageData } from "../stage-data";
 import { orderTitle } from "@/lib/titles";
 

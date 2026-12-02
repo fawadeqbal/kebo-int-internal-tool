@@ -5,10 +5,10 @@ import { api } from "@/lib/api";
 import { date, money, companyToday } from "@/lib/format";
 import type { CostSheetRow, ExpenseList } from "@/lib/types-money";
 import { getSettings, getPeople } from "@/lib/loaders";
-import { Section } from "@/components/order-sections/section";
-import { PayCostWindow, RepayWindow } from "@/components/order-sections/costs-windows";
-import { CostSheetTable, OwedBack, owedOf, paidHow, sheetRowOf } from "@/components/orders/cost-sheet";
-import { costState } from "@/components/orders/cost-words";
+import { Section } from "@/features/orders/sections/section";
+import { PayCostWindow, RepayWindow } from "@/features/orders/sections/costs-windows";
+import { CostSheetTable, OwedBack, owedOf, paidHow, sheetRowOf } from "@/features/orders/components/cost-sheet";
+import { costState } from "@/features/orders/components/cost-words";
 import { ExportLink } from "@/components/sheets/export-link";
 import { AddCost, ChangeCost, type CostSetup } from "./cost-window";
 

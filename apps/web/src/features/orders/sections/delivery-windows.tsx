@@ -6,7 +6,7 @@ import type { ActionState } from "@/lib/actions";
 import type { ClaimView } from "@/lib/types-flow";
 import { money } from "@/lib/format";
 import { useTime } from "@/lib/time-client";
-import { ClaimForm, ClaimUpdateForm } from "@/components/orders/flow-forms";
+import { ClaimForm, ClaimUpdateForm } from "@/features/orders/components/flow-forms";
 import { FormWindow } from "./form-window";
 import { FieldRow, SectionWindow } from "./section-window";
 

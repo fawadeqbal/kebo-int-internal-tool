@@ -10,7 +10,7 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
-const { FieldsWindow } = await import("@/components/order-sections/fields-window");
+const { FieldsWindow } = await import("@/features/orders/sections/fields-window");
 
 const ready = (props: { save?: string; plain?: boolean } = {}) => (
   <FieldsWindow

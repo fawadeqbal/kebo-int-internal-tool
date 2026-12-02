@@ -33,8 +33,9 @@ interface Guard {
 
 const times = (pattern: RegExp) => (file: { source: string }) => file.source.match(pattern)?.length ?? 0;
 
-/** A page, a layout or a component: it draws, and asks the API through a data file, not by itself. */
-const draws = (name: string) => name.startsWith("components/") || /^app\/.*\/(page|layout)\.tsx$/.test(name);
+/** A page, a layout or a component (shared, or a feature's): it draws, and asks the API through a data file, not by itself. */
+const draws = (name: string) =>
+  name.startsWith("components/") || /^features\/[^/]+\/(components|sections)\//.test(name) || /^app\/.*\/(page|layout)\.tsx$/.test(name);
 
 const GUARDS: Record<keyof typeof known.counts, Guard> = {
   rawButton: {
@@ -71,7 +72,7 @@ const GUARDS: Record<keyof typeof known.counts, Guard> = {
   },
   apiOutsideData: {
     what: "page, layout or component that calls the API client itself",
-    use: "a data file of its feature (lib/order-data.ts, lib/deal-data.ts…), so each read is written once",
+    use: "a data file of its feature (features/orders/data.ts, lib/deal-data.ts…), so each read is written once",
     count: (file) => (draws(file.name) && /from "@\/lib\/api"/.test(file.source) ? 1 : 0),
   },
 };

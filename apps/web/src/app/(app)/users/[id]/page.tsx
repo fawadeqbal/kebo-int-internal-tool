@@ -13,7 +13,7 @@ import { AllLink, DetailsCard, RecordListCard, RecordRow, RecordSection } from "
 import { RecordShell } from "@/components/records/record-frame";
 import { RecordTop } from "@/components/records/record-page";
 import { RecordLanding } from "@/components/common/record-nav";
-import { SidePanelCard, SideSection } from "@/components/orders/side-panel-parts";
+import { SidePanelCard, SideSection } from "@/features/orders/components/side-panel-parts";
 import { changeRows, compactChanges } from "@/components/common/change-lines";
 import { RoleBadge } from "@/components/people/role-badge";
 import { PerformanceCard } from "@/components/insights/performance";

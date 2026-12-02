@@ -4,7 +4,7 @@ import { Badge, EmptyLine, RULES, cn } from "@kebo/ui";
 import { TabList } from "@/components/lists/tab-list";
 import { requireUser } from "@/lib/session";
 import { customerOf } from "@/lib/party-data";
-import { PanelButton } from "@/components/orders/step-view";
+import { PanelButton } from "@/features/orders/components/step-view";
 import { ConfirmAction } from "@/components/people/confirm-action";
 import { ContactForm } from "@/components/people/contact-form";
 import { makePrimaryContactAction, removeContactAction, saveContactAction } from "../../actions";

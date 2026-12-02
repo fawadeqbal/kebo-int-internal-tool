@@ -8,8 +8,8 @@ vi.mock("next/navigation", () => ({
   usePathname: () => at.path,
 }));
 
-const { OrderTabs } = await import("@/components/order-sections/order-tabs");
-const { EmptySection, Section } = await import("@/components/order-sections/section");
+const { OrderTabs } = await import("@/features/orders/sections/order-tabs");
+const { EmptySection, Section } = await import("@/features/orders/sections/section");
 
 const TABS = [
   { key: "overview" as const },

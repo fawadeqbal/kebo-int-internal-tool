@@ -5,7 +5,7 @@ import { requireUser } from "@/lib/session";
 import { date, timeAgo } from "@/lib/format";
 import type { SessionRow, TwoStepStatus } from "@/lib/types-people";
 import { ConfirmAction } from "@/components/people/confirm-action";
-import { PanelButton } from "@/components/orders/step-view";
+import { PanelButton } from "@/features/orders/components/step-view";
 import { changePasswordAction, confirmTwoStepAction, endMySessionAction, newRecoveryCodesAction, renameSelfAction, signOutOthersAction, startTwoStepAction, turnOffTwoStepAction } from "./actions";
 import { PasswordCardForm, ProfileForm, TwoStepPanel } from "./forms";
 import { RecordBody } from "@/components/records/record-frame";

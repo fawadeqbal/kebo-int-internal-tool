@@ -31,16 +31,16 @@ import { api } from "@/lib/api";
 import { date, money, num2 as n2 } from "@/lib/format";
 
 import { getPeople, getSettings } from "@/lib/loaders";
-import { orderMoneyAloneOf, orderAloneOf, orderPaymentsOf } from "@/lib/order-data";
+import { orderMoneyAloneOf, orderAloneOf, orderPaymentsOf } from "@/features/orders/data";
 import { hasFeature, type Me } from "@/lib/session";
 import type { Receivables } from "@/lib/types-insights";
 import type { OpenBills, ToPayList } from "@/lib/types-money";
 import { optional } from "@/components/print/data";
 import { FilterCard } from "@/components/common/filter-card";
-import { PayCostWindow, RepayWindow } from "@/components/order-sections/costs-windows";
+import { PayCostWindow, RepayWindow } from "@/features/orders/sections/costs-windows";
 import { PaySupplierInList, PlanInList } from "@/components/money/due-windows";
 import { supplierPaymentAction, sendRequestAction } from "../actions";
-import { paymentAction, submitPaymentAction } from "../../orders/actions";
+import { paymentAction, submitPaymentAction } from "@/features/orders/actions";
 import { moneyTile } from "@/lib/money-tile";
 
 const HERE = "/money/due";

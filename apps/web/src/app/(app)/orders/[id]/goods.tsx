@@ -11,7 +11,7 @@ import { FileActions } from "@/components/common/file-actions";
 import { EditButton } from "@/components/common/edit-button";
 import { SidePanel } from "@/components/common/panel";
 import { EditsChip, editedMark } from "@/components/edits/edits";
-import { OrderLinesView } from "@/components/orders/order-lines";
+import { OrderLinesView } from "@/features/orders/components/order-lines";
 import {
   CASE_FIELDS,
   CASE_LABEL,
@@ -23,8 +23,8 @@ import {
   PACKAGE_TYPES,
   type CaseDraft,
   type CaseField,
-} from "@/components/orders/cases-editor";
-import { FieldsForm } from "@/components/orders/step-view";
+} from "@/features/orders/components/cases-editor";
+import { FieldsForm } from "@/features/orders/components/step-view";
 import type { EditCard, EditRef, EditsView } from "@/lib/types-edits";
 import { headerKey, sheetNumber, type ReadSheet, type SheetSpec } from "@/lib/sheet-spec";
 

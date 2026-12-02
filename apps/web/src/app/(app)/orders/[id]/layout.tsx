@@ -4,23 +4,23 @@ import { can, ORDER_TABS, orderNextStep, orderTabPath, orderStanding, RECORD_KIN
 import { ButtonLink, cn, Notice } from "@kebo/ui";
 import { Suspense } from "react";
 import { requireUser } from "@/lib/session";
-import { orderCustomerContactsOf, orderFilesOf, orderFlowOf, orderMoneyOf, orderOf, orderPapersOf, orderSectionsOf } from "@/lib/order-data";
+import { orderCustomerContactsOf, orderFilesOf, orderFlowOf, orderMoneyOf, orderOf, orderPapersOf, orderSectionsOf } from "@/features/orders/data";
 import { optional } from "@/components/print/data";
 import { date } from "@/lib/format";
 import { orderName } from "@/lib/titles";
-import { today } from "@/components/orders/today";
+import { today } from "@/features/orders/components/today";
 import { MoreMenu, type MenuEntry } from "@/components/common/more-menu";
 import { RecordFrame } from "@/components/records/record-frame";
 import { RecordTop } from "@/components/records/record-page";
-import { OrderSide } from "@/components/order-sections/order-side";
-import { OrderTabs } from "@/components/order-sections/order-tabs";
-import { orderCostsSetup } from "@/components/orders/costs-data";
-import { orderStepFacts } from "@/components/orders/order-facts";
+import { OrderSide } from "@/features/orders/sections/order-side";
+import { OrderTabs } from "@/features/orders/sections/order-tabs";
+import { orderCostsSetup } from "@/features/orders/components/costs-data";
+import { orderStepFacts } from "@/features/orders/components/order-facts";
 import { FileToolsProvider } from "@/components/files/file-tools";
 import { OrderDrop } from "@/components/files/order-drop";
 import { docHref } from "./shared";
 import { CancelOrder } from "./cancel-order";
-import { moveStageAction } from "../actions";
+import { moveStageAction } from "@/features/orders/actions";
 import { ReopenOrderForm, StageActions } from "./forms";
 
 /**

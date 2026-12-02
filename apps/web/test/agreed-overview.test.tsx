@@ -9,9 +9,9 @@ import type { OrderMoney } from "@/lib/types-money";
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }), usePathname: () => "/", useSearchParams: () => new URLSearchParams() }));
 
-const { sideBySide, shipByNote } = await import("@/components/order-sections/agreed");
-const { AgreedWindow } = await import("@/components/order-sections/overview-windows");
-const { SupplierAgreedWindow } = await import("@/components/order-sections/supplier-windows");
+const { sideBySide, shipByNote } = await import("@/features/orders/sections/agreed");
+const { AgreedWindow } = await import("@/features/orders/sections/overview-windows");
+const { SupplierAgreedWindow } = await import("@/features/orders/sections/supplier-windows");
 
 const agreed = (a: Partial<NonNullable<OrderView["agreed"]>> = {}): NonNullable<OrderView["agreed"]> => ({
   copied: true,
