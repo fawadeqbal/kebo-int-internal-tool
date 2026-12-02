@@ -22,7 +22,7 @@ export type QuickSupplier = {
   bankDetails: string;
   notes: string;
 };
-export type QuickSupplierResult = { ok: true; factory: SupplierOption } | { ok: false; message: string; errors?: Record<string, string[] | undefined> };
+export type QuickSupplierResult = { ok: true; supplier: SupplierOption } | { ok: false; message: string; errors?: Record<string, string[] | undefined> };
 
 /**
  * "New supplier" in the offer window: added to the supplier list now, looked after by whoever adds it (as on
@@ -47,7 +47,7 @@ export async function quickSupplierAction(v: QuickSupplier): Promise<QuickSuppli
   if (!r.ok) return { ok: false, message: r.message ?? "Could not add the supplier.", errors: r.errors };
   const f = r.data as { id: string; name: string; contactPerson: string | null };
   revalidatePath("/suppliers");
-  return { ok: true, factory: { id: f.id, name: f.name, contactPerson: f.contactPerson ?? (blank(v.contactPerson) as string | null) } };
+  return { ok: true, supplier: { id: f.id, name: f.name, contactPerson: f.contactPerson ?? (blank(v.contactPerson) as string | null) } };
 }
 
 /** Supplier picker: search the supplier list by name or contact person. */

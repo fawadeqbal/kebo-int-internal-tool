@@ -276,7 +276,7 @@ const rateText = (r: number) => r.toFixed(4).replace(/\.?0+$/, "");
  */
 export function SupplierPaymentForm({
   action,
-  factories: suppliers,
+  suppliers: suppliers,
   people,
   orderCurrency,
   fx,
@@ -290,7 +290,7 @@ export function SupplierPaymentForm({
   /** In a window that already has the title: no frame, no heading. */
   bare?: boolean;
   action: Action;
-  factories: SupplierOwed[];
+  suppliers: SupplierOwed[];
   people: Person[];
   orderCurrency: string;
   /** Settings rates: the amount is converted when the currency changes. */
@@ -481,7 +481,7 @@ export function SupplierPaymentForm({
   );
 }
 
-/** "Record a payment to a factory" button that opens the form. */
+/** "Record a payment to a supplier" button that opens the form. */
 export function NewSupplierPayment({
   label = "Record a payment to a supplier",
   quiet,
@@ -502,7 +502,7 @@ export function NewSupplierPayment({
             setFileError(null);
             setOpen(true);
           }}
-          disabled={!props.factories.length}
+          disabled={!props.suppliers.length}
         >
           {quiet && <Plus aria-hidden />} {label}
         </Button>

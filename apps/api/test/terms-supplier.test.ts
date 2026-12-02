@@ -114,7 +114,7 @@ describe("the supplier's side starts from its offer", () => {
     expect(paper.bullets).toContain("Warranty: 12 months from shipment, parts, not labour.");
   });
 
-  it("agreed with the factory: its offer's until sent, its own once sent; a change from the offer asks why; ready by from the advance", async () => {
+  it("agreed with the supplier: its offer's until sent, its own once sent; a change from the offer asks why; ready by from the advance", async () => {
     const id = await accepted(THREE);
     const po = (await purchaseOrders(id)).items[0];
     expect(po.agreed).toMatchObject({

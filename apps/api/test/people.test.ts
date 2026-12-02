@@ -5,7 +5,7 @@ import { currentStep, totpAt } from "../src/common/auth/totp";
 import { PrismaService } from "../src/database/prisma.service";
 import { api, signIn, startApp } from "./app";
 
-describe("people: users, two-step sign-in, customers, factories", () => {
+describe("people: users, two-step sign-in, customers, suppliers", () => {
   let app: INestApplication;
   let prisma: PrismaService;
   let admin: string;

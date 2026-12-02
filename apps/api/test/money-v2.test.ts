@@ -366,7 +366,7 @@ describe("money v2", () => {
     expect(m.factories.plans[0].rows[0]).toMatchObject({ status: "paid", dueDays: null });
   });
 
-  it("cancels with money in: credit, refund or a fee; the factory's money a refund or a loss", async () => {
+  it("cancels with money in: credit, refund or a fee; the supplier's money a refund or a loss", async () => {
     const usd = await account("Cancel USD", "USD");
     const payDeposit = async (id: string) => {
       const p = await payments(id);

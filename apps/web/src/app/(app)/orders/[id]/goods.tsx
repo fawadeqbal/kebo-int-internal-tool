@@ -40,7 +40,7 @@ export interface GoodsLine {
   model: string | null;
   quantity: string;
   unit: string;
-  factory: string | null;
+  supplier: string | null;
   receivedQty: string;
   receivedOn: string | null;
   packing: LinePacking;

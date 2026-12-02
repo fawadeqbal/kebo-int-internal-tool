@@ -358,7 +358,7 @@ async function changeOf(me: Me, p: PaymentView, expense: ExpenseView | null): Pr
     return (
       <ChangeSupplierPayment
         action={supplierPaymentAction.bind(null, m.orderId, x.id, x.updatedAt)}
-        factories={f.rows}
+        suppliers={f.rows}
         people={people}
         orderCurrency={m.currency}
         fx={{ main: settings.sales.currency, rates: settings.sales.exchangeRates }}

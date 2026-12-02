@@ -6,7 +6,7 @@ import type { Settings } from "@kebo/shared";
  * The one way an order's position with its customer (and with its suppliers)
  * is read from the database: every screen, paper, reminder and report loads
  * these relations and calls positionOf / supplierPositionOf, so "still due",
- * the deposit and "still to pay a factory" are the same number everywhere.
+ * the deposit and "still to pay a supplier" are the same number everywhere.
  * The SQL helpers in due.ts follow the same rules.
  */
 

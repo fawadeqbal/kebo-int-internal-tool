@@ -36,7 +36,7 @@ export const factsInclude = {
 export type FactsOrderRow = Prisma.OrderGetPayload<{ include: typeof factsInclude }>;
 
 /**
- * The facts of one order (what every section's word is read from). `factories` comes from the order's money
+ * The facts of one order (what every section's word is read from). `suppliers` comes from the order's money
  * (null when the person may not see supplier money).
  */
 export function orderFactsOf(o: FactsOrderRow, suppliers: SectionFacts["suppliers"], timeZone: string, fx: MoneyCtx, lcCourierDays = 4): SectionFacts {

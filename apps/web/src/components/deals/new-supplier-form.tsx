@@ -68,7 +68,7 @@ export function NewSupplierForm({
     onBusy(true);
     const r = await add(q);
     onBusy(false);
-    if (r.ok) onUse(r.factory);
+    if (r.ok) onUse(r.supplier);
     else {
       setResult(r);
       // A refused value under More opens it, so its message is in view.
