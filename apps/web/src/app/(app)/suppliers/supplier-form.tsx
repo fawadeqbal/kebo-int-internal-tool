@@ -31,13 +31,13 @@ const stepOfField = (k: string): SupplierStep => (CONTACT_KEYS.has(k) ? "contact
  */
 function SupplierForm({
   action,
-  factory: supplier,
+  supplier,
   people,
   meId,
   onSaved,
 }: {
   action: Action;
-  factory: Supplier | null;
+  supplier: Supplier | null;
   people: Person[];
   meId: string;
   onSaved: (s: ActionState) => void;
@@ -139,20 +139,20 @@ function SupplierForm({
 }
 
 /**
- * "New factory" (over the list, ?panel=new-factory) and "Edit supplier · name"
+ * "New supplier" (over the list, ?panel=new-factory) and "Edit supplier · name"
  * (over the list or the supplier's page, ?panel=edit-factory&id=…) in the side
  * panel. After a save it closes, the page updates in place with the row or
  * the Details card lit for 2 seconds, and a toast says so.
  */
 export function SupplierPanel({
   action,
-  factory: supplier,
+  supplier,
   people,
   meId,
   onRecord,
 }: {
   action: Action;
-  factory: Supplier | null;
+  supplier: Supplier | null;
   people: Person[];
   meId: string;
   /** Opened on the supplier's own page (no "Open" in the toast). */
@@ -186,7 +186,7 @@ export function SupplierPanel({
       onClose={() => panel.close()}
       className={RULES.window.items}
     >
-      <SupplierForm action={action} factory={supplier} people={people} meId={meId} onSaved={saved} />
+      <SupplierForm action={action} supplier={supplier} people={people} meId={meId} onSaved={saved} />
     </SidePanel>
   );
 }

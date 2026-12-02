@@ -645,7 +645,7 @@ async function PayPart({ part, today }: { part: ToPayList["rows"][number]; today
       label="Pay"
       sub={`${part.order.refNo} · ${part.supplier.name}`}
       action={supplierPaymentAction.bind(null, part.order.id, null, null)}
-      factories={owing}
+      suppliers={owing}
       people={people ?? []}
       orderCurrency={m.currency}
       fx={{ main: settings.sales.currency, rates: settings.sales.exchangeRates }}

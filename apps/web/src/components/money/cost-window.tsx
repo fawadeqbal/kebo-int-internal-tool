@@ -80,7 +80,7 @@ export interface CostSetup {
    * Opened from an order: its currency, the suppliers on it (one of them can bear a cost), and its margin now
    * (the costed value and the profit, in its currency; the floor from Settings) to say when a cost makes it thin.
    */
-  order?: { currency: string; factories: { id: string; name: string }[]; margin?: { value: string; profit: string; floor: number } | null };
+  order?: { currency: string; suppliers: { id: string; name: string }[]; margin?: { value: string; profit: string; floor: number } | null };
   /** What "For" can choose; loaded when the window opens when not given. */
   choices?: ExpenseChoices;
 }
@@ -285,8 +285,8 @@ export function CostForm({
   })();
 
   const suppliers = (() => {
-    if (bearer === "factory" && onSetupOrder) return s0.order!.factories;
-    const all = choices?.suppliers ?? s0.order?.factories ?? [];
+    if (bearer === "factory" && onSetupOrder) return s0.order!.suppliers;
+    const all = choices?.suppliers ?? s0.order?.suppliers ?? [];
     return from?.supplier && !all.some((f) => f.id === from.supplier!.id) ? [from.supplier, ...all] : all;
   })();
   const asksSupplier = !send && (bearer === "factory" || VISITS.includes(category) || !!from?.supplier) && (suppliers.length > 0 || bearer === "factory");
@@ -642,10 +642,10 @@ export function CostForm({
                   <ChoiceChips
                     labelledBy="cost-bearer-label"
                     value={bearer}
-                    items={EXPENSE_BEARERS.filter((b) => b !== "factory" || (onSetupOrder && s0.order!.factories.length > 0) || bearer === "factory").map((b) => ({ value: b, label: EXPENSE_BEARER_LABEL[b] }))}
+                    items={EXPENSE_BEARERS.filter((b) => b !== "factory" || (onSetupOrder && s0.order!.suppliers.length > 0) || bearer === "factory").map((b) => ({ value: b, label: EXPENSE_BEARER_LABEL[b] }))}
                     onChange={(b) => {
                       setBearer(b);
-                      if (b === "factory" && onSetupOrder && s0.order!.factories.length === 1) setSupplierId(s0.order!.factories[0]!.id);
+                      if (b === "factory" && onSetupOrder && s0.order!.suppliers.length === 1) setSupplierId(s0.order!.suppliers[0]!.id);
                     }}
                   />
                   <p className="text-xs text-text-2">

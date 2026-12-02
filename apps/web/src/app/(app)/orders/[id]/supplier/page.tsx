@@ -101,7 +101,7 @@ export default async function OrderSupplier({ params }: { params: Promise<{ id: 
         main={main}
         sub={sub}
         action={supplierPaymentAction.bind(null, o.id, null, null)}
-        factories={owing}
+        suppliers={owing}
         people={people ?? []}
         orderCurrency={o.currency}
         fx={fx}
@@ -486,7 +486,7 @@ export default async function OrderSupplier({ params }: { params: Promise<{ id: 
                         save={supplierPaymentAction.bind(null, o.id, x.id, x.updatedAt)}
                         remove={voidSupplierPaymentAction.bind(null, o.id, x.id)}
                         removeFile={removePaymentFileAction.bind(null, "out", x.id, o.id)}
-                        factories={m.suppliers!.rows}
+                        suppliers={m.suppliers!.rows}
                         people={people ?? []}
                         orderCurrency={o.currency}
                         fx={fx}

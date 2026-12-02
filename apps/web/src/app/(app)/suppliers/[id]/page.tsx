@@ -204,7 +204,7 @@ export default async function SupplierOverview({
         )}
       </Card>
       {editing && (
-        <SupplierPanel action={saveSupplierAction.bind(null, f.id, f.updatedAt)} factory={f} people={people} meId={me.id} onRecord />
+        <SupplierPanel action={saveSupplierAction.bind(null, f.id, f.updatedAt)} supplier={f} people={people} meId={me.id} onRecord />
       )}
     </div>
   );

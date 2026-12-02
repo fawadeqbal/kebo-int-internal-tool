@@ -107,7 +107,7 @@ describe("plans follow the dates", () => {
     await app?.close();
   });
 
-  it("keeps one ready date per factory: each factory's plan, PO and production item use its own; the order's is the latest", async () => {
+  it("keeps one ready date per supplier: each supplier's plan, PO and production item use its own; the order's is the latest", async () => {
     const o = await newOrder();
     const b = await secondSupplier(o.id);
     await api(app, sana).patch(`/orders/${o.id}/factory-order`, { supplierOrderedOn: day(-10) }).expect(200);

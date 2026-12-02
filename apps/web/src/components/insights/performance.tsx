@@ -148,7 +148,7 @@ async function figures(kind: Kind, id: string, span: { from?: string; to?: strin
       out.push({
         label: "To pay",
         value: o ? bigMoney(n(o.toPay), o.currency) : bigMoney(n(r?.toPay), c),
-        sub: o ? bigMoney(n(r?.toPay), c) : "after factory-borne costs",
+        sub: o ? bigMoney(n(r?.toPay), c) : "after supplier-borne costs",
         now: true,
       });
     }

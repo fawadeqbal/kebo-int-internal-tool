@@ -332,7 +332,7 @@ async function OnOrder({
           startOpen
           prefill={prefill}
           action={supplierPaymentAction.bind(null, m.orderId, null, null)}
-          factories={owing}
+          suppliers={owing}
           people={people}
           orderCurrency={o.currency}
           fx={fx}

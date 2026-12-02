@@ -280,7 +280,7 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Pr
         <SupplierPanel
           key={editing?.id ?? "new"}
           action={saveSupplierAction.bind(null, editing?.id ?? null, editing?.updatedAt ?? null)}
-          factory={editing}
+          supplier={editing}
           people={people}
           meId={me.id}
         />

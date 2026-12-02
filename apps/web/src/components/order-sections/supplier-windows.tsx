@@ -50,7 +50,7 @@ export function SupplierOrderWindow({
   );
 }
 
-/** "Pay the factory": money sent to a supplier on this order, with its slip. */
+/** "Pay the supplier": money sent to a supplier on this order, with its slip. */
 export function PaySupplierWindow({
   label = "Pay the supplier",
   main,
@@ -61,7 +61,7 @@ export function PaySupplierWindow({
   main?: boolean;
   sub: string;
   action: Action;
-  factories: SupplierOwed[];
+  suppliers: SupplierOwed[];
   people: Person[];
   orderCurrency: string;
   fx: Fx;
@@ -77,7 +77,7 @@ export function PaySupplierWindow({
   const { startOpen, onClosed, name, ...fields } = p;
   return (
     <>
-      <FormWindow button={{ label, kind: main ? "main" : "plain" }} title="Pay the supplier" sub={sub} size="lg" disabled={!p.factories.length} startOpen={startOpen} onClosed={onClosed} name={name}>
+      <FormWindow button={{ label, kind: main ? "main" : "plain" }} title="Pay the supplier" sub={sub} size="lg" disabled={!p.suppliers.length} startOpen={startOpen} onClosed={onClosed} name={name}>
         {(close) => <SupplierPaymentForm {...fields} bare onClose={close} onFileError={setFileError} />}
       </FormWindow>
       {fileError && <Notice tone="bad">{fileError}</Notice>}
@@ -99,7 +99,7 @@ export function ChangeSupplierPaymentWindow({
   save: Action;
   remove: Action;
   removeFile: () => Promise<ActionState>;
-  factories: SupplierOwed[];
+  suppliers: SupplierOwed[];
   people: Person[];
   orderCurrency: string;
   fx: Fx;

@@ -79,7 +79,7 @@ export interface SideRow {
 
 export interface SideTable {
   key: string;
-  factory: string;
+  supplier: string;
   offer: string;
   rows: SideRow[];
   /** The checks to look at. */
@@ -170,7 +170,7 @@ export function sideBySide(o: OrderView, m: OrderMoney | null): SideTable[] {
     const shown = rows.filter((r) => r.ours || r.theirs);
     return {
       key: f.offer.id,
-      factory: name,
+      supplier: name,
       offer: `${f.offer.reference ? `their offer ${f.offer.reference}` : "their offer"} of ${date(f.offer.receivedOn)}`,
       rows: shown,
       look: shown.filter((r) => r.check?.ok === false).length,

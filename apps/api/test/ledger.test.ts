@@ -357,7 +357,7 @@ describe("the ledger", () => {
     await agrees();
   });
 
-  it("factory payments: posted, changed, removed; paid at another rate than the order's, the difference is an exchange difference", async () => {
+  it("supplier payments: posted, changed, removed; paid at another rate than the order's, the difference is an exchange difference", async () => {
     const orderId = await newOrder(10000);
     const part = `${orderId}:${supplierId}:CNY`;
     // What we owe: CNY 11,300 (with 13% tax), posted at Settings' 7.1; paid at 7.0 per USD.
@@ -578,7 +578,7 @@ describe("the ledger", () => {
     await agrees();
   });
 
-  it("an order cancelled: reversed with the reason; the money in kept as credit; what the factory had is a loss", async () => {
+  it("an order cancelled: reversed with the reason; the money in kept as credit; what the supplier had is a loss", async () => {
     const orderId = await newOrder(40000);
     await api(app, manager)
       .post(`/orders/${orderId}/payments`, {

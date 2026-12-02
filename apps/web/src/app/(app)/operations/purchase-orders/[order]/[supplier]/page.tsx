@@ -99,7 +99,7 @@ export default async function PurchaseOrderPage({ params }: { params: Promise<{ 
         main={main}
         sub={`${po.number} · ${po.supplier.name}`}
         action={supplierPaymentAction.bind(null, o.id, null, null)}
-        factories={owing}
+        suppliers={owing}
         people={people ?? []}
         orderCurrency={o.currency}
         fx={fx}
@@ -107,7 +107,7 @@ export default async function PurchaseOrderPage({ params }: { params: Promise<{ 
         prefill={prefill}
       />
     ) : null;
-  // Pay is on the plan's next part; "Pay the factory" only when money is owed with no part left to pay it on.
+  // Pay is on the plan's next part; "Pay the supplier" only when money is owed with no part left to pay it on.
   const payAny = owing.some((f) => !plans.some((p) => p.currency === f.currency && p.rows.some((r) => r.status !== "paid" && Number(r.open) > 0))) ? pay("Pay the supplier", true) : null;
   const sent = po.sentOn ? (po.sentEarlyReason ? `Sent ${date(po.sentOn)} · before the deposit` : `Sent ${date(po.sentOn)}`) : "Not sent";
   const meta = [
