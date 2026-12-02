@@ -12,6 +12,12 @@
 -- This version never uses any of them (the shadows are @ignore in the schema). Step R2b drops them all, once
 -- no version that needs them runs. Stored values ("factory", "fx_factory", "factory_cannot_supply"…) are R3.
 
+-- 0. Every table this changes, locked first and in one order: no deadlock with the version still serving it.
+--    If one is busy for more than 10 s the migration stops and changes nothing; run the deploy again (after
+--    `prisma migrate resolve --rolled-back 20270126000000_supplier_names`).
+SET LOCAL lock_timeout = '10s';
+LOCK TABLE "attachments", "expenses", "factory_order_facts", "factory_quote_lines", "factory_quotes", "factory_requests", "follow_ups", "ledger_entries", "notes", "order_cancellations", "order_factories", "order_lines", "orders", "quotation_options", "quote_lines" IN ACCESS EXCLUSIVE MODE;
+
 -- 1. Tables, columns and the type.
 ALTER TABLE "factory_quotes" RENAME TO "supplier_quotes";
 ALTER TABLE "factory_quote_lines" RENAME TO "supplier_quote_lines";
@@ -211,7 +217,9 @@ BEGIN
 END $$;
 CREATE TRIGGER "a_old_names_attachments" BEFORE INSERT OR UPDATE ON "attachments" FOR EACH ROW EXECUTE FUNCTION a_old_names_attachments();
 ALTER TABLE "expenses" ADD COLUMN "factory_id" uuid;
+ALTER TABLE "expenses" DISABLE TRIGGER facts_mark;
 UPDATE "expenses" SET "factory_id" = "supplier_id";
+ALTER TABLE "expenses" ENABLE TRIGGER facts_mark;
 CREATE FUNCTION a_old_names_expenses() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   IF TG_OP = 'INSERT' THEN
@@ -267,7 +275,9 @@ BEGIN
 END $$;
 CREATE TRIGGER "a_old_names_notes" BEFORE INSERT OR UPDATE ON "notes" FOR EACH ROW EXECUTE FUNCTION a_old_names_notes();
 ALTER TABLE "order_cancellations" ADD COLUMN "factory_money" character varying(12);
+ALTER TABLE "order_cancellations" DISABLE TRIGGER facts_mark;
 UPDATE "order_cancellations" SET "factory_money" = "supplier_money";
+ALTER TABLE "order_cancellations" ENABLE TRIGGER facts_mark;
 CREATE FUNCTION a_old_names_order_cancellations() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   IF TG_OP = 'INSERT' THEN
@@ -285,7 +295,9 @@ ALTER TABLE "order_lines" ADD COLUMN "factory_id" uuid;
 ALTER TABLE "order_lines" ADD COLUMN "factory_tax_included" boolean DEFAULT false NOT NULL;
 ALTER TABLE "order_lines" ADD COLUMN "factory_tax_rate" numeric(5,2);
 ALTER TABLE "order_lines" ADD COLUMN "factory_unit_price" numeric(14,2);
+ALTER TABLE "order_lines" DISABLE TRIGGER facts_mark;
 UPDATE "order_lines" SET "factory_currency" = "supplier_currency", "factory_id" = "supplier_id", "factory_tax_included" = "supplier_tax_included", "factory_tax_rate" = "supplier_tax_rate", "factory_unit_price" = "supplier_unit_price";
+ALTER TABLE "order_lines" ENABLE TRIGGER facts_mark;
 CREATE FUNCTION a_old_names_order_lines() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   IF TG_OP = 'INSERT' THEN
@@ -316,7 +328,9 @@ END $$;
 CREATE TRIGGER "a_old_names_order_lines" BEFORE INSERT OR UPDATE ON "order_lines" FOR EACH ROW EXECUTE FUNCTION a_old_names_order_lines();
 ALTER TABLE "orders" ADD COLUMN "factory_order_no" character varying(60);
 ALTER TABLE "orders" ADD COLUMN "factory_ordered_on" date;
+ALTER TABLE "orders" DISABLE TRIGGER facts_mark;
 UPDATE "orders" SET "factory_order_no" = "supplier_order_no", "factory_ordered_on" = "supplier_ordered_on";
+ALTER TABLE "orders" ENABLE TRIGGER facts_mark;
 CREATE FUNCTION a_old_names_orders() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   IF TG_OP = 'INSERT' THEN
@@ -336,7 +350,9 @@ CREATE TRIGGER "a_old_names_orders" BEFORE INSERT OR UPDATE ON "orders" FOR EACH
 ALTER TABLE "quotation_options" ADD COLUMN "factory_basis" "Incoterm";
 ALTER TABLE "quotation_options" ADD COLUMN "factory_basis_place" character varying(60);
 ALTER TABLE "quotation_options" ADD COLUMN "factory_quote_id" uuid;
+ALTER TABLE "quotation_options" DISABLE TRIGGER facts_mark;
 UPDATE "quotation_options" SET "factory_basis" = "supplier_basis", "factory_basis_place" = "supplier_basis_place", "factory_quote_id" = "supplier_quote_id";
+ALTER TABLE "quotation_options" ENABLE TRIGGER facts_mark;
 CREATE FUNCTION a_old_names_quotation_options() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   IF TG_OP = 'INSERT' THEN
@@ -381,15 +397,24 @@ DO $$
 DECLARE
   r record;
   def text;
+  cols text;
 BEGIN
-  FOR r IN SELECT t.oid, t.tgname, t.tgrelid::regclass::text AS tbl, a.attname AS col
+  FOR r IN SELECT DISTINCT t.tgname, t.tgrelid
              FROM pg_trigger t JOIN pg_attribute a ON a.attrelid = t.tgrelid AND a.attnum = ANY (t.tgattr)
             WHERE NOT t.tgisinternal AND a.attname LIKE 'supplier\_%'
               AND EXISTS (SELECT 1 FROM pg_attribute s WHERE s.attrelid = t.tgrelid AND s.attname = 'factory_' || substr(a.attname, 10) AND NOT s.attisdropped)
   LOOP
-    def := pg_get_triggerdef(r.oid);
-    EXECUTE format('DROP TRIGGER %I ON %I', r.tgname, r.tbl);
-    EXECUTE replace(def, format('UPDATE OF %s ', r.col), format('UPDATE OF %s, %I ', r.col, 'factory_' || substr(r.col, 10)));
+    SELECT pg_get_triggerdef(t.oid) INTO def FROM pg_trigger t WHERE t.tgname = r.tgname AND t.tgrelid = r.tgrelid;
+    -- Its columns, and the shadow of each that has one.
+    SELECT string_agg(format('%I', c), ', ' ORDER BY n) INTO cols FROM (
+      SELECT a.attname AS c, 1 AS n FROM pg_trigger t JOIN pg_attribute a ON a.attrelid = t.tgrelid AND a.attnum = ANY (t.tgattr)
+       WHERE t.tgname = r.tgname AND t.tgrelid = r.tgrelid
+      UNION ALL
+      SELECT s.attname, 2 FROM pg_trigger t JOIN pg_attribute a ON a.attrelid = t.tgrelid AND a.attnum = ANY (t.tgattr)
+        JOIN pg_attribute s ON s.attrelid = t.tgrelid AND s.attname = 'factory_' || substr(a.attname, 10) AND NOT s.attisdropped
+       WHERE t.tgname = r.tgname AND t.tgrelid = r.tgrelid AND a.attname LIKE 'supplier\_%') x;
+    EXECUTE format('DROP TRIGGER %I ON %s', r.tgname, r.tgrelid::regclass);
+    EXECUTE regexp_replace(def, 'UPDATE OF .+? ON ', 'UPDATE OF ' || cols || ' ON ');
   END LOOP;
 END $$;
 
@@ -418,15 +443,19 @@ DECLARE
 BEGIN
   IF TG_OP = 'DELETE' THEN
     DELETE FROM "supplier_requests" WHERE "id" = OLD."id";
+    IF NOT FOUND THEN RETURN NULL; END IF;
     RETURN OLD;
   ELSIF TG_OP = 'INSERT' THEN
     INSERT INTO "supplier_requests" ("id", "company_id", "inquiry_id", "supplier_id", "status", "sent_on", "reply_by", "supplier_quote_id", "note", "created_by", "created_at", "updated_at", "channel")
     VALUES (NEW."id", NEW."company_id", NEW."inquiry_id", NEW."factory_id", NEW."status"::text::"SupplierRequestStatus", NEW."sent_on", NEW."reply_by", NEW."factory_quote_id", NEW."note", NEW."created_by", NEW."created_at", NEW."updated_at", NEW."channel")
     RETURNING * INTO r;
   ELSE
-    UPDATE "supplier_requests" SET "id" = NEW."id", "company_id" = NEW."company_id", "inquiry_id" = NEW."inquiry_id", "supplier_id" = NEW."factory_id", "status" = NEW."status"::text::"SupplierRequestStatus", "sent_on" = NEW."sent_on", "reply_by" = NEW."reply_by", "supplier_quote_id" = NEW."factory_quote_id", "note" = NEW."note", "created_by" = NEW."created_by", "created_at" = NEW."created_at", "updated_at" = NEW."updated_at", "channel" = NEW."channel"
+    -- Only what the version before changed: a column it did not touch keeps what is there now (another may have
+    -- written it since the version before read the row).
+    UPDATE "supplier_requests" SET "company_id" = CASE WHEN NEW."company_id" IS DISTINCT FROM OLD."company_id" THEN NEW."company_id" ELSE "company_id" END, "inquiry_id" = CASE WHEN NEW."inquiry_id" IS DISTINCT FROM OLD."inquiry_id" THEN NEW."inquiry_id" ELSE "inquiry_id" END, "supplier_id" = CASE WHEN NEW."factory_id" IS DISTINCT FROM OLD."factory_id" THEN NEW."factory_id" ELSE "supplier_id" END, "status" = CASE WHEN NEW."status" IS DISTINCT FROM OLD."status" THEN NEW."status"::text::"SupplierRequestStatus" ELSE "status" END, "sent_on" = CASE WHEN NEW."sent_on" IS DISTINCT FROM OLD."sent_on" THEN NEW."sent_on" ELSE "sent_on" END, "reply_by" = CASE WHEN NEW."reply_by" IS DISTINCT FROM OLD."reply_by" THEN NEW."reply_by" ELSE "reply_by" END, "supplier_quote_id" = CASE WHEN NEW."factory_quote_id" IS DISTINCT FROM OLD."factory_quote_id" THEN NEW."factory_quote_id" ELSE "supplier_quote_id" END, "note" = CASE WHEN NEW."note" IS DISTINCT FROM OLD."note" THEN NEW."note" ELSE "note" END, "created_by" = CASE WHEN NEW."created_by" IS DISTINCT FROM OLD."created_by" THEN NEW."created_by" ELSE "created_by" END, "created_at" = CASE WHEN NEW."created_at" IS DISTINCT FROM OLD."created_at" THEN NEW."created_at" ELSE "created_at" END, "updated_at" = CASE WHEN NEW."updated_at" IS DISTINCT FROM OLD."updated_at" THEN NEW."updated_at" ELSE "updated_at" END, "channel" = CASE WHEN NEW."channel" IS DISTINCT FROM OLD."channel" THEN NEW."channel" ELSE "channel" END
      WHERE "id" = OLD."id"
     RETURNING * INTO r;
+    IF NOT FOUND THEN RETURN NULL; END IF;
   END IF;
   NEW."id" := r."id";
   NEW."company_id" := r."company_id";

@@ -47,9 +47,14 @@ describe("the version before, on the renamed database", () => {
   });
 
   it("writes there: a price request asked the old way is the new table's, in the old type name", async () => {
-    const { inquiry, supplier } = await one<{ inquiry: string; supplier: string }>(
-      `select inquiry_id::text as inquiry, supplier_id::text as supplier from supplier_quotes limit 1`,
-    );
+    const { inquiry } = await one<{ inquiry: string }>(`select inquiry_id::text as inquiry from supplier_quotes limit 1`);
+    // Three suppliers not asked on it yet (one request per inquiry and supplier).
+    const [supplier, s2, s3] = (
+      await db().$queryRawUnsafe<{ id: string }[]>(
+        `select p.id::text from parties p where not exists (select 1 from supplier_requests r where r.inquiry_id = $1::uuid and r.supplier_id = p.id) order by p.created_at limit 3`,
+        inquiry,
+      )
+    ).map((r) => r.id);
     const { user } = await one<{ user: string }>(`select id::text as user from users limit 1`);
     const { id } = await one<{ id: string }>(
       `insert into factory_requests (id, inquiry_id, factory_id, status, sent_on, created_by, updated_at)
@@ -57,6 +62,21 @@ describe("the version before, on the renamed database", () => {
       inquiry,
       supplier,
       user,
+    );
+    // Several at once without a status, as Prisma's createMany: each gets the default, in the new table.
+    const many = await db().$queryRawUnsafe<{ id: string; status: string }[]>(
+      `insert into factory_requests (id, inquiry_id, factory_id, sent_on, created_by, updated_at)
+       values (gen_random_uuid(), $1::uuid, $2::uuid, current_date, $4::uuid, now()), (gen_random_uuid(), $1::uuid, $3::uuid, current_date, $4::uuid, now())
+       returning id::text, status::text`,
+      inquiry,
+      s2,
+      s3,
+      user,
+    );
+    expect(many.map((r) => r.status)).toEqual(["sent", "sent"]);
+    await db().$executeRawUnsafe(
+      `delete from factory_requests where id = any($1::uuid[])`,
+      many.map((r) => r.id),
     );
     try {
       expect(
@@ -165,27 +185,32 @@ describe("the version before, on the renamed database", () => {
       `Their supplier ${tag}`,
       other.id,
     );
-    const line = await one<{ id: string }>(`select id::text from order_lines where supplier_id is not null limit 1`);
-    await expect(
-      db().$executeRawUnsafe(`update order_lines set factory_id = $2::uuid where id = $1::uuid`, line.id, theirs),
-    ).rejects.toThrow(/another company/);
-    const { inquiry } = await one<{ inquiry: string }>(`select inquiry_id::text as inquiry from supplier_quotes limit 1`);
-    const { user } = await one<{ user: string }>(`select id::text as user from users limit 1`);
-    await expect(
-      db().$executeRawUnsafe(
-        `insert into factory_requests (id, inquiry_id, factory_id, sent_on, created_by, updated_at)
+    try {
+      const line = await one<{ id: string }>(`select id::text from order_lines where supplier_id is not null limit 1`);
+      await expect(
+        db().$executeRawUnsafe(`update order_lines set factory_id = $2::uuid where id = $1::uuid`, line.id, theirs),
+      ).rejects.toThrow(/another company/);
+      const { inquiry } = await one<{ inquiry: string }>(`select inquiry_id::text as inquiry from supplier_quotes limit 1`);
+      const { user } = await one<{ user: string }>(`select id::text as user from users limit 1`);
+      await expect(
+        db().$executeRawUnsafe(
+          `insert into factory_requests (id, inquiry_id, factory_id, sent_on, created_by, updated_at)
          values (gen_random_uuid(), $1::uuid, $2::uuid, current_date, $3::uuid, now())`,
-        inquiry,
-        theirs,
-        user,
-      ),
-    ).rejects.toThrow(/another company/);
-    // Read through the views, the other company sees none of ours (security_invoker: the tables' row-level security).
-    const seen = await prisma
-      .company(other.id)
-      .$queryRawUnsafe<{ n: bigint }[]>(
-        `select (select count(*) from factory_quotes) + (select count(*) from order_factories) + (select count(*) from factory_order_facts) as n`,
-      );
-    expect(Number(seen[0]!.n)).toBe(0);
+          inquiry,
+          theirs,
+          user,
+        ),
+      ).rejects.toThrow(/another company/);
+      // Read through the views, the other company sees none of ours (security_invoker: the tables' row-level security).
+      const seen = await prisma
+        .company(other.id)
+        .$queryRawUnsafe<{ n: bigint }[]>(
+          `select (select count(*) from factory_quotes) + (select count(*) from order_factories) + (select count(*) from factory_order_facts) as n`,
+        );
+      expect(Number(seen[0]!.n)).toBe(0);
+    } finally {
+      await prisma.platform.$executeRawUnsafe(`delete from parties where id = $1::uuid`, theirs);
+      await prisma.platform.company.delete({ where: { id: other.id } });
+    }
   });
 });
