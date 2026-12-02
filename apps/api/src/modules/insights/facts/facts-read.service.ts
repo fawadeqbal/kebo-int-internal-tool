@@ -67,7 +67,7 @@ const groupSql = (by: OrderGroup | SupplierGroup) => {
     case "category":
       return Prisma.sql`f.category`;
     case "factory":
-      return Prisma.sql`f.factory_id::text`;
+      return Prisma.sql`f.supplier_id::text`;
     default:
       return Prisma.sql`'company'`;
   }
@@ -83,7 +83,7 @@ const openSql = (today: ISODate, from: number | null, to: number | null) =>
               })`;
 
 /**
- * Insights read from its three calculated tables (order_facts, inquiry_facts, factory_order_facts) and,
+ * Insights read from its three calculated tables (order_facts, inquiry_facts, supplier_order_facts) and,
  * for money over time, straight from payments, supplier payments and expenses (one row per event, indexed
  * by date). Every figure is a sum of rows the shared rules wrote: one formula, here only added up.
  * The queue of changes is worked off first, so a read always includes every change made before it.
@@ -129,10 +129,10 @@ export class FactsReadService {
     if (f.supplierId)
       parts.push(
         table === "order"
-          ? Prisma.sql`exists (select 1 from factory_order_facts x where x.order_id = f.order_id and x.factory_id = ${f.supplierId}::uuid)`
+          ? Prisma.sql`exists (select 1 from supplier_order_facts x where x.order_id = f.order_id and x.supplier_id = ${f.supplierId}::uuid)`
           : table === "factory"
-            ? Prisma.sql`f.factory_id = ${f.supplierId}::uuid`
-            : Prisma.sql`exists (select 1 from factory_quotes x where x.inquiry_id = f.inquiry_id and x.factory_id = ${f.supplierId}::uuid and x.deleted_at is null)`,
+            ? Prisma.sql`f.supplier_id = ${f.supplierId}::uuid`
+            : Prisma.sql`exists (select 1 from supplier_quotes x where x.inquiry_id = f.inquiry_id and x.supplier_id = ${f.supplierId}::uuid and x.deleted_at is null)`,
       );
     return parts.length ? Prisma.sql`and ${Prisma.join(parts, " and ")}` : Prisma.empty;
   }
@@ -336,19 +336,19 @@ export class FactsReadService {
              avg(f.days_late)::float8 as "daysLate", avg(f.days_late) filter (where f.days_late > 0)::float8 as "daysLateWhenLate",
              count(*) filter (where f.offer_won)::int as "offersWon", coalesce(sum(f.claims), 0)::int as claims,
              to_char(min(f.ordered_on), 'YYYY-MM-DD') as "firstOrderedOn", to_char(max(f.ordered_on), 'YYYY-MM-DD') as "lastOrderedOn"
-      from factory_order_facts f
+      from supplier_order_facts f
       where f.status <> 'cancelled' ${this.span(q, "f.ordered_on")} ${this.filter(q, "factory")}
       group by 1, 2 order by 1, 2`;
     const own = await this.prisma.db.$queryRaw<{ period: string; key: string; currency: string; owed: string; toPay: string }[]>`
       select ${periodSql(q.period, "f.ordered_on")} as period, ${groupSql(q.by)} as key, f.currency, sum(f.owed)::text as owed, sum(f.to_pay)::text as "toPay"
-      from factory_order_facts f
+      from supplier_order_facts f
       where f.status <> 'cancelled' and f.currency is not null ${this.span(q, "f.ordered_on")} ${this.filter(q, "factory")}
       group by 1, 2, 3 order by 1, 2, 3`;
     // Offers sent, straight from the offers (dated by when they came in).
     const sent = await this.prisma.db.$queryRaw<{ period: string; key: string; n: number }[]>`
       select ${periodSql(q.period, "f.received_on")} as period, ${groupSql(q.by)} as key, count(*)::int as n
-      from factory_quotes f
-      where f.deleted_at is null ${this.span(q, "f.received_on")} ${q.supplierId ? Prisma.sql`and f.factory_id = ${q.supplierId}::uuid` : Prisma.empty}
+      from supplier_quotes f
+      where f.deleted_at is null ${this.span(q, "f.received_on")} ${q.supplierId ? Prisma.sql`and f.supplier_id = ${q.supplierId}::uuid` : Prisma.empty}
       group by 1, 2`;
     const keys = new Set([...rows.map((r) => `${r.period}|${r.key}`), ...sent.map((r) => `${r.period}|${r.key}`)]);
     const names = await this.labels(q.by, [...keys].map((k) => k.split("|")[1]!));
@@ -392,8 +392,8 @@ export class FactsReadService {
   async owed(user: SessionUser, q: { side: "receivable" | "payable" }) {
     const { seeMoney, today, currency } = await this.open(user);
     if (q.side === "payable" && !seeMoney) throw new ForbiddenError("Only people who may see money see what we owe suppliers.");
-    const table = Prisma.raw(q.side === "receivable" ? "order_facts" : "factory_order_facts");
-    const party = Prisma.raw(q.side === "receivable" ? "f.customer_id" : "f.factory_id");
+    const table = Prisma.raw(q.side === "receivable" ? "order_facts" : "supplier_order_facts");
+    const party = Prisma.raw(q.side === "receivable" ? "f.customer_id" : "f.supplier_id");
     const rows = await this.prisma.db.$queryRaw<{ partyId: string; total: string; overdue: string }[]>`
       select ${party} as "partyId", coalesce(sum(${openSql(today, null, null)} + ${openSql(today, 1, null)}), 0)::text as total,
              coalesce(sum(${openSql(today, 1, null)}), 0)::text as overdue
@@ -416,8 +416,8 @@ export class FactsReadService {
              f.currency::text as currency, f.owed::text as owed, f.paid::text as paid, f.to_pay::text as "toPay",
              f.owed_main::text as "owedMain", f.paid_main::text as "paidMain", f.to_pay_main::text as "toPayMain",
              f.ready_promised as "readyPromised", f.ready_actual as "readyActual", f.days_late as "daysLate"
-      from factory_order_facts f join orders o on o.id = f.order_id
-      where f.factory_id = ${q.supplierId}::uuid and f.status <> 'cancelled'
+      from supplier_order_facts f join orders o on o.id = f.order_id
+      where f.supplier_id = ${q.supplierId}::uuid and f.status <> 'cancelled'
       order by f.ordered_on desc, o.ref_no desc limit 200`;
     const day = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
     // Where each order stands in one word, from what is stored now (orderWord), as on the order's own page.
@@ -453,11 +453,11 @@ export class FactsReadService {
   ) {
     const { seeMoney, today, currency } = await this.open(user, trusted);
     if (q.side === "payable" && !seeMoney) throw new ForbiddenError("Only people who may see money see what we owe suppliers.");
-    const table = Prisma.raw(q.side === "receivable" ? "order_facts" : "factory_order_facts");
+    const table = Prisma.raw(q.side === "receivable" ? "order_facts" : "supplier_order_facts");
     const scope =
       q.side === "receivable"
         ? Prisma.sql`f.status <> 'cancelled' ${q.customerId ? Prisma.sql`and f.customer_id = ${q.customerId}::uuid` : Prisma.empty}`
-        : Prisma.sql`f.status <> 'cancelled' ${q.supplierId ? Prisma.sql`and f.factory_id = ${q.supplierId}::uuid` : Prisma.empty}`;
+        : Prisma.sql`f.status <> 'cancelled' ${q.supplierId ? Prisma.sql`and f.supplier_id = ${q.supplierId}::uuid` : Prisma.empty}`;
     const buckets = {
       notDue: openSql(today, null, null),
       d30: openSql(today, 1, 30),
@@ -474,7 +474,7 @@ export class FactsReadService {
     if (q.bucket) {
       const list = await this.prisma.db.$queryRaw<{ orderId: string; refNo: string; customer: string; supplier: string | null; amount: string }[]>`
         select f.order_id as "orderId", o.ref_no as "refNo", c.name as customer,
-               ${q.side === "payable" ? Prisma.sql`(select x.name from parties x where x.id = f.factory_id)` : Prisma.sql`null::text`} as supplier,
+               ${q.side === "payable" ? Prisma.sql`(select x.name from parties x where x.id = f.supplier_id)` : Prisma.sql`null::text`} as supplier,
                ${buckets[q.bucket]}::text as amount
         from ${table} f join orders o on o.id = f.order_id join parties c on c.id = o.customer_id
         where ${scope} and ${buckets[q.bucket]} > 0
@@ -604,8 +604,8 @@ export class FactsReadService {
         where x.overdue > 0 group by 1, 2 order by max(x.days) desc, 2`,
       // Goods not ready yet, past the date the supplier promised (open orders).
       db.$queryRaw<{ supplierId: string; name: string; days: number; orders: number }[]>`
-        select f.factory_id as "supplierId", x.name, max(${today}::date - f.ready_promised)::int as days, count(*)::int as orders
-        from factory_order_facts f join parties x on x.id = f.factory_id
+        select f.supplier_id as "supplierId", x.name, max(${today}::date - f.ready_promised)::int as days, count(*)::int as orders
+        from supplier_order_facts f join parties x on x.id = f.supplier_id
         where f.status = 'open' and f.ready_actual is null and f.ready_promised < ${today}::date
         group by 1, 2 order by 3 desc, 2`,
       db.$queryRaw<{ count: number; over: string }[]>`
@@ -623,7 +623,7 @@ export class FactsReadService {
       const cur = await db.order.findMany({ where: { id: { in: due.map((r) => r.id) } }, select: { id: true, currency: true } });
       const curOf = new Map(cur.map((o) => [o.id, o.currency]));
       const pay = await db.$queryRaw<{ currency: string; toPay: string }[]>`
-        select f.currency, sum(f.to_pay)::text as "toPay" from factory_order_facts f
+        select f.currency, sum(f.to_pay)::text as "toPay" from supplier_order_facts f
         where f.status <> 'cancelled' and f.currency is not null group by 1 having sum(f.to_pay) <> 0`;
       const map = new Map<string, { receive: number; pay: number }>();
       const at = (c: string) => map.get(c) ?? (map.set(c, { receive: 0, pay: 0 }), map.get(c)!);
@@ -693,8 +693,8 @@ export class FactsReadService {
              f.status::text as status, to_char(f.ordered_on, 'YYYY-MM-DD') as "orderedOn", f.rate_known as "rateKnown", f.currency,
              f.total_main::text as sales, f.costed_main::text as costed, f.profit_quote_main::text as "profitQuote",
              f.profit_expected_main::text as "profitExpected", f.costs_over_plan_main::text as "costsOverPlan", f.received_main::text as received,
-             coalesce((select sum(x.owed_main) from factory_order_facts x where x.order_id = f.order_id), 0)::text as "supplierOwed",
-             coalesce((select sum(x.paid_main) from factory_order_facts x where x.order_id = f.order_id), 0)::text as "supplierPaid"
+             coalesce((select sum(x.owed_main) from supplier_order_facts x where x.order_id = f.order_id), 0)::text as "supplierOwed",
+             coalesce((select sum(x.paid_main) from supplier_order_facts x where x.order_id = f.order_id), 0)::text as "supplierPaid"
       from order_facts f join orders o on o.id = f.order_id join parties c on c.id = f.customer_id
       where f.status <> 'cancelled' and (f.ordered_on between ${q.from}::date and ${q.to}::date or f.status = 'open')
       order by f.ordered_on, o.ref_no`;
@@ -764,7 +764,7 @@ export class FactsReadService {
     if (!can(user, "reports.view")) throw new ForbiddenError("Only managers can see insights.");
     const [r] = await this.prisma.db.$queryRaw<{ orders: number; inquiries: number; suppliers: number; computedAt: Date | null; pending: number }[]>`
       select (select count(*) from order_facts)::int as orders, (select count(*) from inquiry_facts)::int as inquiries,
-             (select count(*) from factory_order_facts)::int as suppliers,
+             (select count(*) from supplier_order_facts)::int as suppliers,
              greatest((select max(computed_at) from order_facts), (select max(computed_at) from inquiry_facts)) as "computedAt",
              (select count(*) from facts_queue)::int as pending`;
     return r!;

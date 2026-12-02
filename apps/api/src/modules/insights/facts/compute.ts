@@ -264,7 +264,7 @@ export async function orderFactsOf(db: Db, ids: string[], ctx: FactsCtx): Promis
       const delay = readyDelay(promised, actual);
       supplierRows.push({
         order_id: o.id,
-        factory_id: supplierId,
+        supplier_id: supplierId,
         status: o.status,
         ordered_on: orderedOn,
         currency: one?.currency ?? null,

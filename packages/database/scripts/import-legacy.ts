@@ -1202,8 +1202,8 @@ async function importAll(tx: Prisma.TransactionClient, old: Legacy, report: Repo
     { what: "query_assignments → inquiry_assignments", old: old.assignments.length, new: c.assignments },
     { what: "comments → notes", old: old.comments.length, new: c.notes },
     { what: "attachments → attachments", old: old.attachments.length, new: c.attachments },
-    { what: "supplier_quotes → factory_quotes", old: old.supplierQuotes.length, new: c.supplierQuotes },
-    { what: "supplier_quote_items → factory_quote_lines", old: old.supplierQuoteItems.length, new: c.supplierQuoteLines },
+    { what: "supplier_quotes → supplier_quotes", old: old.supplierQuotes.length, new: c.supplierQuotes },
+    { what: "supplier_quote_items → supplier_quote_lines", old: old.supplierQuoteItems.length, new: c.supplierQuoteLines },
     { what: "quotations → quotations (one per inquiry)", old: old.quotations.length, new: c.quotations },
     {
       what: "quotations → quotation_revisions",

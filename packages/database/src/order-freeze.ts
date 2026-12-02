@@ -12,12 +12,12 @@ export async function freezeOrderMoney(db: Db, orderIds: string[]): Promise<void
   if (!orderIds.length) return;
   await db.$executeRaw`
     update order_lines ol
-       set factory_id = fq.factory_id, factory_unit_price = fql.unit_price, factory_tax_rate = fql.tax_rate,
-           factory_tax_included = fq.tax_included, factory_currency = fq.currency
+       set supplier_id = fq.supplier_id, supplier_unit_price = fql.unit_price, supplier_tax_rate = fql.tax_rate,
+           supplier_tax_included = fq.tax_included, supplier_currency = fq.currency
       from quote_lines ql
-      join factory_quote_lines fql on fql.id = ql.factory_quote_line_id
-      join factory_quotes fq on fq.id = fql.factory_quote_id
-     where ql.id = ol.quote_line_id and ol.factory_unit_price is null and ol.order_id = any(${orderIds}::uuid[])`;
+      join supplier_quote_lines fql on fql.id = ql.supplier_quote_line_id
+      join supplier_quotes fq on fq.id = fql.supplier_quote_id
+     where ql.id = ol.quote_line_id and ol.supplier_unit_price is null and ol.order_id = any(${orderIds}::uuid[])`;
   await db.$executeRaw`
     insert into order_costs (id, company_id, order_id, step, amount, currency, cost, fx_rate, note)
     select gen_random_uuid(), oc.company_id, x.order_id, oc.step, oc.amount, oc.currency, oc.cost, oc.fx_rate, oc.note

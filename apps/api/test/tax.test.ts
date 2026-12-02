@@ -171,9 +171,14 @@ describe("tax", () => {
     const before = await sourcing(inquiryId);
     // As the migration found them: no choice or % of their own yet.
     const db = app.get(PrismaService).company(FIRST_COMPANY_ID);
-    await db.$executeRaw`update factory_quotes set tax_rate = 0, tax_included = true where id = any(${ids}::uuid[])`;
+    await db.$executeRaw`update supplier_quotes set tax_rate = 0, tax_included = true where id = any(${ids}::uuid[])`;
     const sql = readFileSync(path.join(__dirname, "../../../packages/database/prisma/migrations/20261203000000_factory_tax/migration.sql"), "utf8");
-    const backfill = /UPDATE "factory_quotes" q[\s\S]*?"tax_included" = false/.exec(sql)![0];
+    // The migration as it was written, in today's names (rename R2a, 20270126000000_supplier_names).
+    const backfill = /UPDATE "factory_quotes" q[\s\S]*?"tax_included" = false/
+      .exec(sql)![0]
+      .replaceAll('"factory_quotes"', '"supplier_quotes"')
+      .replaceAll('"factory_quote_lines"', '"supplier_quote_lines"')
+      .replaceAll('"factory_quote_id"', '"supplier_quote_id"');
     await db.$executeRaw`${Prisma.raw(backfill)} where q.id = any(${ids}::uuid[])`;
     const after = await sourcing(inquiryId);
     type Offer = Record<string, unknown> & { id: string; lines: Line[] };

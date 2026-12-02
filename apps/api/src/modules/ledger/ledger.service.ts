@@ -152,7 +152,7 @@ export class LedgerService {
     if (q.type) c.push(Prisma.sql`l.type = ${q.type}`);
     if (q.account) c.push(q.account.endsWith(":") ? Prisma.sql`l.account like ${`${q.account}%`}` : Prisma.sql`l.account = ${q.account}`);
     if (q.customerId) c.push(Prisma.sql`l.customer_id = ${q.customerId}::uuid`);
-    if (q.supplierId) c.push(Prisma.sql`l.factory_id = ${q.supplierId}::uuid`);
+    if (q.supplierId) c.push(Prisma.sql`l.supplier_id = ${q.supplierId}::uuid`);
     if (q.userId) c.push(Prisma.sql`l.user_id = ${q.userId}::uuid`);
     if (q.orderId) c.push(Prisma.sql`l.order_id = ${q.orderId}::uuid`);
     if (q.currency) c.push(Prisma.sql`l.currency = ${q.currency}`);
