@@ -92,16 +92,21 @@ class NetState extends ChangeNotifier {
 
 /// "This order isn't on the phone…": what to say when a page was never opened while online.
 String notKeptMessage(String path) {
-  final kind = RegExp(r'^/api/(orders|inquiries|customers|factories)/').firstMatch(path)?.group(1);
+  final kind = RegExp(r'^/api/(orders|inquiries|customers|suppliers)/').firstMatch(path)?.group(1);
   final what = switch (kind) {
     'orders' => 'This order',
     'inquiries' => 'This inquiry',
     'customers' => 'This customer',
-    'factories' => 'This supplier',
+    'suppliers' => 'This supplier',
     _ => 'This',
   };
   return "$what isn't on the phone. Open it once while online.";
 }
+
+/// The names this app reads in answers: `supplier` (once `factory`). Sent as `x-names` with every call, so the
+/// server answers with the new names only. A save queued by an app from before (no names of its own) goes without
+/// it, as that app sent it: its fields are read the old way and its answer carries the old names beside the new.
+const kNames = 'supplier.2';
 
 /// Talks to `<server>/api/...` with the bearer token.
 class Api {
@@ -115,6 +120,7 @@ class Api {
       InterceptorsWrapper(
         onRequest: (o, h) {
           if (token != null) o.headers['Authorization'] = 'Bearer $token';
+          if (o.extra['oldNames'] != true) o.headers['x-names'] = kNames;
           h.next(o);
         },
       ),
@@ -150,8 +156,11 @@ class Api {
   set server(String v) =>
       _dio.options.baseUrl = v.trim().replaceAll(RegExp(r'/+$'), '').replaceAll(RegExp(r'/api$'), '');
 
-  Future<Json> get(String path, {Map<String, Object?>? query}) async {
-    final data = await _read(path, query);
+  /// [oldNames]: asked as an app from before the rename (a queued save's check); never kept.
+  Future<Json> get(String path, {Map<String, Object?>? query, bool oldNames = false}) async {
+    final data = oldNames
+        ? await _send(() => _dio.get<Object?>(path, queryParameters: _clean(query), options: _old))
+        : await _read(path, query);
     return data is Map<String, dynamic> ? data : <String, dynamic>{};
   }
 
@@ -172,15 +181,20 @@ class Api {
 
   /// A money save that must happen once: the server keeps the answer for [once] (its Idempotency-Key), so sending
   /// it again (the answer was lost, the waiting saves go again) does nothing twice and gets the first answer.
-  Future<Json> postOnce(String path, Object? body, String once) => _map(
+  /// [oldNames]: a save queued by the app from before the rename, sent as it would have sent it.
+  Future<Json> postOnce(String path, Object? body, String once, {bool oldNames = false}) => _map(
     () => _dio.post<Object?>(
       path,
       data: body ?? const <String, Object?>{},
-      options: Options(headers: {'Idempotency-Key': once}),
+      options: Options(headers: {'Idempotency-Key': once}, extra: {'oldNames': oldNames}),
     ),
   );
-  Future<Json> put(String path, Object body) => _map(() => _dio.put<Object?>(path, data: body));
-  Future<Json> patch(String path, Object body) => _map(() => _dio.patch<Object?>(path, data: body));
+  Future<Json> put(String path, Object body, {bool oldNames = false}) =>
+      _map(() => _dio.put<Object?>(path, data: body, options: oldNames ? _old : null));
+  Future<Json> patch(String path, Object body, {bool oldNames = false}) =>
+      _map(() => _dio.patch<Object?>(path, data: body, options: oldNames ? _old : null));
+
+  static final _old = Options(extra: {'oldNames': true});
   Future<void> delete(String path) => _send(() => _dio.delete<Object?>(path));
 
   /// A DELETE that says what to delete in its body.
@@ -227,6 +241,7 @@ class Api {
     required String fileName,
     Map<String, String?> fields = const {},
     void Function(double)? progress,
+    bool oldNames = false,
   }) => _map(
     () => _dio.post<Object?>(
       path,
@@ -235,7 +250,11 @@ class Api {
           if (e.value != null && e.value!.isNotEmpty) e.key: e.value,
         'file': MultipartFile.fromBytes(bytes, filename: fileName),
       }),
-      options: Options(sendTimeout: const Duration(minutes: 5), receiveTimeout: const Duration(minutes: 2)),
+      options: Options(
+        sendTimeout: const Duration(minutes: 5),
+        receiveTimeout: const Duration(minutes: 2),
+        extra: {'oldNames': oldNames},
+      ),
       onSendProgress: progress == null ? null : (sent, total) => total > 0 ? progress(sent / total) : null,
     ),
   );

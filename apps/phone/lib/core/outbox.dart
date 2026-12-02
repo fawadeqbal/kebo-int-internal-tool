@@ -21,6 +21,7 @@ class OutStep {
     this.key,
     this.idAt = 'id',
     this.guard,
+    this.names,
     DateTime? at,
   }) : at = at ?? DateTime.now();
 
@@ -35,6 +36,10 @@ class OutStep {
 
   /// A value someone else may have changed meanwhile: `{get, list, where, field, was}`.
   Map<String, Object?>? guard;
+
+  /// The names its body and its guard are written in ([kNames]); null for a step queued by the app from before the
+  /// rename, which is sent as that app sent it (its body's names, its guard's fields, its answer).
+  final String? names;
   final DateTime at;
 
   /// Why it stopped (the server's words), and its code: "conflict", "reason_needed"…
@@ -59,6 +64,7 @@ class OutStep {
     'key': key,
     'idAt': idAt,
     'guard': guard,
+    'names': names,
     'at': at.toIso8601String(),
     'error': error,
     'code': code,
@@ -81,6 +87,7 @@ class OutStep {
           key: j.strOrNull('key'),
           idAt: j.str('idAt', 'id'),
           guard: j['guard'] as Map<String, dynamic>?,
+          names: j.strOrNull('names'),
           at: j.date('at'),
         )
         ..error = j.strOrNull('error')
@@ -200,14 +207,16 @@ class Outbox extends ChangeNotifier {
         bytes: bytes,
         fileName: s.fileName!,
         fields: {for (final e in s.fields.entries) e.key: _fill(e.value) as String?},
+        oldNames: s.names == null,
       );
     } else {
       final body = _fill(s.body) ?? const <String, Object?>{};
       // A POST carries its step's id as a one-time key: sent again after a lost answer, the server does it once.
+      final old = s.names == null;
       reply = switch (s.method) {
-        'PUT' => await api.put(path, body),
-        'PATCH' => await api.patch(path, body),
-        _ => await api.postOnce(path, body, 'out-${s.id}'),
+        'PUT' => await api.put(path, body, oldNames: old),
+        'PATCH' => await api.patch(path, body, oldNames: old),
+        _ => await api.postOnce(path, body, 'out-${s.id}', oldNames: old),
       };
     }
     if (s.key != null) {
@@ -220,7 +229,7 @@ class Outbox extends ChangeNotifier {
   /// Someone changed the guarded value since it was typed: true, with their value kept for the sheet.
   Future<bool> _conflict(OutStep s) async {
     final g = s.guard!;
-    final now = await api.get(g['get']! as String);
+    final now = await api.get(g['get']! as String, oldNames: s.names == null);
     final where = (g['where'] as Map<String, dynamic>?) ?? const {};
     final row = now
         .listAt(g['list']! as String)
@@ -362,6 +371,7 @@ class Chain {
       key: idAt == null ? null : id,
       idAt: idAt ?? 'id',
       guard: guard,
+      names: kNames,
     )..bytes = bytes;
     _steps.add(s);
     return s;

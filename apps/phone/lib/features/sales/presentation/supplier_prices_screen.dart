@@ -10,9 +10,9 @@ import '../../../core/providers.dart';
 import '../../../design/design.dart';
 import '../data/sales_data.dart';
 
-/// The factories asked for a price on an inquiry, who answered, and their offers.
-final factoryRequestsProvider = FutureProvider.autoDispose.family<Json, String>((ref, id) async {
-  return ref.watch(sessionProvider.notifier).api.get('/api/inquiries/$id/factory-requests');
+/// The suppliers asked for a price on an inquiry, who answered, and their offers.
+final supplierRequestsProvider = FutureProvider.autoDispose.family<Json, String>((ref, id) async {
+  return ref.watch(sessionProvider.notifier).api.get('/api/inquiries/$id/supplier-requests');
 });
 
 final sourcingProvider = FutureProvider.autoDispose.family<Json, String>((ref, id) async {
@@ -28,18 +28,18 @@ const _channels = {
   'other': 'Other',
 };
 
-class FactoryPricesScreen extends ConsumerWidget {
-  const FactoryPricesScreen({super.key, required this.inquiryId});
+class SupplierPricesScreen extends ConsumerWidget {
+  const SupplierPricesScreen({super.key, required this.inquiryId});
   final String inquiryId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final req = ref.watch(factoryRequestsProvider(inquiryId));
+    final req = ref.watch(supplierRequestsProvider(inquiryId));
     final src = ref.watch(sourcingProvider(inquiryId));
     final inquiry = ref.watch(inquiryProvider(inquiryId)).value;
     final api = ref.read(sessionProvider.notifier).api;
     void reload() {
-      ref.invalidate(factoryRequestsProvider(inquiryId));
+      ref.invalidate(supplierRequestsProvider(inquiryId));
       ref.invalidate(sourcingProvider(inquiryId));
       ref.invalidate(inquiryProvider(inquiryId));
     }
@@ -102,8 +102,8 @@ class FactoryPricesScreen extends ConsumerWidget {
                       children: [
                         for (final (i, r) in value.list('items', (m) => m).indexed)
                           KListItem(
-                            leading: KAvatar(r.at('factory.name') ?? '?', size: KAvatarSize.sm),
-                            title: r.at('factory.name') ?? '',
+                            leading: KAvatar(r.at('supplier.name') ?? '?', size: KAvatarSize.sm),
+                            title: r.at('supplier.name') ?? '',
                             subtitle: [
                               if (r.strOrNull('channel') != null) _channels[r.str('channel')],
                               if (r.strOrNull('sentOn') != null)
@@ -147,7 +147,7 @@ class FactoryPricesScreen extends ConsumerWidget {
                       final ok = await showKSheet<bool>(
                         context,
                         title: 'An offer came in',
-                        builder: (_) => _Offer(inquiry: inquiry, factories: req.value!.list('suggestions', (m) => m)),
+                        builder: (_) => _Offer(inquiry: inquiry, suppliers: req.value!.list('suggestions', (m) => m)),
                       );
                       if (ok == true) reload();
                     },
@@ -164,9 +164,9 @@ class FactoryPricesScreen extends ConsumerWidget {
                       children: [
                         for (final (i, q) in value.list('quotes', (m) => m).indexed)
                           KListItem(
-                            title: q.at('factory.name') ?? 'Supplier',
+                            title: q.at('supplier.name') ?? 'Supplier',
                             subtitle: [
-                              fmtMoney(q.strOrNull('factoryTotal'), q.strOrNull('currency')),
+                              fmtMoney(q.strOrNull('supplierTotal'), q.strOrNull('currency')),
                               if (q.strOrNull('basis') != null)
                                 '${q.str('basis')} ${q.strOrNull('basisPlace') ?? ''}'.trim(),
                               if (q.strOrNull('leadTime') != null) q.str('leadTime'),
@@ -205,7 +205,7 @@ class FactoryPricesScreen extends ConsumerWidget {
   Future<void> _answered(BuildContext context, Api api, Json r, VoidCallback reload) async {
     final pick = await showKSheet<String>(
       context,
-      title: r.at('factory.name') ?? 'Supplier',
+      title: r.at('supplier.name') ?? 'Supplier',
       builder: (ctx) => Column(
         children: [
           KListItem(title: 'They declined', chevron: false, onPressed: () => Navigator.pop(ctx, 'declined')),
@@ -223,9 +223,9 @@ class FactoryPricesScreen extends ConsumerWidget {
     if (pick == null) return;
     try {
       if (pick == 'delete') {
-        await api.delete('/api/factory-requests/${r.str('id')}');
+        await api.delete('/api/supplier-requests/${r.str('id')}');
       } else {
-        await api.patch('/api/factory-requests/${r.str('id')}', {'status': pick});
+        await api.patch('/api/supplier-requests/${r.str('id')}', {'status': pick});
       }
       reload();
     } on ApiException catch (e) {
@@ -267,8 +267,8 @@ class _AskState extends ConsumerState<_Ask> {
       _error = null;
     });
     try {
-      await ref.read(sessionProvider.notifier).api.post('/api/inquiries/${widget.inquiryId}/factory-requests', {
-        'factoryIds': _picked.toList(),
+      await ref.read(sessionProvider.notifier).api.post('/api/inquiries/${widget.inquiryId}/supplier-requests', {
+        'supplierIds': _picked.toList(),
         'channel': _channel,
         'sentOn': isoDay(CompanyTime.today()),
         'replyBy': ?isoDay(_by),
@@ -344,18 +344,18 @@ class _AskState extends ConsumerState<_Ask> {
   }
 }
 
-/// An offer from a factory: who, when, its terms, and a price for each requested item.
+/// An offer from a supplier: who, when, its terms, and a price for each requested item.
 class _Offer extends ConsumerStatefulWidget {
-  const _Offer({required this.inquiry, required this.factories});
+  const _Offer({required this.inquiry, required this.suppliers});
   final Inquiry inquiry;
-  final List<Json> factories;
+  final List<Json> suppliers;
 
   @override
   ConsumerState<_Offer> createState() => _OfferState();
 }
 
 class _OfferState extends ConsumerState<_Offer> {
-  Choice? _factory;
+  Choice? _supplier;
   DateTime _on = CompanyTime.today();
   String _currency = 'CNY';
   final _lead = TextEditingController();
@@ -374,7 +374,7 @@ class _OfferState extends ConsumerState<_Offer> {
   }
 
   Future<void> _save() async {
-    if (_factory == null) {
+    if (_supplier == null) {
       setState(() => _error = 'Choose the supplier.');
       return;
     }
@@ -395,8 +395,8 @@ class _OfferState extends ConsumerState<_Offer> {
       _error = null;
     });
     try {
-      await ref.read(sessionProvider.notifier).api.post('/api/inquiries/${widget.inquiry.id}/factory-quotes', {
-        'factoryId': _factory!.id,
+      await ref.read(sessionProvider.notifier).api.post('/api/inquiries/${widget.inquiry.id}/supplier-quotes', {
+        'supplierId': _supplier!.id,
         'receivedOn': isoDay(_on),
         'currency': _currency,
         if (_ref.text.trim().isNotEmpty) 'reference': _ref.text.trim(),
@@ -422,7 +422,7 @@ class _OfferState extends ConsumerState<_Offer> {
         if (_error != null) ...[KBanner(_error!, tone: KTone.danger), const SizedBox(height: KSpace.s3)],
         KSelectField(
           label: 'Supplier',
-          value: _factory?.name,
+          value: _supplier?.name,
           placeholder: 'Choose the supplier',
           icon: KIcons.search,
           onTap: () async {
@@ -430,11 +430,11 @@ class _OfferState extends ConsumerState<_Offer> {
               context,
               title: 'Supplier',
               choices: [
-                for (final f in widget.factories)
+                for (final f in widget.suppliers)
                   Choice(f.str('id'), f.str('name'), f.boolean('askedHere') ? 'Asked on this inquiry' : null),
               ],
             );
-            if (f != null) setState(() => _factory = f);
+            if (f != null) setState(() => _supplier = f);
           },
         ),
         const SizedBox(height: KSpace.s4),

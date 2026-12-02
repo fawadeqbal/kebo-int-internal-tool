@@ -176,7 +176,7 @@ void main() {
       '/api/orders/o1/flow': {
         'factory': {
           'readyBy': [
-            {'factoryId': 'f1', 'readyOn': '2026-11-25'},
+            {'supplierId': 'f1', 'readyOn': '2026-11-25'},
           ],
         },
       },
@@ -190,7 +190,7 @@ void main() {
           guard: {
             'get': '/api/orders/o1/flow',
             'list': 'factory.readyBy',
-            'where': {'factoryId': 'f1'},
+            'where': {'supplierId': 'f1'},
             'field': 'readyOn',
             'was': '2026-11-20',
             'yours': '2026-12-01',

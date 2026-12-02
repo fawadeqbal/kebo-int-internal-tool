@@ -32,7 +32,7 @@ Map<String, Object?> _answers() => {
       {'id': 'i1', 'refNo': 'INQ-2026-0218', 'title': 'Tablet press', 'stage': 'quoted'},
     ],
   },
-  '/api/factories': {
+  '/api/suppliers': {
     'rows': [
       {'id': 'f1', 'name': 'Shanghai Pharma Machinery', 'contactPerson': 'Mr. Li'},
     ],

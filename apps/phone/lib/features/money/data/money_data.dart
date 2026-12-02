@@ -25,7 +25,7 @@ final accountsProvider = FutureProvider.autoDispose<List<Account>>((ref) async {
   ];
 });
 
-/// What we still owe each factory.
+/// What we still owe each supplier.
 final payablesProvider = FutureProvider.autoDispose<List<Json>>((ref) async {
   final api = ref.watch(sessionProvider.notifier).api;
   return api.getList('/api/money/payables');

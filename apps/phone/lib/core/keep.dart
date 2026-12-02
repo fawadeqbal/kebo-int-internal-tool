@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'api.dart' show kNames;
+
 /// Things kept on the phone between runs: answers read from the server and the writes waiting to
 /// send. Text and bytes by name, in one folder per kind. Tests and the web keep them in memory.
 abstract class KeepStore {
@@ -123,8 +125,14 @@ class ReadCache {
   /// Who is signed in: another person's (or company's) answers are never shown.
   String owner = '';
 
-  // File names: short and safe whatever the URL holds.
-  String _name(String url) => 'r${_hash('$owner|$url')}.json';
+  String _name(String url) => fileName(owner, url);
+
+  /// A kept answer's file: short and safe whatever the URL holds. With the names it was asked in, so an answer kept
+  /// by the app from before the rename ([names] null: old names beside the new, or old ones only) is not read as
+  /// one of today's.
+  @visibleForTesting
+  static String fileName(String owner, String url, {String? names = kNames}) =>
+      'r${_hash(names == null ? '$owner|$url' : '$owner|$names|$url')}.json';
 
   static String _hash(String s) {
     // FNV-1a, 64-bit, two halves: plenty for file names.
