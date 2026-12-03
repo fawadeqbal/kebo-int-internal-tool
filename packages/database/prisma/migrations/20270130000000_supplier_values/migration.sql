@@ -6,8 +6,9 @@
 -- counter keeps its key ("statement-factory-…"): its numbers were issued.
 --
 -- Every table this changes, locked first against writes (reads go on: R3a reads both forms), the business tables
--- before the ones a request writes last (ledger, facts, history, bell), as requests do, so the two cannot wait on each
--- other. If the locks are not all had within 15 s the migration stops and changes nothing; run the deploy again
+-- before the ones most requests write last (ledger, facts, history, bell). If the locks are not all had within 15 s,
+-- or a request and the migration wait on each other (Postgres then stops one, usually the migration), the migration
+-- stops and changes nothing; run the deploy again
 -- (after `prisma migrate resolve --rolled-back 20270130000000_supplier_values`).
 SET LOCAL lock_timeout = '10s';
 SET LOCAL statement_timeout = '15s';
