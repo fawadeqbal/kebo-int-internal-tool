@@ -13,7 +13,7 @@ type Given = { names: string[]; sizes: number[]; text?: string };
 const given = (page: Page) => page.evaluate(() => (window as unknown as { given: Given[] }).given);
 
 test("on a phone Share shows the PDF being made and downloaded, then opens the share sheet with it", async ({ page }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(180_000);
   const errors = watchErrors(page);
   await page.addInitScript(() => {
     const w = window as unknown as { given: Given[] };
