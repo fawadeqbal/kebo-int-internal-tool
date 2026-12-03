@@ -59,7 +59,7 @@ export class SectionsService {
   async view(user: SessionUser, id: string, given: { money?: OrderMoney } = {}) {
     const [{ status, facts }, features, production] = await Promise.all([this.facts(user, id, given), this.limits.features(), this.production(id)]);
     const on = orderSteps(features);
-    const stands = stageStands(facts, this.clock.today()).filter((s) => on.includes(s.stage));
+    const stands = stageStands(facts, this.clock.today(), this.clock.style.date).filter((s) => on.includes(s.stage));
     return {
       orderId: id,
       status,

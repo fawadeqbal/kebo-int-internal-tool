@@ -375,6 +375,7 @@ export class RemindersListService {
             shipBy: fromDbDateOrNull(o.shipBy),
           },
           today,
+          this.clock.style.date,
         ).filter((r) => (r.tab === "shipping" ? withShipping : withProduction));
         for (const r of found) {
           const late = days(r.due);

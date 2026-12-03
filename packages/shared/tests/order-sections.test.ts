@@ -101,7 +101,9 @@ describe("where each stage stands", () => {
     );
     expect(w.payment.word).toBe("Deposit in");
     expect(w.supplier).toEqual({ word: "PO sent", tone: "ok", tab: "PO sent" });
-    expect(w.production).toEqual({ word: "Ready 5 Dec", tone: "warn", tab: "ready 5 Dec" });
+    expect(w.production).toEqual({ word: "Ready 05 Dec", tone: "warn", tab: "ready 05 Dec" });
+    // The company's own way of writing a day (Settings › date format), as on every other page.
+    expect(stageWords(fresh({ readyOn: "2026-12-05" }), TODAY, "dd_mm_yyyy").production).toMatchObject({ word: "Ready 05/12", tab: "ready 05/12" });
     expect(w.shipping).toEqual({ word: "Booked", tone: "info", tab: "booked" });
     expect(w.documents.tab).toBe("2 of 5");
   });
@@ -136,7 +138,7 @@ describe("where each stage stands", () => {
     expect(w.payment).toEqual({ word: "Paid in full", tone: "ok", tab: "paid in full" });
     expect(w.supplier).toEqual({ word: "Paid", tone: "ok", tab: "paid" });
     expect(w.delivery).toEqual({ word: "Delivered 26 Jan", tone: "ok", tab: "delivered" });
-    expect(stageWords(fresh({ deliveredOn: "2027-01-26", satDoneOn: "2027-02-04" }), TODAY).delivery).toEqual({ word: "SAT signed 4 Feb", tone: "ok", tab: "signed off" });
+    expect(stageWords(fresh({ deliveredOn: "2027-01-26", satDoneOn: "2027-02-04" }), TODAY).delivery).toEqual({ word: "SAT signed 04 Feb", tone: "ok", tab: "signed off" });
   });
 
   it("a person who may not see supplier money still reads PO sent", () => {
@@ -196,7 +198,7 @@ describe("the Overview's lines", () => {
     });
     expect(line(f, "payment").fact).toBe("Informal · 30% USD 55,260 in on 16 Nov · balance USD 128,940");
     expect(line(f, "supplier").fact).toBe("Jiangsu Filling Machinery · ordered 16 Nov · their no. JF-26-1107 · CNY 380,000 paid of CNY 950,000");
-    expect(line(f, "production")).toMatchObject({ fact: "10 days left · factory test planned 3 Dec", missing: "" });
+    expect(line(f, "production")).toMatchObject({ fact: "10 days left · factory test planned 03 Dec", missing: "" });
     expect(line(f, "shipping")).toMatchObject({ fact: "Sino-Africa Logistics · SAL-88213 · sails 14 Dec · arrives 18 Jan", missing: "container, B/L empty" });
     expect(line(f, "documents")).toMatchObject({ fact: "Proforma and packing list ready", missing: "B/L, invoice, origin to come" });
   });
@@ -220,9 +222,9 @@ describe("the Overview's lines", () => {
     });
     expect(line(f, "payment").fact).toBe("Deposit 16 Nov · paid in full 10 Dec");
     expect(line(f, "supplier").fact).toBe("Jiangsu · ordered 16 Nov · CNY 950,000 paid");
-    expect(line(f, "production").fact).toBe("Ready 5 Dec · factory test passed 3 Dec · 4 of 4 items received");
+    expect(line(f, "production").fact).toBe("Ready 05 Dec · factory test passed 03 Dec · 4 of 4 items received");
     expect(line(f, "shipping")).toMatchObject({ fact: "Sino-Africa Logistics · MSC Aurora · B/L MEDUSH887120 · sailed 14 Dec · arrived 19 Jan", missing: "" });
-    expect(line(f, "delivery")).toMatchObject({ fact: "Delivered 26 Jan · SAT signed 4 Feb by Mr Ade Bello · 1 claim settled", missing: "" });
+    expect(line(f, "delivery")).toMatchObject({ fact: "Delivered 26 Jan · SAT signed 04 Feb by Mr Ade Bello · 1 claim settled", missing: "" });
   });
 
   it("the ready date passed without the goods, and a delivery without its SAT, are named", () => {

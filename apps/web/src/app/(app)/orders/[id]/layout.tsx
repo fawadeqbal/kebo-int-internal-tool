@@ -6,7 +6,7 @@ import { Suspense } from "react";
 import { requireUser } from "@/lib/session";
 import { orderCustomerContactsOf, orderFilesOf, orderFlowOf, orderMoneyOf, orderOf, orderPapersOf, orderSectionsOf } from "@/features/orders/data";
 import { optional } from "@/components/print/data";
-import { date } from "@/lib/format";
+import { date, timeStyle } from "@/lib/format";
 import { orderName } from "@/lib/titles";
 import { today } from "@/lib/today";
 import { MoreMenu, type MenuEntry } from "@/components/common/more-menu";
@@ -59,6 +59,7 @@ export default async function OrderLayout({ children, params }: { children: Reac
       due: o.money ? Number(o.money.due) : null,
     },
     now,
+    timeStyle().date,
   );
   const statusText = (
     <span

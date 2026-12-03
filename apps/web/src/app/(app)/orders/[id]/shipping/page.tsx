@@ -4,7 +4,6 @@ import { Globe } from "lucide-react";
 import {
   can,
   CURRENCIES,
-  dayMonth,
   FREIGHT_TERMS,
   FREIGHT_TERMS_LABEL,
   portsOf,
@@ -18,7 +17,7 @@ import {
   shipmentLeft,
 } from "@kebo/shared";
 import { Badge, buttonClass, ButtonLink, cn, linkClass, Dash } from "@kebo/ui";
-import { date, money } from "@/lib/format";
+import { date, dayMonth, money } from "@/lib/format";
 import { editsOf } from "@/lib/edit-data";
 import { orderPapersOf } from "@/features/orders/data";
 import { optional } from "@/components/print/data";
