@@ -7,7 +7,7 @@ import type { LedgerStatement } from "@/lib/types-ledger";
 import { PaperSheet } from "@/components/print/paper";
 import { PrintToolbar } from "@/components/print/toolbar";
 import { backTo } from "@/components/print/data";
-import { PARTY_PATH } from "@/components/ledger/ledger-parts";
+import { PARTY_PATH } from "@/features/ledger/components/ledger-parts";
 import { UUID } from "@/lib/ids";
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;

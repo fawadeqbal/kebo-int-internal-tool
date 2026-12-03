@@ -274,7 +274,7 @@ describe("one of each", () => {
     expect(found(/block h-full rounded-lg border border-line px-3 py-2\.5/g)).toEqual([]);
     // The ledger's ageing and the roles' figures are the facts line; no hand-made grid of tiles.
     expect(found(/<div className="grid grid-cols-2 gap-3 lg:grid-cols-4">\s*<StatTile/g)).toEqual([]);
-    expect(SOURCES.find((f) => f.file.endsWith("ledger/ledger-parts.tsx"))?.text).toContain("<FactsLine");
+    expect(SOURCES.find((f) => f.file.endsWith("ledger/components/ledger-parts.tsx"))?.text).toContain("<FactsLine");
     // Details: label at the left (DetailsCard, DetailList, BoxFacts), not a "label above value" grid.
     expect(found(/<dt className="text-xs text-muted">/g).filter((f) => f.includes("common/record.tsx") || f.includes("primitives.tsx"))).toEqual([]);
     // One board: the orders board draws the shared Board (no dashed "Nothing here").
