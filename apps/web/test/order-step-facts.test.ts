@@ -10,7 +10,7 @@ describe("the next step's shipping facts", () => {
     ({
       payment: { route: "tt", balanceWhen: null },
       modules: { production: true, shipping: true },
-      factory: { orderedOn: "2026-11-01", readyOn: null },
+      supplier: { orderedOn: "2026-11-01", readyOn: null },
       shipping: { shipments: statuses.map((status, i) => ({ id: `s${i}`, status, bookingNo: "B1", etd: null, eta: null, departedOn: "2026-11-10", arrivedOn: null })) },
       delivery: null,
     }) as unknown as OrderFlow;
