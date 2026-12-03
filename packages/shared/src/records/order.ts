@@ -1,4 +1,4 @@
-import { addDays, type DateFormat, type ISODate } from "@kebo/utils";
+import { addDays, DEFAULT_DATE_FORMAT, type DateFormat, type ISODate } from "@kebo/utils";
 import type { Tone } from "../labels";
 import type { OrderWord } from "../workflows/progress";
 import { dayMonth, type OrderTab } from "../workflows/order-sections";
@@ -57,7 +57,7 @@ export interface OrderStanding {
  * A closed or cancelled order says nothing more.
  */
 /** `dates`: how the company writes a day (its settings); the usual way when not given. */
-export function orderStanding(f: OrderStandingFacts, today: ISODate, dates?: DateFormat): OrderStanding {
+export function orderStanding(f: OrderStandingFacts, today: ISODate, dates: DateFormat = DEFAULT_DATE_FORMAT): OrderStanding {
   const open = f.status === "open";
   const left = f.word !== "Confirmed" && f.word !== "In production";
   const notes = !open

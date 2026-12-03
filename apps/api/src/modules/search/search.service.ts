@@ -39,7 +39,7 @@ const countryName = (code: string | null) => {
     return code;
   }
 };
-/** "13 Nov": a day as a result's line says it. */
+/** A result's line: its parts that have something, with " · " between. */
 const line = (...parts: (string | null | undefined | false)[]) => parts.filter(Boolean).join(" · ");
 
 /** The best first: the words found whole, then at the start, then anywhere; ties keep the list's order. */

@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { BANK_STEP_LABEL, can, dayMonth, hsMismatch, type BankStepKind } from "@kebo/shared";
+import { BANK_STEP_LABEL, can, hsMismatch, type BankStepKind } from "@kebo/shared";
 import { Badge, linkClass, RULES, cn } from "@kebo/ui";
 import { getSettings } from "@/lib/loaders";
 import { orderMoneyOf, orderPapersOf } from "@/features/orders/data";
 import { orderPaymentsOf } from "@/lib/order-reads";
 import { optional } from "@/components/print/data";
-import { date } from "@/lib/format";
+import { date, dayMonth } from "@/lib/format";
 import { OrderPage } from "@/features/orders/sections/order-side";
 import { EmptySection, Section } from "@/components/sections/section";
 import { SectionFiles } from "@/components/sections/section-files";

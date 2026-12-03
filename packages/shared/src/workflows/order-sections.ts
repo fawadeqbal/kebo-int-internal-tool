@@ -243,8 +243,11 @@ export interface SectionFacts extends StoredFacts {
   fat?: { supplier: string | null; plannedOn: ISODate | null; doneOn: ISODate | null; result: FatResult | null }[];
 }
 
-/** A day without its year, for a word on a tab, written the company's way: "05 Dec", "05/12", "12/05", "12-05". */
-export function dayMonth(d: ISODate, dates: DateFormat = DEFAULT_DATE_FORMAT): string {
+/**
+ * A day without its year, for a word on a tab, written the company's way: "05 Dec", "05/12", "12/05", "12-05".
+ * The format is required: a page writes days with the web's own dayMonth (lib/format), which knows the company's.
+ */
+export function dayMonth(d: ISODate, dates: DateFormat): string {
   return formatDayMonth(d, { zone: "UTC", date: dates, time: "24h" });
 }
 
