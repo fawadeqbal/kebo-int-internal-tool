@@ -6,10 +6,10 @@ import { RefCode, ButtonLink, cn, RevisionBadge, StatusBadge, Notice, RULES } fr
 import { TabList } from "@/components/lists/tab-list";
 import { requireUser } from "@/lib/session";
 import { date, money } from "@/lib/format";
-import { dealOf, quotationOf } from "@/lib/deal-data";
+import { dealOf, quotationOf } from "@/features/deals/data";
 import type { QuotationOfDeal, RevisionView } from "@/lib/types-deals";
-import { NewQuotationsButton } from "@/components/deals/quotation-tab";
-import { checksOf, CheckChip, optionOf, termsFacts } from "@/components/deals/quote-view";
+import { NewQuotationsButton } from "@/features/deals/components/quotation-tab";
+import { checksOf, CheckChip, optionOf, termsFacts } from "@/features/deals/components/quote-view";
 import { shortName } from "@/components/deals/offer-facts";
 import { newQuotationsAction, offersAction } from "./actions";
 import { isFailed } from "@/lib/part";

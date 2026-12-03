@@ -9,7 +9,7 @@ import type { ItemsPhoneRow } from "@/components/records/items-box";
 import { Totals } from "@/components/records/totals";
 import { SheetFact, SheetPart } from "@/components/records/phone-items";
 import { OpenPanelButton } from "@/components/common/panel";
-import { shortName } from "./offer-facts";
+import { shortName } from "@/components/deals/offer-facts";
 
 /*
  * One quotation read only, from the record pieces (canvas board "The quotation, from the pieces"): its prices in the

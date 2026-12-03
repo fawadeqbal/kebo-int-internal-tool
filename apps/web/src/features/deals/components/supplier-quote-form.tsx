@@ -45,7 +45,7 @@ import {
   wholeOrNull,
   type PartRow,
   type PartsPreset,
-} from "./terms-fields";
+} from "@/components/deals/terms-fields";
 
 /** The usual Chinese ports, offered under the Port field (any other can be typed). */
 const PORTS = ["Qingdao", "Shanghai", "Ningbo", "Tianjin", "Shenzhen", "Guangzhou", "Xiamen", "Dalian"];

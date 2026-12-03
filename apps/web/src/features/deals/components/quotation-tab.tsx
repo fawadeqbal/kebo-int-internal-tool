@@ -14,7 +14,7 @@ import type { ActionState } from "@/lib/actions";
 import { date, money } from "@/lib/format";
 import type { OptionView, QuoteOffers } from "@/lib/types-deals";
 import { AcceptForm, ExpiredForm } from "./quotation-step";
-import { shortName } from "./offer-facts";
+import { shortName } from "@/components/deals/offer-facts";
 import { failedWhenRejected, isFailed, type Failed } from "@/lib/failed";
 
 type Action = (prev: ActionState, form: FormData) => Promise<ActionState>;

@@ -75,7 +75,7 @@ const GUARDS: Record<keyof typeof known.counts, Guard> = {
   },
   apiOutsideData: {
     what: "page, layout or component that calls the API client itself",
-    use: "a data file of its feature (features/orders/data.ts, lib/deal-data.ts…), so each read is written once",
+    use: "a data file of its feature (features/orders/data.ts, features/deals/data.ts…), so each read is written once",
     count: (file) => (draws(file.name) && /from "(?:@\/|(?:\.\.?\/)+)lib\/api"/.test(file.source) ? 1 : 0),
   },
 };

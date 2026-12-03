@@ -410,7 +410,7 @@ describe("one of each", () => {
 
   it("a list on a phone is PhoneList and PhoneRow: two compact lines a row, no list drawn by hand", () => {
     // Rows that hold their own controls to edit (prices, a plan's parts) are forms, not lists.
-    const FORMS = ["components/deals/price-editor.tsx", "features/orders/sections/payment-plan.tsx", "features/orders/sections/supplier-plan.tsx", "components/common/skeletons.tsx", "packages/ui/src/primitives.tsx"];
+    const FORMS = ["features/deals/components/price-editor.tsx", "features/orders/sections/payment-plan.tsx", "features/orders/sections/supplier-plan.tsx", "components/common/skeletons.tsx", "packages/ui/src/primitives.tsx"];
     const hand = SOURCES.filter(({ file }) => !FORMS.some((f) => file.endsWith(f))).flatMap(({ file, text }) =>
       [...text.matchAll(/<ul\b[^>]*\bsm:hidden\b[^>]*>/g)].map((m) => `${file}: ${m[0].slice(0, 80)}`),
     );

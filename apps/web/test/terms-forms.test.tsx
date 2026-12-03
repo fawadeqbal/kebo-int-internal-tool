@@ -8,7 +8,7 @@ import type { QuoteOffers, RevisionDraft } from "@/lib/types-deals";
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }), usePathname: () => "/", useSearchParams: () => new URLSearchParams() }));
 
-const { RevisionEditor, withFacts, fromDraft, payload } = await import("@/components/deals/revision-editor");
+const { RevisionEditor, withFacts, fromDraft, payload } = await import("@/features/deals/components/revision-editor");
 
 const offers: QuoteOffers = {
   currency: "USD",

@@ -6,7 +6,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }), usePathname: () => "/", useSearchParams: () => new URLSearchParams() }));
 
-const { OfferHeaderForm } = await import("@/components/deals/supplier-quote-form");
+const { OfferHeaderForm } = await import("@/features/deals/components/supplier-quote-form");
 
 describe("a new supplier offer starts fresh", () => {
   const show = () =>
