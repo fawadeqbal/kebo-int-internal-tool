@@ -83,10 +83,10 @@ export default async function CompanyCostsPage({ searchParams }: { searchParams:
   const change = Number(before.total) > 0 ? Math.round(((monthTotal - Number(before.total)) / Number(before.total)) * 100) : null;
   const biggest = month0.byCategory[0];
   // Every kind the company uses has its tab and its number, 0 in a month without one ("every tab shows its number"),
-  // so the tabs stay put from month to month and on a month's first days: this month's kinds by what they cost,
-  // then the year's and last month's (and the one asked for in the address).
+  // in a still order: the year's kinds by what they cost (the year holds this month, so every kind listed here),
+  // then last month's (a month's first days) and the one asked for in the address. A search changes the numbers only.
   const counts = new Map(list.byCategory.map((k) => [k.category, k.count]));
-  const kinds = [...new Set([...list.byCategory, ...year.byCategory, ...before.byCategory].map((k) => k.category).concat(category ?? []))];
+  const kinds = [...new Set([...year.byCategory, ...before.byCategory].map((k) => k.category).concat(category ?? []))];
 
   return (
     <Stack>
