@@ -1,6 +1,6 @@
 import type { FollowUpKind, NoteKind, NoteTarget } from "@kebo/shared";
 
-/** A note or call log (GET /orders|customers|factories|inquiries/:id/notes). */
+/** A note or call log (GET /orders|customers|suppliers|inquiries/:id/notes). */
 export interface Note {
   id: string;
   target: { type: NoteTarget; id: string; label: string };
