@@ -384,7 +384,7 @@ export class SourcingService {
 
   private async findQuote(user: SessionUser, quoteId: string, tx: Tx) {
     // One change to an offer at a time (lines are numbered by their order).
-    await tx.$queryRaw`select id from factory_quotes where id = ${quoteId}::uuid for update`;
+    await tx.$queryRaw`select id from supplier_quotes where id = ${quoteId}::uuid for update`;
     const q = await tx.supplierQuote.findFirst({ where: { id: quoteId, deletedAt: null } });
     if (!q) throw new NotFoundError("Supplier prices");
     const inquiry = await this.inquiries.findWorkable(user, q.inquiryId, tx);

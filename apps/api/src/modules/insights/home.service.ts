@@ -23,7 +23,7 @@ const m = (v: string | null | undefined) => (v ? toMinor(v) : 0);
  * and none comes from a language model), the cash of the next four weeks, sold and profit by month, the
  * orders and inquiries that are open now, and the orders that make too little.
  *
- * Read from the Insights tables (order_facts, inquiry_facts, factory_order_facts), the expenses and the cash
+ * Read from the Insights tables (order_facts, inquiry_facts, supplier_order_facts), the expenses and the cash
  * report: nothing is worked out a second way here. Money in the main currency.
  */
 @Injectable()
@@ -98,17 +98,17 @@ export class HomeService {
         where x.overdue > 0 group by x.customer_id, p.name order by max(x.days) desc, p.name`,
       // Each supplier's last three ready dates that are due: how many were missed, and what is late right now.
       db.$queryRaw<{ supplierId: string; name: string; judged: number; late: number; lateNow: string | null; daysNow: number | null }[]>`
-        select r.factory_id as "supplierId", p.name, count(*)::int as judged, count(*) filter (where r.late)::int as late,
+        select r.supplier_id as "supplierId", p.name, count(*)::int as judged, count(*) filter (where r.late)::int as late,
                (array_agg(r.ref_no order by r.days_now desc nulls last) filter (where r.days_now is not null))[1] as "lateNow",
                max(r.days_now)::int as "daysNow"
-        from (select f.factory_id, o.ref_no,
+        from (select f.supplier_id, o.ref_no,
                      (f.ready_actual is null or f.ready_actual > f.ready_promised) as late,
                      case when f.ready_actual is null and f.status = 'open' then ${today}::date - f.ready_promised end as days_now,
-                     row_number() over (partition by f.factory_id order by f.ready_promised desc) as n
-              from factory_order_facts f join orders o on o.id = f.order_id
+                     row_number() over (partition by f.supplier_id order by f.ready_promised desc) as n
+              from supplier_order_facts f join orders o on o.id = f.order_id
               where f.status <> 'cancelled' and f.ready_promised is not null and (f.ready_actual is not null or f.ready_promised < ${today}::date)) r
-        join parties p on p.id = r.factory_id
-        where r.n <= 3 group by r.factory_id, p.name having count(*) filter (where r.late) >= 2
+        join parties p on p.id = r.supplier_id
+        where r.n <= 3 group by r.supplier_id, p.name having count(*) filter (where r.late) >= 2
         order by max(r.days_now) desc nulls last, count(*) filter (where r.late) desc, p.name limit 1`,
       // Quotations with the customer: how many, what they are worth, how many were sent more than a week ago.
       db.$queryRaw<{ count: number; value: string; old: number }[]>`
@@ -130,7 +130,7 @@ export class HomeService {
       db.$queryRaw<{ orderId: string; late: boolean; soon: boolean }[]>`
         select f.order_id as "orderId", bool_or(f.ready_promised < ${today}::date) as late,
                bool_or(f.ready_promised between ${today}::date and ${addDays(today, 14)}::date) as soon
-        from factory_order_facts f where f.status = 'open' and f.ready_actual is null and f.ready_promised is not null group by f.order_id`,
+        from supplier_order_facts f where f.status = 'open' and f.ready_actual is null and f.ready_promised is not null group by f.order_id`,
       db.$queryRaw<{ stage: string; n: number; value: string; old: number }[]>`
         select f.stage::text as stage, count(*)::int as n, coalesce(sum(f.quoted_value_main), 0)::text as value,
                count(*) filter (where f.received_on < ${week}::date)::int as old
@@ -162,7 +162,7 @@ export class HomeService {
       seeMoney
         ? db.$queryRaw<{ dueOn: string; open: string }[]>`
             select q ->> 'dueOn' as "dueOn", (q ->> 'open') as open
-            from factory_order_facts f, jsonb_array_elements(f.open_parts) q
+            from supplier_order_facts f, jsonb_array_elements(f.open_parts) q
             where f.status <> 'cancelled' and q ->> 'dueOn' is not null and (q ->> 'open')::numeric > 0`
         : Promise.resolve([]),
       // Bills known and not paid, and people to pay back: they wait now.

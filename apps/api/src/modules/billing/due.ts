@@ -97,42 +97,42 @@ export async function supplierPositionsSql(db: Db, fx: MoneyCtx, orderIds?: stri
   const perMain = Prisma.sql`(case when t.currency = ${fx.main} then 1::numeric else nullif((${JSON.stringify(fx.rates)}::jsonb ->> t.currency::text)::numeric, 0) end)`;
   return db.$queryRaw<SupplierPositionRow[]>`
     with owed as (
-      select ol.order_id, ol.factory_id, ol.factory_currency as currency,
-             sum(${owedLineSql(Prisma.sql`ol.factory_unit_price`, Prisma.sql`ol.factory_tax_rate`, Prisma.sql`ol.factory_tax_included`, Prisma.sql`ol.quantity`)}) as owed
+      select ol.order_id, ol.supplier_id, ol.supplier_currency as currency,
+             sum(${owedLineSql(Prisma.sql`ol.supplier_unit_price`, Prisma.sql`ol.supplier_tax_rate`, Prisma.sql`ol.supplier_tax_included`, Prisma.sql`ol.quantity`)}) as owed
       from order_lines ol
       join orders o on o.id = ol.order_id and o.status <> 'cancelled'
-      where ol.factory_id is not null and ol.factory_unit_price is not null and ol.factory_currency is not null
+      where ol.supplier_id is not null and ol.supplier_unit_price is not null and ol.supplier_currency is not null
         ${orderIds ? Prisma.sql`and ol.order_id = any(${orderIds}::uuid[])` : Prisma.empty}
       group by 1, 2, 3
     ),
     paid as (
-      select a.purchase_order_id as order_id, m.party_id as factory_id, m.currency, sum(a.share * 100) as paid
+      select a.purchase_order_id as order_id, m.party_id as supplier_id, m.currency, sum(a.share * 100) as paid
       from allocations a join money_movements m on m.id = a.movement_id
       where a.target = 'purchase' and a.voided_at is null
       group by 1, 2, 3
     ),
     target as (
-      select e.order_id, e.factory_id, e.currency as from_currency, e.amount, e.rate,
+      select e.order_id, e.supplier_id, e.currency as from_currency, e.amount, e.rate,
              coalesce(
-               (select w.currency from owed w where w.order_id = e.order_id and w.factory_id = e.factory_id and w.currency = e.currency),
-               (select min(w.currency) from owed w where w.order_id = e.order_id and w.factory_id = e.factory_id)
+               (select w.currency from owed w where w.order_id = e.order_id and w.supplier_id = e.supplier_id and w.currency = e.currency),
+               (select min(w.currency) from owed w where w.order_id = e.order_id and w.supplier_id = e.supplier_id)
              ) as currency
       from expenses e
-      where e.voided_at is null and e.borne_by = 'factory' and e.factory_id is not null and e.order_id is not null and ${fx.expensesOn}
+      where e.voided_at is null and e.borne_by = 'factory' and e.supplier_id is not null and e.order_id is not null and ${fx.expensesOn}
     ),
     taken as (
-      select t.order_id, t.factory_id, t.currency,
+      select t.order_id, t.supplier_id, t.currency,
              sum(case when t.from_currency = t.currency then round(t.amount * 100) else round(round(t.amount * 100 / t.rate) * ${perMain}) end) as taken
       from target t
       where t.currency is not null
       group by 1, 2, 3
     )
-    select owed.order_id as "orderId", owed.factory_id as "supplierId", owed.currency::text as currency,
+    select owed.order_id as "orderId", owed.supplier_id as "supplierId", owed.currency::text as currency,
            owed.owed::float8 as "owedMinor", coalesce(paid.paid, 0)::float8 as "paidMinor", coalesce(taken.taken, 0)::float8 as "takenOffMinor",
            greatest(owed.owed - coalesce(paid.paid, 0) - coalesce(taken.taken, 0), 0)::float8 as "toPayMinor"
     from owed
-    left join paid on paid.order_id = owed.order_id and paid.factory_id = owed.factory_id and paid.currency = owed.currency
-    left join taken on taken.order_id = owed.order_id and taken.factory_id = owed.factory_id and taken.currency = owed.currency`;
+    left join paid on paid.order_id = owed.order_id and paid.supplier_id = owed.supplier_id and paid.currency = owed.currency
+    left join taken on taken.order_id = owed.order_id and taken.supplier_id = owed.supplier_id and taken.currency = owed.currency`;
 }
 
 /**

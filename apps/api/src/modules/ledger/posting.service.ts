@@ -951,7 +951,7 @@ export class LedgerPosting {
   async allRefs(db: Db): Promise<LedgerRef[]> {
     const rows = await db.$queryRaw<{ type: LedgerSource; id: string; day: Date }[]>`
       select 'order' as type, id::text, ordered_on as day from orders
-      union all select 'purchase_order', o.id::text || ':' || l.factory_id::text, min(o.ordered_on) from orders o join order_lines l on l.order_id = o.id where l.factory_id is not null group by 1, 2
+      union all select 'purchase_order', o.id::text || ':' || l.supplier_id::text, min(o.ordered_on) from orders o join order_lines l on l.order_id = o.id where l.supplier_id is not null group by 1, 2
       union all select 'movement', id::text, value_date from money_movements
       union all select 'allocation', a.id::text, a."on" from allocations a join money_movements m on m.id = a.movement_id
        where a.later or (a.voided_at is not null and m.voided_at is null)

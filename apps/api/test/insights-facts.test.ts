@@ -381,8 +381,8 @@ describe("Insights data: order, inquiry and supplier facts", () => {
       // Nor point a row of its own at Kebo's order.
       await expect(theirs.$executeRaw`insert into facts_queue (kind, entity_id) values ('order', ${a.orderId}::uuid)`).resolves.toBe(1);
       await expect(
-        theirs.$executeRaw`insert into factory_order_facts (order_id, factory_id, status, ordered_on, main_currency, owed_main, paid_main, to_pay_main, offers_sent, offer_won, claims)
-                           select order_id, factory_id, status, ordered_on, main_currency, 0, 0, 0, 0, false, 0 from (values (${a.orderId}::uuid, ${a.orderId}::uuid, 'open'::"OrderStatus", current_date, 'USD')) v(order_id, factory_id, status, ordered_on, main_currency)`,
+        theirs.$executeRaw`insert into supplier_order_facts (order_id, supplier_id, status, ordered_on, main_currency, owed_main, paid_main, to_pay_main, offers_sent, offer_won, claims)
+                           select order_id, supplier_id, status, ordered_on, main_currency, 0, 0, 0, 0, false, 0 from (values (${a.orderId}::uuid, ${a.orderId}::uuid, 'open'::"OrderStatus", current_date, 'USD')) v(order_id, supplier_id, status, ordered_on, main_currency)`,
       ).rejects.toThrow();
       // Its queue entry for an order it cannot see leaves nothing behind.
       await inOther(() => facts.drain());

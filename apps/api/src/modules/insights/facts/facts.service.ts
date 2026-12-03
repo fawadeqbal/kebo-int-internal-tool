@@ -11,7 +11,7 @@ import { factsCtxOf, inquiryFactsOf, orderFactsOf, type FactRow, type FactsCtx }
 type Kind = "text" | "date" | "num" | "int" | "bool" | "json";
 
 interface TableSpec {
-  table: "order_facts" | "inquiry_facts" | "factory_order_facts";
+  table: "order_facts" | "inquiry_facts" | "supplier_order_facts";
   key: string[];
   columns: Record<string, Kind>;
   /** Columns that move with the calendar alone (worked out against today): rewritten, never called a difference. */
@@ -88,11 +88,11 @@ const INQUIRY: TableSpec = {
 };
 
 const SUPPLIER: TableSpec = {
-  table: "factory_order_facts",
-  key: ["order_id", "factory_id"],
+  table: "supplier_order_facts",
+  key: ["order_id", "supplier_id"],
   columns: {
     order_id: "text",
-    factory_id: "text",
+    supplier_id: "text",
     status: "text",
     ordered_on: "date",
     currency: "text",
@@ -165,7 +165,7 @@ const BATCH = 200;
 const TX = { timeout: 120_000, maxWait: 120_000 };
 
 /**
- * Keeps the three calculated tables of Insights (order_facts, inquiry_facts, factory_order_facts) in step with
+ * Keeps the three calculated tables of Insights (order_facts, inquiry_facts, supplier_order_facts) in step with
  * the data, through the shared rules only (compute.ts):
  * - database triggers queue every order or inquiry whose data changed (facts_queue); `drain` works them off —
  *   after every change through the API (a moment later), before every read of the tables, and in the worker;
@@ -317,7 +317,7 @@ export class FactsService implements OnModuleDestroy {
       if (strays.length) differences.push(...(await this.sync(tx, INQUIRY, await inquiryFactsOf(tx, strays, await this.ctx(tx)), Prisma.sql`inquiry_id = any(${strays}::uuid[])`)));
       const orphans = (await tx.$queryRaw<{ id: string }[]>`
         select order_id as id from order_facts where not (order_id = any(${orderIds}::uuid[]))
-        union select order_id from factory_order_facts where not (order_id = any(${orderIds}::uuid[]))`).map((r) => r.id);
+        union select order_id from supplier_order_facts where not (order_id = any(${orderIds}::uuid[]))`).map((r) => r.id);
       if (orphans.length) {
         const rows = await orderFactsOf(tx, orphans, await this.ctx(tx));
         differences.push(...(await this.sync(tx, ORDER, rows.orders, Prisma.sql`order_id = any(${orphans}::uuid[])`)));
