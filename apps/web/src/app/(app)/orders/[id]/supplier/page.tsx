@@ -28,7 +28,7 @@ import { supplierPaymentAction, supplierPlanAction, removePaymentFileAction, voi
 import { sendPurchaseOrderAction } from "@/features/orders/flow-actions";
 import { supplierTermsAction } from "@/features/orders/actions";
 import { fieldsAction } from "@/features/orders/light-actions";
-import { stageData } from "../stage-data";
+import { stageData } from "@/features/orders/stage-data";
 import { orderTitle } from "@/lib/titles";
 import { BoxNote } from "@/components/common/record-box";
 

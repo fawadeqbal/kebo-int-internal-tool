@@ -20,7 +20,7 @@ import {
   paymentAction,
   removePaymentAction,
   updateCompanyAction,
-} from "@/app/platform/actions";
+} from "@/features/platform/actions";
 import { CopyLink } from "./forms";
 import { headline, SECTIONS, sectionHref, sectionOf } from "./model";
 import { CompanyPanels, type SavedCard } from "./panels";

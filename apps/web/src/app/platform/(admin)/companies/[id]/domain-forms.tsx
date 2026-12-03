@@ -8,7 +8,7 @@ import { SubmitButton, toast } from "@kebo/ui/client";
 import { ActionForm } from "@/components/common/action-form";
 import { ConfirmDialog } from "@/components/common/dialog";
 import { PANEL_FORM, PanelBody, PanelKeys, SidePanel, useSidePanel, WhatHappens, WindowFooter } from "@/components/common/panel";
-import { platformCheckDomainAction, platformConnectDomainAction, platformRemoveDomainAction } from "./domain-actions";
+import { platformCheckDomainAction, platformConnectDomainAction, platformRemoveDomainAction } from "@/features/platform/domain-actions";
 
 /** "Check now" for the platform admin: the company's domain is looked up again on the spot. */
 export function PlatformCheckDomain({ id }: { id: string }) {

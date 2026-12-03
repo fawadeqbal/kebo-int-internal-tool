@@ -16,7 +16,7 @@ import { PanelButton } from "@/components/sections/step-view";
 import { FollowUpCheck, FollowUpDoneNext, FollowUpFields, type AboutOption } from "@/components/notes/note-forms";
 import { dueText, todayHere } from "@/components/notes/kinds";
 import { DataTable } from "@/components/common/data-table";
-import { NewFollowUpBody } from "@/components/notes/new-follow-up";
+import { NewFollowUpBody } from "@/features/follow-ups/components/new-follow-up";
 import { addFollowUpAction, editFollowUpAction, followUpDoneAction, followUpReopenAction, removeFollowUpAction } from "@/lib/follow-up-actions";
 import { getPeople } from "@/lib/loaders";
 import { dataOf, failedWhat, part } from "@/lib/part";

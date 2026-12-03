@@ -1,6 +1,6 @@
 import { ButtonLink, PageHeader } from "@kebo/ui";
 import { crumbsFor } from "@/lib/nav";
-import { BACK, numberHint, RecordPayment, type Search } from "./record";
+import { BACK, numberHint, RecordPayment, type Search } from "@/features/money/components/record-payment";
 
 export const metadata = { title: "Record payment" };
 

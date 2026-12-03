@@ -5,7 +5,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }), usePathname: () => "/settings/address", useSearchParams: () => new URLSearchParams() }));
 vi.mock("@/lib/api", () => ({ api: { get: vi.fn() } }));
-vi.mock("@/app/(app)/settings/address/actions", () => ({ connectDomainAction: vi.fn(), checkDomainAction: vi.fn(), removeDomainAction: vi.fn() }));
+vi.mock("@/features/settings/address-actions", () => ({ connectDomainAction: vi.fn(), checkDomainAction: vi.fn(), removeDomainAction: vi.fn() }));
 
 const { DomainCard } = await import("@/app/(app)/settings/address/domain-card");
 type View = Parameters<typeof DomainCard>[0]["view"];

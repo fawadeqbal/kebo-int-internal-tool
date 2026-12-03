@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { ShieldCheck } from "lucide-react";
-import { AuthShell } from "../auth-shell";
+import { AuthShell } from "@/components/auth/auth-shell";
 import { companyLook } from "@/lib/company-look";
-import { TwoStepForm } from "../forms";
+import { TwoStepForm } from "@/components/auth/sign-in-forms";
 
 /** White label: the browser tab names the company at its own address, never the product. */
 export async function generateMetadata(): Promise<Metadata> {

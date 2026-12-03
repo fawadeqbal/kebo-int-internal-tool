@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { moneyTarget } from "@/lib/old-addresses";
 import { requirePermission } from "@/lib/session";
-import { moneyAccess } from "../finance/sections";
+import { moneyAccess } from "@/features/money/components/treasury";
 
 /**
  * Cash & accounts moved into the sidebar (Finance, Purchasing): old links and bookmarks

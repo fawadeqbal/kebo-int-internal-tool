@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { platformApi } from "@/lib/api";
 import { attempt, type ActionState } from "@/lib/actions";
-import type { PlatformDomainView } from "./domain-types";
+import type { PlatformDomainView } from "@/features/platform/domain-types";
 
 const page = (id: string) => `/platform/companies/${id}`;
 

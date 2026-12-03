@@ -126,8 +126,6 @@ describe("guards: shared code stays shared", () => {
   // lib/titles and lib/exports gather every area's records and sheets, so they read the areas' data on purpose.
   const reach = (into: string) => new RegExp(`(?:from\\s*|import\\s*\\(?\\s*)["'\`](?:@\\/|(?:\\.\\.\\/)+)${into}\\/`);
   const GATHERS_AREAS = ["lib/titles.ts", "lib/exports.ts"];
-  /** Waiting for the platform's own folder (features/platform): its shell and site numbers use its route's actions. */
-  const PLATFORM_FOR_NOW = ["components/platform/shell.tsx", "components/platform/site-numbers.tsx"];
   const shared = files.filter((f) => /^(components|lib)\//.test(f.name));
 
   it("components/ and lib/ import nothing from features/", () => {
@@ -138,11 +136,25 @@ describe("guards: shared code stays shared", () => {
   });
 
   it("components/, lib/ and features/ import nothing from a route's folder (app/)", () => {
-    const reaching = files.filter((f) => /^(components|lib|features)\//.test(f.name) && reach("app").test(f.source)).map((f) => f.name);
     expect(
-      reaching.filter((f) => !PLATFORM_FOR_NOW.includes(f)),
+      files.filter((f) => /^(components|lib|features)\//.test(f.name) && reach("app").test(f.source)).map((f) => f.name),
       "Move what the route shares (its actions, its types) into the area's folder or lib/",
     ).toEqual([]);
+  });
+
+  it("a route imports nothing from another area's routes (what two areas' pages use is shared)", () => {
+    // The area is the first folder under app/ (or app/(app)/); files at those roots (the layouts) are the app's own.
+    const areaOf = (name: string) => /^app\/(?:\(app\)\/)?([^/]+)\//.exec(name)?.[1];
+    const crossing = files.flatMap((f) => {
+      const area = areaOf(f.name);
+      if (!area) return [];
+      return [...f.source.matchAll(/(?:from\s*|import\s*\(?\s*)["'`]((?:@\/|\.\.?\/)[^"'`]+)["'`]/g)].flatMap((m) => {
+        const to = m[1]!.startsWith("@/") ? m[1]!.slice(2) : join(dirname(f.name), m[1]!).replace(/\\/g, "/");
+        const other = to.startsWith("app/") ? areaOf(to) : undefined;
+        return other && other !== area ? [`${f.name} → ${to}`] : [];
+      });
+    });
+    expect(crossing, "Move what both areas' pages use into components/, lib/ or the area's features/ folder").toEqual([]);
   });
 
   it("an area imports nothing from another area (what two areas use is shared)", () => {
@@ -159,9 +171,5 @@ describe("guards: shared code stays shared", () => {
       return others.filter((o) => o !== area).map((o) => `${f.name} → features/${o}`);
     });
     expect(crossing, "Move what both areas use into components/ or lib/").toEqual([]);
-  });
-
-  it("keeps the platform's wait true: a file that stopped reaching into app/ is taken off the list", () => {
-    expect(PLATFORM_FOR_NOW.filter((f) => !files.some((g) => g.name === f && reach("app").test(g.source)))).toEqual([]);
   });
 });

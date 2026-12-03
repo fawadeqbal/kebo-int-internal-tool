@@ -12,7 +12,7 @@ import { AllReceivedWindow } from "@/features/orders/sections/production-windows
 import { OrderLinesEditor, OrderLinesView } from "@/features/orders/components/order-lines";
 import { PanelButton } from "@/components/sections/step-view";
 import { supplierTestAction, goodsReceivedAction, readyDateAction } from "@/features/orders/section-actions";
-import { stageData } from "../stage-data";
+import { stageData } from "@/features/orders/stage-data";
 import { orderTitle } from "@/lib/titles";
 
 export const generateMetadata = orderTitle("Production");

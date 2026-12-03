@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { FLOW_STEPS, STEP_PATH, type FlowStep } from "@kebo/shared";
 import { DropError } from "./files-list";
-import { guessKind, uploadToOrder } from "./file-tools";
+import { guessKind, uploadToOrder } from "@/components/files/file-tools";
 
 const stepOfPath = (path: string): FlowStep | null => {
   const seg = path.split("/")[3] ?? "";

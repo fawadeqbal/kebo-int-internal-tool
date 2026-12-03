@@ -5,7 +5,7 @@ import { Copy } from "lucide-react";
 import { Button, Input, Textarea } from "@kebo/ui";
 import { ConfirmSubmit } from "@/components/common/dialog";
 import { ActionForm } from "@/components/common/action-form";
-import { newFormKeyAction } from "./actions";
+import { newFormKeyAction } from "@/features/settings/website-form-actions";
 
 export function CopyBlock({ text, label, multiline }: { text: string; label: string; multiline?: boolean }) {
   const [done, setDone] = useState(false);

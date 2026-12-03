@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { Toast } from "@kebo/ui/client";
 import { platformApi } from "@/lib/api";
 import { requirePlatformAdmin } from "@/lib/platform";
-import { PlatformShell } from "@/components/platform/shell";
+import { PlatformShell } from "@/features/platform/components/shell";
 import type { PlatformCounts } from "@/lib/types-platform";
 import { RowClicks } from "@/components/common/row-clicks";
 import { dataOf, part } from "@/lib/part";

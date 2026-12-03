@@ -5,7 +5,7 @@ import { Card, DataRow, EmptyState, PageHeader, PhoneList, PhoneRow, StatusBadge
 import { platformApi } from "@/lib/api";
 import { money } from "@/lib/format";
 import type { Plan } from "@/lib/types-platform";
-import { createPlanAction, deletePlanAction, updatePlanAction } from "@/app/platform/actions";
+import { createPlanAction, deletePlanAction, updatePlanAction } from "@/features/platform/actions";
 import { DataTable } from "@/components/common/data-table";
 import { RowMenu, type MenuEntry } from "@/components/common/more-menu";
 import { OpenPanelButton } from "@/components/common/panel";

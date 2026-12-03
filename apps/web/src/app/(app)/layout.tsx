@@ -6,7 +6,7 @@ import { api } from "@/lib/api";
 import { getCompany, requireUser, timeStyleOf } from "@/lib/session";
 import { Notice, linkClass, cn } from "@kebo/ui";
 import { FeaturesProvider } from "@/components/common/features";
-import { leaveCompanyAction } from "@/app/platform/actions";
+import { leaveCompanyAction } from "@/features/platform/actions";
 import { demoMode } from "@/lib/demo";
 import { AppShell, type NewItem } from "@/components/shell/nav";
 import { buildModules, FOLD_COOKIE, MODULE_PAGES, OPEN_COOKIE, type ModuleKey } from "@/lib/nav";

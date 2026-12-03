@@ -4,14 +4,14 @@ import { can, CURRENCIES, MONEY_ACCOUNT_KIND_LABEL } from "@kebo/shared";
 import { PhoneList, PhoneRow, Badge, buildHref, Card, CardBody, CardHeader, cn, EmptyState, FilterChip, Segmented, Table, Td, Th, THead, Tr, StatRow, StatTile, Notice, linkClass, RULES, EmptyLine, Pager, toPage, toPageSize } from "@kebo/ui";
 import { convertAmount } from "@kebo/money";
 import { addDays } from "@kebo/utils";
-import { api } from "@/lib/api";
+import { cashBookOf, moneyAccounts } from "@/features/money/data";
 import { ExportLink } from "@/components/sheets/export-link";
 import { hasFeature } from "@/lib/session";
 import { PeriodBar, periodOf } from "@/components/common/period";
 import { date, money, whole } from "@/lib/format";
-import type { CashBook, CashRow } from "@/lib/types-money";
+import type { CashRow } from "@/lib/types-money";
 import { VoidForm } from "@/components/money/forms";
-import { EditAccount, MoveMoney, NewAccount, PutOnAccount, type AccountRow } from "@/features/money/components/cash-forms";
+import { EditAccount, MoveMoney, NewAccount, PutOnAccount } from "@/features/money/components/cash-forms";
 import { voidTransferAction } from "@/lib/money-actions";
 import { getSettings } from "@/lib/loaders";
 
@@ -60,7 +60,7 @@ const KIND_ICON = { cash: Banknote, bank: Landmark, wallet: Wallet } as const;
  * account (click one for its statement); the latest moves of the first (or chosen) account.
  */
 export async function VaultOverview({ today }: { today: string }) {
-  const [accounts, settings] = await Promise.all([api.get<AccountRow[]>("/money/accounts"), getSettings()]);
+  const [accounts, settings] = await Promise.all([moneyAccounts(), getSettings()]);
   const open = accounts.filter((a) => !a.archived);
   const main = settings.sales.currency;
   const rates = settings.sales.exchangeRates as Record<string, number>;
@@ -75,7 +75,7 @@ export async function VaultOverview({ today }: { today: string }) {
   }
   const first = open[0];
   // Only the latest six moves come (the whole book is its own page).
-  const book = first ? await api.get<CashBook>("/money/cash-book", { from: addDays(today, -90), to: today, account: first.id, latest: "6" }) : null;
+  const book = first ? await cashBookOf({ from: addDays(today, -90), to: today, account: first.id, latest: "6" }) : null;
   const latest = [...(book?.rows ?? [])].reverse();
   return (
     <div className="flex flex-col gap-4">
@@ -259,10 +259,10 @@ const FEW_ACCOUNTS = 9;
 
 export async function CashBody({ sp, today }: { sp: Search; today: string }) {
   const pr = periodOf(sp.p, today);
-  const accounts = await api.get<AccountRow[]>("/money/accounts");
+  const accounts = await moneyAccounts();
   const acct = sp.acct === "none" || accounts.some((a) => a.id === sp.acct) ? sp.acct : undefined;
   const cur = (CURRENCIES as readonly string[]).includes(sp.cur ?? "") ? sp.cur : undefined;
-  const book = await api.get<CashBook>("/money/cash-book", {
+  const book = await cashBookOf({
     from: pr.from,
     to: pr.to,
     account: acct,

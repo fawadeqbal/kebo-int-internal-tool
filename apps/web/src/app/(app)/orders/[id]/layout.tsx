@@ -17,7 +17,7 @@ import { OrderTabs } from "@/features/orders/sections/order-tabs";
 import { orderCostsSetup } from "@/features/orders/costs-data";
 import { orderStepFacts } from "@/features/orders/components/order-facts";
 import { FileToolsProvider } from "@/components/files/file-tools";
-import { OrderDrop } from "@/components/files/order-drop";
+import { OrderDrop } from "@/features/orders/components/order-drop";
 import { docHref } from "./shared";
 import { CancelOrder } from "./cancel-order";
 import { moveStageAction } from "@/features/orders/actions";

@@ -2,22 +2,19 @@ import { AutoSelect } from "@kebo/ui/client";
 import Form from "next/form";
 import { redirect } from "next/navigation";
 import { requestWords } from "@/lib/requests";
-import type { PaymentList } from "@kebo/shared";
 import type { ReactNode } from "react";
 import { ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, Banknote } from "lucide-react";
 import { buildHref, Card, CardBody, CardHeader, LinkTabs, Table, Td, Th, THead, Tr, Notice, buttonClass } from "@kebo/ui";
 import { date, money, companyToday, numberOnSave } from "@/lib/format";
-import { api } from "@/lib/api";
+import { customerNames, customerPaymentsOf, expenseTargets, moneyAccounts, openOrders, paymentsOn } from "@/features/money/data";
 import { requireUser } from "@/lib/session";
 import { UUID } from "@/lib/ids";
 import { orderMoneyAloneOf, orderAloneOf, orderPaymentsOf } from "@/lib/order-reads";
 import { getPeople, getSettings } from "@/lib/loaders";
-import type { OrderRow } from "@/lib/types-orders";
 import { ReceiptForm, ReceivedForm } from "@/components/money/money-v2";
-import type { CustomerPayments } from "@/lib/types-money";
 import { NewSupplierPayment } from "@/components/money/forms";
-import { CostForm, type ExpenseChoices } from "@/components/money/cost-window";
-import { MoveMoney, type AccountRow } from "@/features/money/components/cash-forms";
+import { CostForm } from "@/components/money/cost-window";
+import { MoveMoney } from "@/features/money/components/cash-forms";
 import { RecordBody } from "@/components/records/record-frame";
 import { customerReceiptAction, paymentAction } from "@/lib/payment-actions";
 import { supplierPaymentAction } from "@/lib/money-actions";
@@ -48,7 +45,7 @@ export const BACK = /^\/(orders|customers|suppliers|factories|inquiries)\/[0-9a-
 export async function RecordPayment({ sp, inWindow = false }: { sp: Search; inWindow?: boolean }) {
   const me = await requireUser();
   if (!opensPayments(me)) redirect("/forbidden");
-  const { canRecord } = await api.get<PaymentList>("/treasury/payments", { pageSize: 1, from: companyToday(), to: companyToday() });
+  const { canRecord } = await paymentsOn(companyToday());
   const allowed = KINDS.filter((k) => canRecord[k.kind]);
   if (!allowed.length) redirect("/payments");
   const kind: Kind = allowed.find((k) => k.kind === sp.kind)?.kind ?? allowed[0]!.kind;
@@ -230,7 +227,7 @@ async function OnOrder({
   back?: string;
   inWindow?: boolean;
 }) {
-  const open = await api.get<OrderRow[]>("/orders", { status: "open" });
+  const open = await openOrders();
   const picker = (
     <Card>
       <CardHeader
@@ -348,7 +345,7 @@ async function OnOrder({
 }
 
 async function Expense({ today }: { today: string }) {
-  const [people, choices, settings] = await Promise.all([getPeople(), api.get<ExpenseChoices>("/expenses/targets"), getSettings()]);
+  const [people, choices, settings] = await Promise.all([getPeople(), expenseTargets(), getSettings()]);
   const fx = { main: settings.sales.currency, rates: settings.sales.exchangeRates };
   return (
     <CostForm setup={{ mainCurrency: fx.main, fx, today, people, choices, for: null }} mode={{ kind: "new" }} />
@@ -356,7 +353,7 @@ async function Expense({ today }: { today: string }) {
 }
 
 async function Transfer({ today }: { today: string }) {
-  const accounts = await api.get<AccountRow[]>("/money/accounts");
+  const accounts = await moneyAccounts();
   return accounts.filter((a) => !a.archived).length < 2 ? (
     <Notice tone="info">A transfer needs two accounts. Add them in Finance › Cash & bank.</Notice>
   ) : (
@@ -367,8 +364,8 @@ async function Transfer({ today }: { today: string }) {
 /** Money in from a customer as one transfer: it pays their open orders, the oldest due first; the rest is their credit. */
 async function FromCustomer({ customerId, today }: { customerId: string; today: string }) {
   const [pay, customers, settings] = await Promise.all([
-    api.get<CustomerPayments>("/payments", { customerId }),
-    api.get<{ id: string; name: string }[]>("/customers/names"),
+    customerPaymentsOf(customerId),
+    customerNames(),
     getSettings(),
   ]);
   const name = customers.find((c) => c.id === customerId)?.name ?? "the customer";

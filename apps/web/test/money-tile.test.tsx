@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { moneyTile } from "@/lib/money-tile";
+import { moneyTile } from "@/features/money/money-tile";
 
 // A money tile with several currencies: the largest is the value; the others are named under it, never "+2".
 describe("money tiles", () => {

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Card, CardBody, CardHeader, EmptyState, Table, Td, Th, THead, Tr, EmptyLine, linkClass, cn } from "@kebo/ui";
-import type { SiteFigures, SiteNumbers } from "@/app/platform/(admin)/website/types";
+import type { SiteFigures, SiteNumbers } from "@/features/platform/website-types";
 
 const pct = (part: number, whole: number) => (whole ? `${Math.round((part / whole) * 1000) / 10}%` : "–");
 const monthName = (ym: string) => new Date(`${ym}-01T00:00:00Z`).toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" });

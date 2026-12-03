@@ -16,7 +16,7 @@ import { RepeatingRow } from "@/features/money/components/company-costs";
 import { AddCost, type CostSetup } from "@/components/money/cost-window";
 import { COMPANY } from "@/components/money/cost-kinds";
 import { companyKind } from "@/features/money/components/company-kinds";
-import { moneyAccess } from "../../finance/sections";
+import { moneyAccess } from "@/features/money/components/treasury";
 import { FilterCard } from "@/components/common/filter-card";
 
 export const metadata = { title: "Expenses" };

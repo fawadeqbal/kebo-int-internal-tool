@@ -1,4 +1,4 @@
-import { whole } from "./format";
+import { whole } from "@/lib/format";
 
 type Sums = Map<string, number> | { currency: string; amount: number | string }[];
 

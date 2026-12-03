@@ -6,7 +6,7 @@ import { Suspense, type ReactNode } from "react";
 import { Activity, Building2, ClipboardList, Gauge, Inbox, LogOut, Package, ScrollText, Settings } from "lucide-react";
 import { Avatar, cn, RULES, Badge } from "@kebo/ui";
 import { NavMemoryKeeper } from "@kebo/ui/client";
-import { platformLogoutAction } from "@/app/platform/actions";
+import { platformLogoutAction } from "@/features/platform/actions";
 
 type Counts = { companies?: number; newLeads?: number; plans?: number };
 

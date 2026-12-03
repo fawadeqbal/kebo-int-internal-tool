@@ -1,7 +1,7 @@
 import { headers } from "next/headers";
-import { AuthShell } from "@/app/login/auth-shell";
+import { AuthShell } from "@/components/auth/auth-shell";
 import { originOf } from "@/lib/origin";
-import { sitePath } from "@/app/site/links";
+import { sitePath } from "@/features/site/links";
 import { RequestDemoForm } from "./form";
 import { linkClass } from "@kebo/ui";
 

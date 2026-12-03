@@ -5,7 +5,7 @@ import type { TranslationView } from "@kebo/shared";
 import { Badge, Button, cn, Textarea } from "@kebo/ui";
 import { ActionForm } from "@/components/common/action-form";
 import { SubmitButton } from "@kebo/ui/client";
-import { translationAction } from "./actions";
+import { translationAction } from "@/features/settings/translations-actions";
 
 /**
  * The translator's texts (Settings › Chinese on papers): the English, its Chinese and who wrote it. The

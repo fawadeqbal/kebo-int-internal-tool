@@ -7,7 +7,7 @@ import { SubmitButton } from "@kebo/ui/client";
 import { ActionForm } from "@/components/common/action-form";
 import { FormButtons } from "@/components/common/route-window";
 import type { Plan } from "@/lib/types-platform";
-import { createCompanyAction } from "@/app/platform/actions";
+import { createCompanyAction } from "@/features/platform/actions";
 
 export interface Prefill {
   kind?: "client" | "demo";

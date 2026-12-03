@@ -7,8 +7,8 @@ import { SubmitButton, toast } from "@kebo/ui/client";
 import { ActionForm } from "@/components/common/action-form";
 import { EditButton } from "@/components/common/edit-button";
 import { PANEL_FORM, PanelBody, PanelKeys, SidePanel, useSidePanel, WindowFooter } from "@/components/common/panel";
-import { changeAddressAction, checkAddressAction } from "./actions";
-import type { AddressView } from "./types";
+import { changeAddressAction, checkAddressAction } from "@/features/settings/address-actions";
+import type { AddressView } from "@/features/settings/address-types";
 
 /** ✎ Change in the card's header, and the side panel it opens (?panel=company-address). */
 export function AddressEdit({ view }: { view: AddressView }) {

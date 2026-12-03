@@ -16,7 +16,7 @@ import { PanelButton } from "@/components/sections/step-view";
 import { SatEdit } from "@/features/orders/components/view-panels";
 import { addClaimAction, satAction, updateClaimAction } from "@/features/orders/flow-actions";
 import { fieldsAction, lightAction } from "@/features/orders/light-actions";
-import { stageData } from "../stage-data";
+import { stageData } from "@/features/orders/stage-data";
 import { orderTitle } from "@/lib/titles";
 
 export const generateMetadata = orderTitle("Delivery and SAT");

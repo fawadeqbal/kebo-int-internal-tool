@@ -8,7 +8,7 @@ import { SubmitButton } from "@kebo/ui/client";
 import { ActionForm } from "@/components/common/action-form";
 import { SITE_ICON } from "@/components/site/icons";
 import type { SitePlan } from "@/components/site/marketing";
-import { saveSiteAction } from "./actions";
+import { saveSiteAction } from "@/features/platform/website-actions";
 import { SITE_DIRTY_EVENT } from "./publish";
 
 type Errors = Record<string, string>;

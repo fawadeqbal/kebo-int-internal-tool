@@ -1,7 +1,7 @@
 "use client";
 
 import { PanelBody, useClosePanel } from "@/components/common/panel";
-import { FollowUpFields, type AboutOption } from "./note-forms";
+import { FollowUpFields, type AboutOption } from "@/components/notes/note-forms";
 
 type Action = Parameters<typeof FollowUpFields>[0]["action"];
 

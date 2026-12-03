@@ -35,7 +35,7 @@ import { docHref, goodsOf } from "../shared";
 import { PackingCard } from "../goods";
 import { RemoveButton } from "@/features/orders/components/flow-forms";
 import { removeShipmentAction } from "@/features/orders/flow-actions";
-import { stageData } from "../stage-data";
+import { stageData } from "@/features/orders/stage-data";
 import { orderTitle } from "@/lib/titles";
 
 export const generateMetadata = orderTitle("Shipping");

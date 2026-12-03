@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { SubmitButton } from "@kebo/ui/client";
 import { ActionForm } from "@/components/common/action-form";
-import { discardSiteAction, publishSiteAction } from "./actions";
+import { discardSiteAction, publishSiteAction } from "@/features/platform/website-actions";
 
 /** The editor says when it has unsaved changes: then Save the draft is the page's one primary, not Publish. */
 export const SITE_DIRTY_EVENT = "site-draft-dirty";
