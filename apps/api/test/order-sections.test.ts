@@ -3,6 +3,7 @@ import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { api, signIn, startApp } from "./app";
 import { today } from "./dates";
+import { dayMonth } from "@kebo/shared";
 import { FIRST_COMPANY_ID } from "@kebo/database";
 import { PrismaService } from "../src/database/prisma.service";
 import { CompaniesService } from "../src/common/company/companies.service";
@@ -146,7 +147,7 @@ describe("order sections: files and reminders", () => {
     expect(checks.checks.find((c) => c.key === "done")).toMatchObject({ ok: true });
     // The stage's line says the test, too.
     const stand = ((await api(app, sana).get(`/orders/${orderId}/sections`).expect(200)).body.stands as { stage: string; fact: string }[]).find((x) => x.stage === "production")!;
-    const dm = new Date(`${today}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+    const dm = dayMonth(today, "d_mmm_yyyy"); // the test company writes days the usual way: "05 Dec"
     expect(stand.fact).toContain(`factory test passed with remarks ${dm}`);
   });
 

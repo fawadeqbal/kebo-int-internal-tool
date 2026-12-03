@@ -1,8 +1,8 @@
 import { RULES } from "@kebo/ui";
-import { can, dayMonth, FAT_RESULT_LABEL, FAT_RESULT_TONE, FAT_RESULTS, REQUEST_CHANNEL_LABEL, REQUEST_CHANNELS } from "@kebo/shared";
+import { can, FAT_RESULT_LABEL, FAT_RESULT_TONE, FAT_RESULTS, REQUEST_CHANNEL_LABEL, REQUEST_CHANNELS } from "@kebo/shared";
 import { orderPeopleOf, orderPurchaseOrdersOf, orderSectionsOf } from "@/features/orders/data";
 import { optional } from "@/components/print/data";
-import { date } from "@/lib/format";
+import { date, dayMonth } from "@/lib/format";
 import { editsOf } from "@/lib/edit-data";
 import { OrderPage } from "@/features/orders/sections/order-side";
 import { EmptySection, Section } from "@/components/sections/section";

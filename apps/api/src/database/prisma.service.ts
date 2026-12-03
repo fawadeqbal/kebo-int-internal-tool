@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { Global, Inject, Injectable, Logger, Module, OnModuleDestroy, OnModuleInit } from "@nestjs/common";
 import { assertCompanyLogin, companyDatabaseUrl, createPrismaClient, prepareCompanyRole, type PrismaClient } from "@kebo/database";
 import { ENV, type Env } from "../config/env";
@@ -33,6 +34,9 @@ const MAX_CLOSING = 5;
  */
 @Injectable()
 export class PrismaService implements OnModuleInit, OnModuleDestroy {
+  /** The open transaction of this async flow (prisma.tx), with its company. */
+  private readonly open = new AsyncLocalStorage<{ companyId: string; tx: Tx; done: boolean }>();
+
   readonly platform: PrismaClient;
   private readonly pools: CompanyPools<PrismaClient>;
   private readonly companyUrl: string;
@@ -75,7 +79,28 @@ export class PrismaService implements OnModuleInit, OnModuleDestroy {
   }
 
   tx<T>(fn: (tx: Tx) => Promise<T>): Promise<T> {
-    return this.db.$transaction(fn as never, { timeout: 15_000 }) as Promise<T>;
+    const companyId = CompanyContext.require().id;
+    const work = async (tx: Tx) => {
+      const open = { companyId, tx, done: false };
+      try {
+        return await this.open.run(open, () => fn(tx));
+      } finally {
+        // Work started inside and still running after (an event, a promise not awaited) reads as usual again.
+        open.done = true;
+      }
+    };
+    return this.db.$transaction(work as never, { timeout: 15_000 }) as Promise<T>;
+  }
+
+  /**
+   * The transaction this code runs in (prisma.tx), for the current company: a read made inside it (the settings)
+   * goes through it, never the company's other connection. A company has COMPANY_POOL_SIZE connections (2): two
+   * saves at once, each reading through the company's client inside its transaction, held one each and waited for
+   * the other until both transactions expired (CI, 28 Nov and 3 Dec).
+   */
+  openTx(): Tx | undefined {
+    const o = this.open.getStore();
+    return o && !o.done && o.companyId === CompanyContext.current()?.id ? o.tx : undefined;
   }
 
   /** A company is gone (deleted): drop its connection. */

@@ -2,7 +2,7 @@ import type { ISODate } from "@kebo/utils";
 import type { BankContractStatus, BankStepKind, OrderDocumentKind, PaymentRoute, ShipMode, ShipmentStatus } from "../enums";
 import type { Tone } from "../labels";
 import type { LcCheck } from "./money-route";
-import { daysBetween } from "@kebo/utils";
+import { DEFAULT_DATE_FORMAT, daysBetween, formatDayMonth, type DateFormat } from "@kebo/utils";
 import { documentDone, FLOW_STEP_LABEL, FLOW_STEPS, PAYMENT_ROUTE_LABEL, type FlowStep } from "./flow";
 import { STORED, withOldKeys } from "../stored-values";
 import { documentsInUse } from "./papers";
@@ -243,9 +243,12 @@ export interface SectionFacts extends StoredFacts {
   fat?: { supplier: string | null; plannedOn: ISODate | null; doneOn: ISODate | null; result: FatResult | null }[];
 }
 
-/** "5 Dec": a day without its year, for a word on a tab. */
-export function dayMonth(d: ISODate): string {
-  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${d}T00:00:00Z`));
+/**
+ * A day without its year, for a word on a tab, written the company's way: "05 Dec", "05/12", "12/05", "12-05".
+ * The format is required: a page writes days with the web's own dayMonth (lib/format), which knows the company's.
+ */
+export function dayMonth(d: ISODate, dates: DateFormat): string {
+  return formatDayMonth(d, { zone: "UTC", date: dates, time: "24h" });
 }
 
 export interface StageWord {
@@ -264,7 +267,8 @@ const earliest = (days: (ISODate | null | undefined)[]): ISODate | null => days.
  * Where each stage stands, in one word, read from what is stored. The same
  * word on the Overview, on the tab and in the reminders; never typed.
  */
-export function stageWords(f: SectionFacts, today: ISODate): Record<(typeof ORDER_FLOW_STAGES)[number], StageWord> {
+export function stageWords(f: SectionFacts, today: ISODate, dates: DateFormat = DEFAULT_DATE_FORMAT): Record<(typeof ORDER_FLOW_STAGES)[number], StageWord> {
+  const day = (d: ISODate) => dayMonth(d, dates);
   // Payment: the money in, then the bank's paper for the routes that have one.
   const paid = Number(f.due) === 0 && !!f.paidInFullOn;
   const atBank = f.route !== "informal" && f.route !== null && !!f.bankContract && OPEN_AT_BANK.includes(f.bankContract.status);
@@ -292,7 +296,7 @@ export function stageWords(f: SectionFacts, today: ISODate): Record<(typeof ORDE
   const production: StageWord = received
     ? { word: "Received", tone: "ok", tab: "received" }
     : f.readyOn
-      ? { word: `Ready ${dayMonth(f.readyOn)}`, tone: f.readyOn < today ? "bad" : "warn", tab: `ready ${dayMonth(f.readyOn)}` }
+      ? { word: `Ready ${day(f.readyOn)}`, tone: f.readyOn < today ? "bad" : "warn", tab: `ready ${day(f.readyOn)}` }
       : { word: "Not started", tone: "neutral", tab: "" };
 
   // Shipping: booked, left, arrived (every shipment in for "arrived").
@@ -302,18 +306,18 @@ export function stageWords(f: SectionFacts, today: ISODate): Record<(typeof ORDE
   const arrivedOn = latest(ships.map((s) => s.arrivedOn));
   const shipping: StageWord =
     ships.length > 0 && ships.every((s) => shipmentIn(s.status))
-      ? { word: arrivedOn ? `Arrived ${dayMonth(arrivedOn)}` : "Arrived", tone: "ok", tab: "arrived" }
+      ? { word: arrivedOn ? `Arrived ${day(arrivedOn)}` : "Arrived", tone: "ok", tab: "arrived" }
       : ships.some((s) => shipmentLeft(s.status))
-        ? { word: `${sea ? "Sailed" : "Left"}${leftOn ? ` ${dayMonth(leftOn)}` : ""}`, tone: "info", tab: sea ? "sailed" : "left" }
+        ? { word: `${sea ? "Sailed" : "Left"}${leftOn ? ` ${day(leftOn)}` : ""}`, tone: "info", tab: sea ? "sailed" : "left" }
         : ships.some((s) => !!s.bookingNo || !!s.forwarder)
           ? { word: "Booked", tone: "info", tab: "booked" }
           : { word: "Not booked", tone: "neutral", tab: "" };
 
   // Delivery & SAT.
   const delivery: StageWord = f.satDoneOn
-    ? { word: `SAT signed ${dayMonth(f.satDoneOn)}`, tone: "ok", tab: "signed off" }
+    ? { word: `SAT signed ${day(f.satDoneOn)}`, tone: "ok", tab: "signed off" }
     : f.deliveredOn
-      ? { word: `Delivered ${dayMonth(f.deliveredOn)}`, tone: "ok", tab: "delivered" }
+      ? { word: `Delivered ${day(f.deliveredOn)}`, tone: "ok", tab: "delivered" }
       : { word: "Not yet", tone: "neutral", tab: "" };
 
   // Documents: how many of the order's papers are ready. The papers the route and the ship mode ask for
@@ -363,8 +367,9 @@ export interface StageStand extends StageWord {
  * The Overview's "Where it stands": one line per stage, in the tabs' order —
  * its word, a sentence of facts, and what is still empty.
  */
-export function stageStands(f: SectionFacts, today: ISODate): StageStand[] {
-  const w = stageWords(f, today);
+export function stageStands(f: SectionFacts, today: ISODate, dates: DateFormat = DEFAULT_DATE_FORMAT): StageStand[] {
+  const day = (d: ISODate) => dayMonth(d, dates);
+  const w = stageWords(f, today, dates);
   const cur = f.currency;
 
   // Payment
@@ -372,9 +377,9 @@ export function stageStands(f: SectionFacts, today: ISODate): StageStand[] {
   const through = f.route === "letter_of_credit" ? " through the LC" : f.route === "bank_contract" ? " through the banks" : "";
   const paid = Number(f.due) === 0 && !!f.paidInFullOn;
   const payment = paid
-    ? join(f.depositPercent > 0 && f.depositOn ? `Deposit ${dayMonth(f.depositOn)}` : null, `paid in full ${dayMonth(f.paidInFullOn!)}`)
+    ? join(f.depositPercent > 0 && f.depositOn ? `Deposit ${day(f.depositOn)}` : null, `paid in full ${day(f.paidInFullOn!)}`)
     : f.depositIn && f.depositPercent > 0
-      ? join(route, `${f.depositPercent}% ${amount(cur, f.deposit)} in${f.depositOn ? ` on ${dayMonth(f.depositOn)}` : ""}`, `balance ${amount(cur, f.due)}${through}`)
+      ? join(route, `${f.depositPercent}% ${amount(cur, f.deposit)} in${f.depositOn ? ` on ${day(f.depositOn)}` : ""}`, `balance ${amount(cur, f.due)}${through}`)
       : join(
           route,
           Number(f.received ?? 0) > 0 ? `${amount(cur, f.received!)} in so far` : null,
@@ -388,7 +393,7 @@ export function stageStands(f: SectionFacts, today: ISODate): StageStand[] {
     ? join(names || "Not ordered from the supplier yet", fac.length === 1 ? amount(fac[0]!.currency, fac[0]!.owed) : null)
     : join(
         names,
-        `ordered ${dayMonth(f.supplierOrderedOn)}`,
+        `ordered ${day(f.supplierOrderedOn)}`,
         f.supplierOrderNo ? `their no. ${f.supplierOrderNo}` : null,
         fac.length === 1 ? (Number(fac[0]!.toPay) === 0 ? `${amount(fac[0]!.currency, fac[0]!.paid)} paid` : `${amount(fac[0]!.currency, fac[0]!.paid)} paid of ${amount(fac[0]!.currency, fac[0]!.owed)}`) : null,
       );
@@ -397,14 +402,14 @@ export function stageStands(f: SectionFacts, today: ISODate): StageStand[] {
   const received = f.goods.lines > 0 && f.goods.received >= f.goods.lines;
   const test = (f.fat ?? []).find((t) => t.doneOn || t.plannedOn);
   const fat = test?.doneOn
-    ? `factory test ${test.result ? FAT_RESULT_LABEL[test.result].toLowerCase() : "done"} ${dayMonth(test.doneOn)}`
+    ? `factory test ${test.result ? FAT_RESULT_LABEL[test.result].toLowerCase() : "done"} ${day(test.doneOn)}`
     : test?.plannedOn
-      ? `factory test planned ${dayMonth(test.plannedOn)}`
+      ? `factory test planned ${day(test.plannedOn)}`
       : null;
   const left = f.readyOn ? daysBetween(today, f.readyOn) : 0;
   const goods = f.goods.lines > 0 && f.goods.received > 0 ? `${f.goods.received} of ${many(f.goods.lines, "item")} received` : null;
   const production = received
-    ? join(f.readyOn ? `Ready ${dayMonth(f.readyOn)}` : null, fat, `${f.goods.received} of ${many(f.goods.lines, "item")} received`)
+    ? join(f.readyOn ? `Ready ${day(f.readyOn)}` : null, fat, `${f.goods.received} of ${many(f.goods.lines, "item")} received`)
     : f.readyOn
       ? join(left > 0 ? `${many(left, "day")} left` : left === 0 ? "ready today" : `${many(-left, "day")} late`, fat, goods)
       : join("No ready date yet", fat);
@@ -414,15 +419,15 @@ export function stageStands(f: SectionFacts, today: ISODate): StageStand[] {
   const sh = f.shipments[0];
   const shipping = !sh || !(sh.forwarder || sh.bookingNo || sh.departedOn)
     ? f.shipBy
-      ? `Ship by ${dayMonth(f.shipBy)}`
+      ? `Ship by ${day(f.shipBy)}`
       : "Nothing booked yet"
     : join(
         sh.forwarder,
         sh.bookingNo,
         sh.vessel,
         sh.blNo ? `B/L ${sh.blNo}` : null,
-        sh.departedOn ? `${sh.mode === "sea" ? "sailed" : "left"} ${dayMonth(sh.departedOn)}` : sh.etd ? `${sh.mode === "sea" ? "sails" : "leaves"} ${dayMonth(sh.etd)}` : null,
-        sh.arrivedOn ? `arrived ${dayMonth(sh.arrivedOn)}` : sh.eta ? `arrives ${dayMonth(sh.eta)}` : null,
+        sh.departedOn ? `${sh.mode === "sea" ? "sailed" : "left"} ${day(sh.departedOn)}` : sh.etd ? `${sh.mode === "sea" ? "sails" : "leaves"} ${day(sh.etd)}` : null,
+        sh.arrivedOn ? `arrived ${day(sh.arrivedOn)}` : sh.eta ? `arrives ${day(sh.eta)}` : null,
         f.shipments.length > 1 ? `${f.shipments.length} shipments` : null,
       );
   const empty = sh && (sh.forwarder || sh.bookingNo) && !sh.arrivedOn ? [!sh.containerNo && sh.mode === "sea" ? "container" : null, !sh.blNo ? (sh.mode === "air" ? "AWB" : "B/L") : null].filter(Boolean) : [];
@@ -431,8 +436,8 @@ export function stageStands(f: SectionFacts, today: ISODate): StageStand[] {
   // Delivery & SAT
   const delivery =
     join(
-      f.deliveredOn ? `Delivered ${dayMonth(f.deliveredOn)}` : null,
-      f.satDoneOn ? `SAT signed ${dayMonth(f.satDoneOn)}${f.satSignedBy ? ` by ${f.satSignedBy}` : ""}` : null,
+      f.deliveredOn ? `Delivered ${day(f.deliveredOn)}` : null,
+      f.satDoneOn ? `SAT signed ${day(f.satDoneOn)}${f.satSignedBy ? ` by ${f.satSignedBy}` : ""}` : null,
       f.claims.open ? `${many(f.claims.open, "open claim")}` : f.claims.total ? `${many(f.claims.total, "claim")} settled` : null,
     ) || "After arrival";
   const deliveryMissing = f.deliveredOn && !f.satDoneOn ? "SAT not signed" : "";
@@ -482,18 +487,19 @@ export interface SectionReminder {
  * ready date passed and the goods are not all in; a factory test planned and
  * not done; our ship-by date passed and nothing has left.
  */
-export function sectionReminders(f: SectionReminderFacts, today: ISODate): SectionReminder[] {
+export function sectionReminders(f: SectionReminderFacts, today: ISODate, dates: DateFormat = DEFAULT_DATE_FORMAT): SectionReminder[] {
+  const day = (d: ISODate) => dayMonth(d, dates);
   const out: SectionReminder[] = [];
   if (f.closedOn) return out;
   const received = f.goods.lines > 0 && f.goods.received >= f.goods.lines;
   if (f.readyOn && f.readyOn < today && !received && f.goods.lines > 0)
-    out.push({ key: "goods_late", tab: "production", due: f.readyOn, text: `Goods were to be ready ${dayMonth(f.readyOn)}: ${f.goods.received} of ${f.goods.lines} received` });
+    out.push({ key: "goods_late", tab: "production", due: f.readyOn, text: `Goods were to be ready ${day(f.readyOn)}: ${f.goods.received} of ${f.goods.lines} received` });
   for (const t of f.fat ?? []) {
     if (t.plannedOn && !t.doneOn && t.plannedOn < today)
-      out.push({ key: "fat_late", tab: "production", due: t.plannedOn, text: `Factory test planned ${dayMonth(t.plannedOn)}${t.supplier ? ` at ${t.supplier}` : ""}: no result yet` });
+      out.push({ key: "fat_late", tab: "production", due: t.plannedOn, text: `Factory test planned ${day(t.plannedOn)}${t.supplier ? ` at ${t.supplier}` : ""}: no result yet` });
   }
   const left = f.shipments.some((s) => shipmentLeft(s.status));
-  if (f.shipBy && f.shipBy < today && !left) out.push({ key: "ship_late", tab: "shipping", due: f.shipBy, text: `Ship by ${dayMonth(f.shipBy)} has passed: nothing has left yet` });
+  if (f.shipBy && f.shipBy < today && !left) out.push({ key: "ship_late", tab: "shipping", due: f.shipBy, text: `Ship by ${day(f.shipBy)} has passed: nothing has left yet` });
   return out;
 }
 

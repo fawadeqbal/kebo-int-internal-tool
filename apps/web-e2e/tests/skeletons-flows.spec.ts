@@ -32,11 +32,10 @@ const pages = appRoutes().filter((r) => r.area === "app" && !r.forwards && r.rou
 
 /**
  * Tabs that follow the calendar: how many of the skeleton's may be missing there (two on every other page).
- * Company costs has a tab for each kind of cost in this month, and the demo's costs are dated up to six days back
- * from today: on a month's first days three kinds (hotel, travel, samples) are still in last month, and Removed is
- * there only once a cost was removed. So the page shows 5 to 9 tabs for the skeleton's 9.
+ * None now: Company costs keeps a tab for each kind the company uses (the year's and last month's too, 0 when this
+ * month has none), so its tabs no longer change on a month's first days (3 Dec).
  */
-const TABS_MAY_MISS: Record<string, number> = { "/money/company-costs": 4 };
+const TABS_MAY_MISS: Record<string, number> = {};
 
 test.describe("every page loads in its own shape", () => {
   for (const r of pages) {
