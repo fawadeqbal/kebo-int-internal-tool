@@ -1,4 +1,4 @@
-import { addDays, type ISODate } from "@kebo/utils";
+import { addDays, type DateFormat, type ISODate } from "@kebo/utils";
 import type { Tone } from "../labels";
 import type { OrderWord } from "../workflows/progress";
 import { dayMonth, type OrderTab } from "../workflows/order-sections";
@@ -56,14 +56,18 @@ export interface OrderStanding {
  * leave, the next two dates (ready, ship by) and red once ship-by has passed; after that only whether it is paid.
  * A closed or cancelled order says nothing more.
  */
-export function orderStanding(f: OrderStandingFacts, today: ISODate): OrderStanding {
+/** `dates`: how the company writes a day (its settings); the usual way when not given. */
+export function orderStanding(f: OrderStandingFacts, today: ISODate, dates?: DateFormat): OrderStanding {
   const open = f.status === "open";
   const left = f.word !== "Confirmed" && f.word !== "In production";
   const notes = !open
     ? []
     : left
       ? [f.due !== null && f.due <= 0 ? "paid in full" : null]
-      : [f.goodsIn ? "goods in" : f.readyOn ? `ready ${dayMonth(f.readyOn)}` : null, f.shipBy ? `ship by ${dayMonth(f.shipBy)}` : null];
+      : [
+          f.goodsIn ? "goods in" : f.readyOn ? `ready ${dayMonth(f.readyOn, dates)}` : null,
+          f.shipBy ? `ship by ${dayMonth(f.shipBy, dates)}` : null,
+        ];
   const late = open && !left && !!f.shipBy && f.shipBy < today;
   const tone = f.status === "cancelled" ? "bad" : f.status === "closed" ? "neutral" : late ? "bad" : ORDER.states[f.word].tone;
   return { notes: notes.filter((n): n is string => n !== null), late, tone };

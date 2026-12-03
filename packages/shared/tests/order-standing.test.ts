@@ -10,9 +10,16 @@ describe("where an order stands (the header's line)", () => {
     expect(orderStanding(base, today)).toEqual({ notes: [], late: false, tone: "warn" });
   });
 
+  it("writes its days the company's way (Settings › date format)", () => {
+    const f = { ...base, word: "In production" as const, readyOn: "2026-12-04", shipBy: "2026-12-12" };
+    expect(orderStanding(f, today, "dd_mm_yyyy").notes).toEqual(["ready 04/12", "ship by 12/12"]);
+    expect(orderStanding(f, today, "mm_dd_yyyy").notes).toEqual(["ready 12/04", "ship by 12/12"]);
+    expect(orderStanding(f, today, "yyyy_mm_dd").notes).toEqual(["ready 12-04", "ship by 12-12"]);
+  });
+
   it("until the goods leave: when they are ready, then when we ship by", () => {
     expect(orderStanding({ ...base, word: "In production", readyOn: "2026-12-04", shipBy: "2026-12-12" }, today)).toEqual({
-      notes: ["ready 4 Dec", "ship by 12 Dec"],
+      notes: ["ready 04 Dec", "ship by 12 Dec"],
       late: false,
       tone: "info",
     });
