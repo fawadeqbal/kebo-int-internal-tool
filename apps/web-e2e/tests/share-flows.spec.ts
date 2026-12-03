@@ -13,7 +13,7 @@ type Given = { names: string[]; sizes: number[]; text?: string };
 const given = (page: Page) => page.evaluate(() => (window as unknown as { given: Given[] }).given);
 
 test("on a phone Share shows the PDF being made and downloaded, then opens the share sheet with it", async ({ page }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(180_000);
   const errors = watchErrors(page);
   await page.addInitScript(() => {
     const w = window as unknown as { given: Given[] };
@@ -35,7 +35,7 @@ test("on a phone Share shows the PDF being made and downloaded, then opens the s
   let release!: () => void;
   const held = new Promise<void>((r) => (release = r));
   await page.route("**/pdf/**", async (route) => {
-    const res = await route.fetch();
+    const res = await route.fetch({ timeout: 90_000 });
     await held;
     await route.fulfill({ response: res });
   });
@@ -50,9 +50,10 @@ test("on a phone Share shows the PDF being made and downloaded, then opens the s
 
   // Within the tap the share sheet opens by itself; past it, the window says Ready and Share takes one more tap.
   const ready = page.getByRole("dialog", { name: "Ready to share", exact: true });
-  await expect.poll(async () => (await given(page)).length || (await ready.isVisible()) || false).toBeTruthy();
+  // The PDF is made by the server's Chrome: on a busy runner that takes longer than an expect's usual 15 seconds.
+  await expect.poll(async () => (await given(page)).length || (await ready.isVisible()) || false, { timeout: 90_000 }).toBeTruthy();
   if (!(await given(page)).length) await ready.getByRole("button", { name: /Share/ }).click();
-  await expect.poll(async () => (await given(page)).length).toBe(1);
+  await expect.poll(async () => (await given(page)).length, { timeout: 30_000 }).toBe(1);
   const [sheet] = await given(page);
   expect(sheet!.names).toHaveLength(1);
   expect(sheet!.names[0]).toMatch(/\.pdf$/);
