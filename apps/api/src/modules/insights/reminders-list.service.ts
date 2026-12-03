@@ -540,7 +540,9 @@ export class RemindersListService {
         });
       }
       const claims = await this.prisma.db.orderClaim.findMany({
-        where: { status: { in: ["open", ...STORED.claimStatus.forms("with_supplier")] as StoredClaimStatus[] }, order: { ...orderAccess(user) } },
+        // Today's value only: R3c takes "with_factory" out of the type, and this version is what serves while it migrates
+        // (a claim R3a writes in the seconds after R3b's conversion shows again once R3c converts it).
+        where: { status: { in: ["open", "with_supplier"] satisfies StoredClaimStatus[] }, order: { ...orderAccess(user) } },
         select: {
           id: true,
           title: true,
