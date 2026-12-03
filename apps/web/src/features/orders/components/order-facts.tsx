@@ -14,7 +14,7 @@ const DAY = 86_400_000;
 export function keyDates(o: OrderView, flow: OrderFlow | null, now: string): { label: string; value: string; tone?: PanelTone }[] {
   const ship = flow?.shipping?.shipments[0] ?? null;
   const dv = flow?.delivery ?? null;
-  const ready = flow?.factory.readyOn ?? o.readyOn;
+  const ready = flow?.supplier.readyOn ?? o.readyOn;
   const sailed = ship?.departedOn ?? o.shippedOn ?? null;
   const goodsIn = o.goods?.allReceived ?? false;
   // Once every line is in: the day the last one came, not the supplier's ready date (review 24 Nov, O-43).
@@ -29,7 +29,7 @@ export function keyDates(o: OrderView, flow: OrderFlow | null, now: string): { l
   // [label, the day, it has happened]
   const rows: [string, string | null, boolean][] = [
     ["Ordered", o.orderedOn, true],
-    ["Supplier ordered", flow?.factory.orderedOn ?? null, true],
+    ["Supplier ordered", flow?.supplier.orderedOn ?? null, true],
     [goodsIn ? "Goods in" : "Goods ready", goodsIn ? (inOn ?? ready) : ready, goodsIn || !!sailed],
     ["Ship by", o.shipBy, !!sailed],
     [sailed ? "Sailed" : "Sails", sailed ?? ship?.etd ?? null, !!sailed],
@@ -58,11 +58,11 @@ export function keyDates(o: OrderView, flow: OrderFlow | null, now: string): { l
 export function orderPeople(o: OrderView, flow: OrderFlow | null): { role: string; name: string; sub?: string | null; href?: string }[] {
   const ship = flow?.shipping?.shipments[0] ?? null;
   const contract = flow?.payment.bankContract ?? null;
-  const suppliers = flow?.factory.suppliers ?? [];
+  const suppliers = flow?.supplier.suppliers ?? [];
   return [
     // The customer is named in the header: here, who to talk to there.
     ...(o.contactName ? [{ role: "Contact", name: o.contactName, href: `/customers/${o.customer.id}` }] : []),
-    ...suppliers.map((x) => ({ role: "Supplier", name: x.name, sub: flow?.factory.orderNo ? `their order ${flow.factory.orderNo}` : null, href: `/suppliers/${x.id}` })),
+    ...suppliers.map((x) => ({ role: "Supplier", name: x.name, sub: flow?.supplier.orderNo ? `their order ${flow.supplier.orderNo}` : null, href: `/suppliers/${x.id}` })),
     ...(ship?.forwarder
       ? [{ role: "Forwarder", name: ship.forwarder, sub: [ship.forwarderContact, ship.forwarderPhone].filter(Boolean).join(" · ") || (ship.bookingNo ? `booking ${ship.bookingNo}` : null) }]
       : []),
@@ -103,8 +103,8 @@ export function orderStepFacts(
     // Not known (the flow did not load): nothing to ask for.
     routeChosen: flow ? !!flow.payment.route : true,
     depositDue: depositDue > 0 ? depositDue : 0,
-    production: uses("factory") && (flow?.modules.production ?? true),
-    poSent: !!flow?.factory.orderedOn || o.word !== "Confirmed",
+    production: uses("supplier") && (flow?.modules.production ?? true),
+    poSent: !!flow?.supplier.orderedOn || o.word !== "Confirmed",
     // The supplier's part due when we order, still open (people who see supplier money only).
     supplierDepositDue: (more.money?.suppliers?.plans ?? [])
       .flatMap((p) => p.rows)
@@ -112,7 +112,7 @@ export function orderStepFacts(
       .reduce((t, r) => t + Number(r.open), 0),
     // Made by the app and not ready (missing or a draft): not sent yet. Null: no shipping advice here.
     adviceSent: more.advice ? ["ready", "else", "up"].includes(more.advice.state) : null,
-    readyOn: flow?.factory.readyOn ?? o.readyOn,
+    readyOn: flow?.supplier.readyOn ?? o.readyOn,
     goodsIn: o.goods?.allReceived ?? false,
     shipping: uses("shipping") && (flow?.modules.shipping ?? true),
     booked: !!ship && (ship.status !== "planned" || !!ship.bookingNo),

@@ -51,7 +51,7 @@ const guessOfferKind = (name: string, type: string): AttachmentKind => {
   if (/catalog|brochure|spec|datasheet|technical/.test(n)) return "specification";
   if (/\.(dwg|dxf|step|stp)$/.test(n) || /drawing|layout/.test(n)) return "drawing";
   if (type.startsWith("image/") && !/quot|offer|price|pi\b/.test(n)) return "photo";
-  return "factory_quote";
+  return "supplier_quote";
 };
 
 /** A line as the offer's API takes it; a blank tax % is the offer's (`offerRate`, or the API's when not given). */
@@ -153,8 +153,8 @@ export function OfferUrlWindow({ kit, q }: { kit: OfferKit; q: SupplierQuoteView
   const panel = useSidePanel("edit-offer");
   if (!panel.open) return null;
   // ?panel=edit-offer: every step; …&id=prices: that part only (an item's sheet on a phone opens it so).
-  const part = panel.id === "prices" || panel.id === "terms" || panel.id === "conditions" || panel.id === "factory" ? (panel.id as OfferPart) : null;
-  return <OfferPanel kit={kit} q={q} step={part ?? "factory"} only={!!part} onClose={() => panel.close()} />;
+  const part = panel.id === "prices" || panel.id === "terms" || panel.id === "conditions" || panel.id === "supplier" ? (panel.id as OfferPart) : panel.id === "factory" ? "supplier" : null;
+  return <OfferPanel kit={kit} q={q} step={part ?? "supplier"} only={!!part} onClose={() => panel.close()} />;
 }
 
 /**
@@ -221,7 +221,7 @@ function OfferWindow({
   const another = useRef(false);
   const used = q?.lines.some((l) => l.used) ?? false;
   // The lines (design 18 Nov): a copy, saved with the offer by the window's one Save.
-  const [step, setStep] = useState<OfferStep>(startStep ?? (q ? "prices" : "factory"));
+  const [step, setStep] = useState<OfferStep>(startStep ?? (q ? "prices" : "supplier"));
   const savedRows = useMemo(() => offerRows(q?.lines ?? []), [q]);
   const baseColumns = useMemo(() => offerColumns(q?.lines ?? [], q?.currency ?? mainCurrency, q?.taxRate ?? taxDefault?.rate ?? 0), [q, mainCurrency, taxDefault]);
   const batch = useBatchLines({ rows: savedRows, columns: baseColumns, plain: !used, report: false });
@@ -287,7 +287,7 @@ function OfferWindow({
       }
       if (saved.reason || !linesCard?.first)
         await notes.keep({
-          type: "factory_quote",
+          type: "supplier_quote",
           id,
           card: "lines",
           kind: saved.reason ? "edit" : "first",
@@ -298,12 +298,12 @@ function OfferWindow({
         });
     }
     if (saved.reason)
-      for (const part of ["factory", "prices", "terms", "conditions"] as OfferPart[]) {
+      for (const part of ["supplier", "prices", "terms", "conditions"] as OfferPart[]) {
         const list = saved.changes.filter((c) => c.part === part);
-        const added = part === "factory" ? files.map((f) => `Added · File: ${f.name}`) : [];
+        const added = part === "supplier" ? files.map((f) => `Added · File: ${f.name}`) : [];
         if (!list.length && !added.length) continue;
         await notes.keep({
-          type: "factory_quote",
+          type: "supplier_quote",
           id,
           card: `offer.${part}`,
           kind: "edit",
@@ -938,7 +938,7 @@ export function OfferBoxes({
   return (
     <PaperLayout
       party={
-        <RecordBox title="Supplier" what="the supplier" canEdit={canEdit} edit={edit("factory", "the supplier")} history={history(["offer.factory"], "Supplier")}>
+        <RecordBox title="Supplier" what="the supplier" canEdit={canEdit} edit={edit("supplier", "the supplier")} history={history(["offer.supplier"], "Supplier")}>
           <BoxFacts
             rows={[
               ["Supplier", q.supplier.name],

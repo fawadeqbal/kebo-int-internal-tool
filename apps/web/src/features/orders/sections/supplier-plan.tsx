@@ -159,7 +159,7 @@ export function SupplierPlanTable({
           </THead>
           <tbody>
             {plan.rows.map((r, i) => (
-              <Tr key={r.id ?? i} data-target={r.dueRule === "on_order" ? "factory.plan.advance" : "factory.plan.balance"}>
+              <Tr key={r.id ?? i} data-target={r.dueRule === "on_order" ? "supplier.plan.advance" : "supplier.plan.balance"}>
                 <Td className="min-w-[8rem]">
                   <span className="font-semibold">{r.label}</span>
                   {under(r)}
@@ -179,7 +179,7 @@ export function SupplierPlanTable({
         </Table>
       </div>
       <PlanTotals
-        target="factory.payments"
+        target="supplier.payments"
         items={[
           { label: "PO total", value: money(plan.owed, c) },
           {
@@ -260,7 +260,7 @@ export function CustomerMoneyLine({
     );
   return (
     <BoxNote
-      data-target="factory.customer"
+      data-target="supplier.customer"
       tone={warn ? "warn" : "neutral"}
       className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1"
     >

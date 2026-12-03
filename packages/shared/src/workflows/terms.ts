@@ -18,7 +18,7 @@ import type { SupplierDueRule, SupplierPlanRow, PlanDueRule, PlanPart } from "./
 export const TERMS_GROUPS = ["Delivery", "Payment", "Warranty", "Conditions"] as const;
 
 /** Whose terms: what we promise the customer (a quotation), or what a supplier gives us (its offer). */
-export type TermsSide = "customer" | "factory";
+export type TermsSide = "customer" | "supplier";
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -35,7 +35,7 @@ export const isLeadFrom = (v: unknown): v is LeadFrom => LEAD_FROMS.includes(v a
 /** The moment in words: the customer pays a deposit, we pay the supplier an advance. */
 export const LEAD_FROM_LABEL: Record<TermsSide, Record<LeadFrom, string>> = {
   customer: { after_payment: "after the deposit", after_order: "after the order", after_drawings: "after the drawings are approved" },
-  factory: { after_payment: "after the deposit", after_order: "after the order", after_drawings: "after the drawings are approved" },
+  supplier: { after_payment: "after the deposit", after_order: "after the order", after_drawings: "after the drawings are approved" },
 };
 
 /** "45 days after the deposit", "30 days after the advance": a lead time's words. */
@@ -143,7 +143,7 @@ export type QuotePartRule = (typeof QUOTE_PART_RULES)[number];
 export const OFFER_PART_RULES = ["on_order", "on_ready", "after_shipping"] as const;
 export type OfferPartRule = (typeof OFFER_PART_RULES)[number];
 
-export const PART_RULES: Record<TermsSide, readonly string[]> = { customer: QUOTE_PART_RULES, factory: OFFER_PART_RULES };
+export const PART_RULES: Record<TermsSide, readonly string[]> = { customer: QUOTE_PART_RULES, supplier: OFFER_PART_RULES };
 
 /** The rules as a form lists them. */
 export const PART_RULE_LABEL: Record<TermsSide, Record<string, string>> = {
@@ -156,13 +156,13 @@ export const PART_RULE_LABEL: Record<TermsSide, Record<string, string>> = {
     lc: "By letter of credit",
     after_sat: "After the site test (SAT)",
   },
-  factory: { on_order: "When we order", on_ready: "When they say ready", after_shipping: "Days after shipping" },
+  supplier: { on_order: "When we order", on_ready: "When they say ready", after_shipping: "Days after shipping" },
 };
 
 /** The rules that take a number of days, and the days they start with (a letter of credit: 0 is at sight). */
 export const PART_RULE_DAYS: Record<TermsSide, Partial<Record<string, number>>> = {
   customer: { after_shipping: 14, lc: 0, after_sat: 0 },
-  factory: { after_shipping: 30 },
+  supplier: { after_shipping: 30 },
 };
 
 /** "before shipment", "14 days after shipment", "by letter of credit at sight": when a part falls due, in words. */
@@ -261,7 +261,7 @@ export const quotePartsOf = (r: { paymentParts: unknown; depositPercent: number 
 
 /** An offer's payment as parts: the ones it keeps, else its advance (or the company's usual one) and the rest when ready. */
 export const offerPartsOf = (q: { paymentParts: unknown; advancePercent: number | { toString(): string } | null }, usualAdvance: number) =>
-  storedParts(q.paymentParts, "factory") ?? offerPartsFrom(q.advancePercent === null ? usualAdvance : Number(q.advancePercent));
+  storedParts(q.paymentParts, "supplier") ?? offerPartsFrom(q.advancePercent === null ? usualAdvance : Number(q.advancePercent));
 
 /** The parts add up to 100% (to the cent of a percent). */
 export const partsAddUp = (parts: Pick<TermPart, "percent">[]) => Math.abs(parts.reduce((t, p) => t + p.percent, 0) - 100) < 0.005;
@@ -332,7 +332,8 @@ export interface OurTerms {
 
 /** What the option's supplier gives us. */
 export interface TheirTerms {
-  factory: string;
+  /** The supplier's name. */
+  supplier: string;
   leadDays: number | null;
   leadFrom: string | null;
   parts: TermPart[] | null;
@@ -354,21 +355,21 @@ export interface TermsCheck {
 /** The lead time we promise against the supplier's: the days to spare, or how many more it needs. */
 export function leadCheck(ours: OurTerms, theirs: TheirTerms): TermsCheck | null {
   if (ours.leadDays === null || theirs.leadDays === null) return null;
-  const given = leadWords(theirs.leadDays, theirs.leadFrom, "factory");
+  const given = leadWords(theirs.leadDays, theirs.leadFrom, "supplier");
   const drawings = (ours.leadFrom === "after_drawings") !== (theirs.leadFrom === "after_drawings");
   if (drawings)
     return {
       key: "lead",
       ok: false,
       word: "Allow for the drawings",
-      text: `${theirs.factory} gives ${given}; we promise ${leadWords(ours.leadDays, ours.leadFrom, "customer")}: allow for the drawings being approved.`,
+      text: `${theirs.supplier} gives ${given}; we promise ${leadWords(ours.leadDays, ours.leadFrom, "customer")}: allow for the drawings being approved.`,
     };
   const spare = ours.leadDays - theirs.leadDays;
   if (spare >= 0) {
     const word = spare ? `${plural(spare, "day")} to spare` : "Nothing to spare";
-    return { key: "lead", ok: true, word, text: `${theirs.factory} gives ${given} · ${word.toLowerCase()}` };
+    return { key: "lead", ok: true, word, text: `${theirs.supplier} gives ${given} · ${word.toLowerCase()}` };
   }
-  return { key: "lead", ok: false, word: `${plural(-spare, "day")} short`, text: `${theirs.factory} needs ${given}: ${plural(-spare, "day")} more than we promise.` };
+  return { key: "lead", ok: false, word: `${plural(-spare, "day")} short`, text: `${theirs.supplier} needs ${given}: ${plural(-spare, "day")} more than we promise.` };
 }
 
 /**
@@ -389,7 +390,7 @@ export function paymentCheck(ours: OurTerms, theirs: TheirTerms): TermsCheck | n
       key: "payment",
       ok: false,
       word: "We may pay first",
-      text: `${theirs.factory} wants ${percentText(adv)}% when we order (≈ ${fmt(advMinor)}); the customer's deposit is ${percentText(dep)}% (${fmt(depMinor)}): we pay about ${fmt(advMinor - depMinor)} of it first.`,
+      text: `${theirs.supplier} wants ${percentText(adv)}% when we order (≈ ${fmt(advMinor)}); the customer's deposit is ${percentText(dep)}% (${fmt(depMinor)}): we pay about ${fmt(advMinor - depMinor)} of it first.`,
     };
   const ourPre = shareOf(ours.parts, ["on_order", "before_shipment"]);
   const theirPre = shareOf(theirs.parts, ["on_order", "on_ready"]);
@@ -400,14 +401,14 @@ export function paymentCheck(ours: OurTerms, theirs: TheirTerms): TermsCheck | n
       key: "payment",
       ok: false,
       word: "We may pay first",
-      text: `Before the goods leave, ${theirs.factory} wants ${percentText(theirPre)}% (≈ ${fmt(theirPreMinor)}); the customer has paid ${percentText(ourPre)}% (${fmt(ourPreMinor)}) by then: we pay about ${fmt(theirPreMinor - ourPreMinor)} first, until the rest comes in.`,
+      text: `Before the goods leave, ${theirs.supplier} wants ${percentText(theirPre)}% (≈ ${fmt(theirPreMinor)}); the customer has paid ${percentText(ourPre)}% (${fmt(ourPreMinor)}) by then: we pay about ${fmt(theirPreMinor - ourPreMinor)} first, until the rest comes in.`,
     };
   return {
     key: "payment",
     ok: true,
     word: "Covered",
     // Running totals, said as such (review 24 Nov: they read as the installments themselves).
-    text: `Covered: the customer pays ${fmt(depMinor)} with the order and ${fmt(ourPreMinor)} in all by shipping; ${theirs.factory} wants ${fmt(advMinor)} when we order and ${fmt(theirPreMinor)} in all by then.`,
+    text: `Covered: the customer pays ${fmt(depMinor)} with the order and ${fmt(ourPreMinor)} in all by shipping; ${theirs.supplier} wants ${fmt(advMinor)} when we order and ${fmt(theirPreMinor)} in all by then.`,
   };
 }
 
@@ -418,14 +419,14 @@ export function warrantyCheck(ours: OurTerms, theirs: TheirTerms): TermsCheck | 
   const theirFrom = isWarrantyFrom(theirs.warrantyFrom) ? theirs.warrantyFrom : "shipment";
   const given = `${plural(theirs.warrantyMonths, "month")} from ${WARRANTY_FROM_LABEL[theirFrom]}`;
   const gap = WARRANTY_FROM_MONTHS[ourFrom] + ours.warrantyMonths - (WARRANTY_FROM_MONTHS[theirFrom] + theirs.warrantyMonths);
-  if (gap <= 0) return { key: "warranty", ok: true, word: "Covered", text: `Covered: ${theirs.factory} gives ${given}.` };
+  if (gap <= 0) return { key: "warranty", ok: true, word: "Covered", text: `Covered: ${theirs.supplier} gives ${given}.` };
   const later = WARRANTY_FROM_MONTHS[ourFrom] - WARRANTY_FROM_MONTHS[theirFrom];
   const why = later > 0 ? ` (${ourFrom === "sat" ? "the site test" : WARRANTY_FROM_LABEL[ourFrom]} is about ${plural(later, "month")} after ${WARRANTY_FROM_LABEL[theirFrom]})` : "";
   return {
     key: "warranty",
     ok: false,
     word: `${plural(gap, "month")} not covered`,
-    text: `${theirs.factory} gives ${given}${why}, so the last ${plural(gap, "month")} of ours are not covered by the supplier: ask ${theirs.factory} for ${theirs.warrantyMonths + gap} months, or keep it in mind.`,
+    text: `${theirs.supplier} gives ${given}${why}, so the last ${plural(gap, "month")} of ours are not covered by the supplier: ask ${theirs.supplier} for ${theirs.warrantyMonths + gap} months, or keep it in mind.`,
   };
 }
 
@@ -471,7 +472,7 @@ export function offerPlan(parts: TermPart[], owedMinor: Minor): SupplierPlanRow[
   return parts.map((p, i) => {
     const amountMinor = amounts[i]!;
     const dueRule: SupplierDueRule = p.rule === "on_order" ? "on_order" : p.rule === "on_ready" ? "on_ready" : "on_ship_plus_days";
-    const when = partWhen(p, "factory");
+    const when = partWhen(p, "supplier");
     return {
       label: p.label.trim() || `${percentText(p.percent)}% ${when}`.replace(/^./, (c) => c.toUpperCase()),
       percent: p.percent,

@@ -64,7 +64,7 @@ describe("order sections: files and reminders", () => {
       tabs: Record<string, string>;
       stands: { stage: string; label: string; word: string; tone: string; fact: string; missing: string }[];
     };
-    expect(v.stages).toEqual(["payment", "factory", "production", "shipping", "delivery", "documents"]);
+    expect(v.stages).toEqual(["payment", "supplier", "production", "shipping", "delivery", "documents"]);
     expect(v.stands.map((s) => s.label)).toEqual(["Payment", "Purchase order", "Production", "Shipping", "Delivery & SAT", "Documents"]);
     expect(v.stands[0]).toMatchObject({ word: "Nothing in", tone: "warn" });
     expect(v.stands[1]).toMatchObject({ word: "Not sent", tone: "neutral" });

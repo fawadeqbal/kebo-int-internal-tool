@@ -353,7 +353,7 @@ export class NotificationsService implements OnModuleInit {
     await this.send(
       purchaseOrderSent(o, {
         number: po.number,
-        factory: po.supplier.name,
+        supplier: po.supplier.name,
         contact: c ? [c.name, c.wechat ? `WeChat ${c.wechat}` : c.whatsapp || c.phone].filter(Boolean).join(" · ") : null,
         amount: owed > 0 && plan ? money(owed, plan.currency) : null,
         advance: first && plan ? `${money(toMinor(first.open), plan.currency)} · ${first.label.toLowerCase()}${first.due ? `, due ${day(first.due)}` : ""}` : null,

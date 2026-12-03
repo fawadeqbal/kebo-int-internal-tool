@@ -237,7 +237,7 @@ export class AccountsService {
         t.supplierPaid += order.supplierPaid.reduce((s, x) => s + inMain(convert(decimalToMinor(x.share), Number(x.movement.rate))), 0);
       } else if (d.stage === "lost") {
         t.lostDeals += spent.beforeSale + spent.onOrder;
-        const key = d.lostReason ?? "not_said";
+        const key = (d.lostReason as LostReason | null) ?? "not_said";
         const r = lost.get(key) ?? { deals: 0, spent: 0 };
         r.deals += 1;
         r.spent += spent.beforeSale + spent.onOrder;

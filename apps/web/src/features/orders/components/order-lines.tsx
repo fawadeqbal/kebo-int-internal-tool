@@ -15,13 +15,13 @@ import { ItemsBody, type ItemsPhoneRow } from "@/components/records/items-box";
 
 /**
  * The order's lines, kept once, opened by each step with its own columns:
- * - factory: the supplier, its price and tax (read only; people who see supplier prices)
+ * - supplier: the supplier, its price and tax (read only; people who see supplier prices)
  * - received: how many came in from the supplier, when, and the status (Production)
  * - packing: packed in, packages, gross, net, CBM (Shipping)
  * - delivered: how many reached the customer, in what condition, a note (Delivery & SAT)
  * - customs: the item's name in Chinese and its two HS codes, the customer's and China's (Documents)
  */
-export type LineSet = "factory" | "received" | "packing" | "delivered" | "customs";
+export type LineSet = "supplier" | "received" | "packing" | "delivered" | "customs";
 
 const n = (v: string | number | null | undefined, digits = 2) =>
   v === null || v === undefined || v === "" ? "" : Number(v).toLocaleString("en-US", { maximumFractionDigits: digits });
@@ -67,7 +67,7 @@ function valuesOf(l: OrderLineView): LineValues {
     model: l.model ?? "",
     quantity: raw(l.quantity),
     unit: l.unit,
-    factory: l.supplier?.name ?? "",
+    supplier: l.supplier?.name ?? "",
     supplierPrice: l.supplierPrice ? raw(l.supplierPrice.unitPrice) : "",
     supplierCurrency: l.supplierPrice?.currency ?? "",
     taxRate: l.supplierPrice ? raw(l.supplierPrice.taxRate) : "",
@@ -99,7 +99,7 @@ function phoneLine(set: LineSet, v: LineValues): string {
     return `Delivered ${n(v.deliveredQty) || 0} of ${qty}${v.condition ? ` · ${LINE_CONDITION_LABEL[v.condition as LineCondition]}` : ""}`;
   if (set === "customs")
     return [v.descriptionZh ? head(v.descriptionZh) : "No Chinese name", `HS ${v.hsCode || "—"}`, v.hsCodeCn && `China ${v.hsCodeCn}`].filter(Boolean).join(" · ");
-  return v.supplierPrice ? `${v.factory} · ${formatMinor(toMinor(v.supplierPrice), v.supplierCurrency || "")}` : qty;
+  return v.supplierPrice ? `${v.supplier} · ${formatMinor(toMinor(v.supplierPrice), v.supplierCurrency || "")}` : qty;
 }
 
 function columnsOf(set: LineSet): LineColumn[] {
@@ -134,10 +134,10 @@ function columnsOf(set: LineSet): LineColumn[] {
     format: (v) => (v[key] ? n(v[key], digits) : dash),
   });
   switch (set) {
-    case "factory":
+    case "supplier":
       return [
         ...base,
-        { key: "factory", label: "Supplier", width: "9rem", phoneHidden: true },
+        { key: "supplier", label: "Supplier", width: "9rem", phoneHidden: true },
         {
           key: "supplierPrice",
           label: "Supplier price",
@@ -354,7 +354,7 @@ function StepFigures({ set, lines, extra }: { set: LineSet; lines: OrderLineView
   );
   let body: ReactNode;
   let money: TotalsRow[] | null = null;
-  if (set === "factory") {
+  if (set === "supplier") {
     // Before tax · Tax · Total with tax (as on the supplier's offer), per currency; no tax: the total alone.
     const gross = new Map<string, number>();
     const net = new Map<string, number>();

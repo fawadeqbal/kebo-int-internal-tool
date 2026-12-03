@@ -14,6 +14,7 @@ import {
   LEFT_STATUSES,
   shipmentLeft,
   orderTabPath,
+  STORED,
 } from "@kebo/shared";
 import { addDays, daysBetween, type ISODate } from "@kebo/utils";
 import { PrismaService } from "../../database/prisma.service";
@@ -294,7 +295,7 @@ export class RemindersListService {
     const days = (from: ISODate) => daysBetween(from, today);
 
     // Suppliers asked for a price that have not answered (people who see supplier prices).
-    if ((await on("factory_requests")) && can(user, "sourcing.manage")) {
+    if ((await on("supplier_requests")) && can(user, "sourcing.manage")) {
       const waiting = await this.prisma.db.supplierRequest.findMany({
         where: {
           status: "sent",
@@ -329,7 +330,7 @@ export class RemindersListService {
           title: `${r.supplier.name} hasn't answered ${r.inquiry.refNo} for ${days(sent)} days`,
           detail: replyBy && replyBy < today ? `They were to reply by ${replyBy}` : "A short message usually gets the price",
           due: replyBy ?? addDays(sent, 3),
-          href: `/inquiries/${r.inquiry.id}#factories-asked`,
+          href: `/inquiries/${r.inquiry.id}#suppliers-asked`,
           action: "Message",
           who: nameOf(r.inquiry.assignee),
         });
@@ -553,7 +554,7 @@ export class RemindersListService {
         });
       }
       const claims = await this.prisma.db.orderClaim.findMany({
-        where: { status: { in: ["open", "with_factory"] }, order: { ...orderAccess(user) } },
+        where: { status: { in: ["open", "with_supplier"] }, order: { ...orderAccess(user) } },
         select: {
           id: true,
           title: true,
@@ -565,11 +566,12 @@ export class RemindersListService {
       for (const c of claims) {
         const opened = fromDbDate(c.openedOn);
         out.push({
-          key: `claim:${c.id}:${c.status}`,
+          // The key stays as it was first kept (reminder states hold it): the old status word, for good.
+          key: `claim:${c.id}:${STORED.claimStatus.old(c.status)}`,
           kind: "order",
           level: days(opened) >= 7 ? "bad" : "warn",
           title: `${c.order.refNo}: claim "${c.title}" open for ${days(opened)} day${days(opened) === 1 ? "" : "s"}`,
-          detail: `${c.order.customer.name} · ${c.status === "with_factory" ? "with the supplier" : "settle it with the supplier and the customer"}`,
+          detail: `${c.order.customer.name} · ${c.status === "with_supplier" ? "with the supplier" : "settle it with the supplier and the customer"}`,
           due: opened,
           href: `/orders/${c.order.id}/delivery`,
           action: "Open",

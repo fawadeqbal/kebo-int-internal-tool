@@ -2,6 +2,7 @@ import { z } from "zod";
 import { ATTACHMENT_KINDS } from "../enums";
 import { FLOW_STEPS, type FlowStep } from "./flow";
 import { ORDER_SECTIONS } from "./order-sections";
+import { STORED, withOldKeys } from "../stored-values";
 
 /**
  * Documents v3: every file of an order in one list (GET /orders/:id/files),
@@ -11,33 +12,33 @@ import { ORDER_SECTIONS } from "./order-sections";
  */
 
 /** Where a file is stored, which decides who may change it. */
-export const ORDER_FILE_SOURCES = ["attachment", "payment", "factory_payment", "expense"] as const;
+export const ORDER_FILE_SOURCES = ["attachment", "payment", "supplier_payment", "expense"] as const;
 export type OrderFileSource = (typeof ORDER_FILE_SOURCES)[number];
 
 /** The groups of the Files list (and its filter). */
-export const ORDER_FILE_GROUPS = ["customer", "factory", "shipping", "bank", "money"] as const;
+export const ORDER_FILE_GROUPS = ["customer", "supplier", "shipping", "bank", "money"] as const;
 export type OrderFileGroup = (typeof ORDER_FILE_GROUPS)[number];
 
-export const ORDER_FILE_GROUP_LABEL: Record<OrderFileGroup, string> = {
+export const ORDER_FILE_GROUP_LABEL: Record<OrderFileGroup, string> = withOldKeys({
   customer: "Customer",
-  factory: "Supplier",
+  supplier: "Supplier",
   shipping: "Shipping",
   bank: "Bank",
   money: "Money",
-};
+}, STORED.word);
 
 /** The group of a file kept on a step (money files are always Money). */
-export const STEP_FILE_GROUP: Record<FlowStep, OrderFileGroup> = {
+export const STEP_FILE_GROUP: Record<FlowStep, OrderFileGroup> = withOldKeys({
   payment: "customer",
-  factory: "factory",
-  production: "factory",
+  supplier: "supplier",
+  production: "supplier",
   shipping: "shipping",
   documents: "bank",
   delivery: "customer",
-};
+}, STORED.step);
 
 /** What a file is attached to: a paper, a section of the order, a step, the deal (inquiry), a payment, a supplier payment, an expense or a supplier offer. */
-export const ORDER_FILE_LINKS = ["paper", "section", "step", "inquiry", "payment", "factory_payment", "expense", "offer"] as const;
+export const ORDER_FILE_LINKS = ["paper", "section", "step", "inquiry", "payment", "supplier_payment", "expense", "offer"] as const;
 export type OrderFileLink = (typeof ORDER_FILE_LINKS)[number];
 
 /** "attachment:<uuid>" — one file of the list, as the list and the zip name it. */
@@ -45,17 +46,26 @@ export const orderFileRef = z
   .string()
   .trim()
   .regex(
-    /^(attachment|payment|factory_payment|expense):[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
+    /^(attachment|payment|supplier_payment|factory_payment|expense):[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
     "Choose a file of this order",
-  );
+  )
+  // A ref from a page of before R3 of the rename says "factory_payment".
+  .transform((r) => r.replace(/^factory_payment:/i, "supplier_payment:"));
+
+/** A file's source in an address: one from a page of before R3 of the rename ("factory_payment") is today's. */
+export const orderFileSource = z.preprocess((v) => (v === "factory_payment" ? "supplier_payment" : v), z.enum(ORDER_FILE_SOURCES));
 
 const blankToUndefined = (v: unknown) => (v === "" || v === null ? undefined : v);
+/** A value as today's (a phone app or a web page from before R3 of the rename sends "factory", "factory_quote"…), or nothing. */
+const kindOf = (v: unknown) => STORED.attachmentKind.input(blankToUndefined(v));
+const stepOf = (v: unknown) => STORED.step.input(blankToUndefined(v));
+const sectionOf = (v: unknown) => STORED.section.input(blankToUndefined(v));
 
 /** Rename, and say what it is (the deal's file kinds and a short note). */
 export const orderFileUpdateInput = z
   .object({
     name: z.preprocess(blankToUndefined, z.string().trim().min(1).max(200).optional()),
-    kind: z.preprocess(blankToUndefined, z.enum(ATTACHMENT_KINDS).optional()),
+    kind: z.preprocess(kindOf, z.enum(ATTACHMENT_KINDS).optional()),
     note: z
       .string()
       .trim()
@@ -72,18 +82,18 @@ export type OrderFileUpdateInput = z.infer<typeof orderFileUpdateInput>;
  */
 export const orderFileAttachInput = z.discriminatedUnion("to", [
   z.object({ to: z.literal("paper"), target: z.string().trim().min(1).max(80) }),
-  z.object({ to: z.literal("step"), target: z.enum(FLOW_STEPS) }),
+  z.object({ to: z.literal("step"), target: z.preprocess(STORED.step.input, z.enum(FLOW_STEPS)) }),
   // A section of the order's page (booking, vessel, fat…): the file is kept as one of that section's files.
-  z.object({ to: z.literal("section"), target: z.enum(ORDER_SECTIONS) }),
+  z.object({ to: z.literal("section"), target: z.preprocess(STORED.section.input, z.enum(ORDER_SECTIONS)) }),
 ]);
 export type OrderFileAttachInput = z.infer<typeof orderFileAttachInput>;
 
 /** multipart fields with the file: the step it belongs to, what it is, and (optionally) where to attach it. */
 export const orderFileUploadInput = z.object({
-  step: z.preprocess(blankToUndefined, z.enum(FLOW_STEPS).optional()),
+  step: z.preprocess(stepOf, z.enum(FLOW_STEPS).optional()),
   /** The section whose window the file was added in; its stage follows from it. */
-  section: z.preprocess(blankToUndefined, z.enum(ORDER_SECTIONS).optional()),
-  kind: z.preprocess(blankToUndefined, z.enum(ATTACHMENT_KINDS).optional()),
+  section: z.preprocess(sectionOf, z.enum(ORDER_SECTIONS).optional()),
+  kind: z.preprocess(kindOf, z.enum(ATTACHMENT_KINDS).optional()),
   note: z
     .string()
     .trim()

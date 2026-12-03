@@ -780,7 +780,7 @@ export class TreasuryService {
         const borne =
           e.borneBy === "customer"
             ? "The customer (added to what they owe)"
-            : e.borneBy === "factory"
+            : e.borneBy === "supplier"
               ? "The supplier (taken off what we owe)"
               : "Us";
         const added = await approvedFrom([e.id], e.recordedBy, e.createdAt);

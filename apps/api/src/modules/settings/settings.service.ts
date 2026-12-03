@@ -149,7 +149,7 @@ export class SettingsService {
       });
       // What a supplier bears in another currency is taken off at today's rate (supplierPosition): the ledger follows.
       if (changed.includes("exchangeRates" as never)) {
-        const borne = await tx.expense.findMany({ where: { borneBy: "factory", voidedAt: null, orderId: { not: null } }, select: { id: true } });
+        const borne = await tx.expense.findMany({ where: { borneBy: "supplier", voidedAt: null, orderId: { not: null } }, select: { id: true } });
         await this.ledger.post(tx, borne.map((e) => ({ type: "expense" as const, id: e.id })), { userId: user.id, reason: reason ?? "Exchange rates changed" });
       }
     });

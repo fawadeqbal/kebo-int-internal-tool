@@ -13,6 +13,7 @@ import {
   type AgeingBucket,
   type LedgerEntryType,
   type LedgerPartyKind,
+  STORED,
 } from "@kebo/shared";
 import { addDays, DomainError, NotFoundError, todayIn, type ISODate } from "@kebo/utils";
 import { PrismaService } from "../../database/prisma.service";
@@ -71,6 +72,11 @@ const money = (m: Minor) => fromMinor(m);
 /** The sign of a party's balance: what a customer owes us (debit − credit); what we owe a supplier or a person (credit − debit). */
 const partySign = (kind: LedgerPartyKind) => (kind === "customer" ? 1 : -1);
 const partyAccount = (kind: LedgerPartyKind, id: string) => `${kind}:${id}`;
+/**
+ * A statement counter's key keeps the kind it was first given: "factory" for a supplier (its numbers were issued).
+ * Never renamed.
+ */
+const statementKey = (kind: LedgerPartyKind, id: string, year: number) => `statement-${kind === "supplier" ? "factory" : kind}-${id}-${year}`.slice(0, 50);
 
 /**
  * Finance › Ledger, read only: the rows as posted (with the names of what they point at), one posting with
@@ -99,18 +105,18 @@ export class LedgerService {
     const ids = {
       money: new Set<string>(),
       customer: new Set<string>(),
-      factory: new Set<string>(),
+      supplier: new Set<string>(),
       user: new Set<string>(),
       order: new Set<string>(),
     };
     for (const r of rows) {
       const a = parseLedgerAccount(r.account);
       if (a.id && (a.kind === "customer" || a.kind === "credit")) ids.customer.add(a.id);
-      if (a.id && a.kind === "factory") ids.factory.add(a.id);
+      if (a.id && a.kind === "supplier") ids.supplier.add(a.id);
       if (a.id && a.kind === "staff") ids.user.add(a.id);
       if (a.id && a.kind === "money") ids.money.add(a.id);
       if (r.customerId) ids.customer.add(r.customerId);
-      if (r.supplierId) ids.factory.add(r.supplierId);
+      if (r.supplierId) ids.supplier.add(r.supplierId);
       if (r.userId) ids.user.add(r.userId);
       if (r.orderId) ids.order.add(r.orderId);
     }
@@ -118,7 +124,7 @@ export class LedgerService {
     const [money, customers, suppliers, users, orders] = await Promise.all([
       db.moneyAccount.findMany({ where: { id: { in: [...ids.money] } }, select: { id: true, name: true } }),
       db.party.findMany({ where: { ...isCustomer, id: { in: [...ids.customer] } }, select: { id: true, name: true } }),
-      db.party.findMany({ where: { ...isSupplier, id: { in: [...ids.factory] } }, select: { id: true, name: true } }),
+      db.party.findMany({ where: { ...isSupplier, id: { in: [...ids.supplier] } }, select: { id: true, name: true } }),
       db.user.findMany({ where: { id: { in: [...ids.user] } }, select: { id: true, name: true } }),
       db.order.findMany({ where: { id: { in: [...ids.order] } }, select: { id: true, refNo: true } }),
     ]);
@@ -126,7 +132,7 @@ export class LedgerService {
     return {
       money: map(money),
       customer: map(customers),
-      factory: map(suppliers),
+      supplier: map(suppliers),
       user: map(users),
       order: new Map(orders.map((o) => [o.id, o.refNo])),
     };
@@ -135,11 +141,11 @@ export class LedgerService {
   /** Who a row is with: the supplier, else the person (own money), else the customer. */
   private withOf(r: Pick<Row, "account" | "customerId" | "supplierId" | "userId">, n: Awaited<ReturnType<LedgerService["names"]>>) {
     const a = parseLedgerAccount(r.account);
-    if (a.kind === "factory" && a.id) return { kind: "factory" as const, id: a.id, name: n.factory.get(a.id) ?? "Supplier" };
+    if (a.kind === "supplier" && a.id) return { kind: "supplier" as const, id: a.id, name: n.supplier.get(a.id) ?? "Supplier" };
     if (a.kind === "staff" && a.id) return { kind: "staff" as const, id: a.id, name: n.user.get(a.id) ?? "Staff" };
     if ((a.kind === "customer" || a.kind === "credit") && a.id)
       return { kind: "customer" as const, id: a.id, name: n.customer.get(a.id) ?? "Customer" };
-    if (r.supplierId) return { kind: "factory" as const, id: r.supplierId, name: n.factory.get(r.supplierId) ?? "Supplier" };
+    if (r.supplierId) return { kind: "supplier" as const, id: r.supplierId, name: n.supplier.get(r.supplierId) ?? "Supplier" };
     if (r.userId) return { kind: "staff" as const, id: r.userId, name: n.user.get(r.userId) ?? "Staff" };
     if (r.customerId) return { kind: "customer" as const, id: r.customerId, name: n.customer.get(r.customerId) ?? "Customer" };
     return null;
@@ -150,7 +156,11 @@ export class LedgerService {
     if (q.from) c.push(Prisma.sql`l.date >= ${q.from}::date`);
     if (q.to) c.push(Prisma.sql`l.date <= ${q.to}::date`);
     if (q.type) c.push(Prisma.sql`l.type = ${q.type}`);
-    if (q.account) c.push(q.account.endsWith(":") ? Prisma.sql`l.account like ${`${q.account}%`}` : Prisma.sql`l.account = ${q.account}`);
+    if (q.account) {
+      // An account kept in an address from before R3 of the rename (`factory:<id>`) asks for today's.
+      const account = STORED.ledgerAccount.read(q.account);
+      c.push(account.endsWith(":") ? Prisma.sql`l.account like ${`${account}%`}` : Prisma.sql`l.account = ${account}`);
+    }
     if (q.customerId) c.push(Prisma.sql`l.customer_id = ${q.customerId}::uuid`);
     if (q.supplierId) c.push(Prisma.sql`l.supplier_id = ${q.supplierId}::uuid`);
     if (q.userId) c.push(Prisma.sql`l.user_id = ${q.userId}::uuid`);
@@ -448,7 +458,7 @@ export class LedgerService {
       const settles =
         e.borneBy === "customer" && e.order
           ? `Charged to the customer on ${e.order.refNo}`
-          : e.borneBy === "factory" && e.supplier
+          : e.borneBy === "supplier" && e.supplier
             ? `Taken off what we owe ${e.supplier.name}`
             : e.ownMoney && e.paidBy
               ? e.repaidOn
@@ -473,7 +483,7 @@ export class LedgerService {
         removed: e.voidedAt ? { at: e.voidedAt, reason: e.voidReason } : null,
       };
     }
-    if (type === "order" || type === "fx_order" || type === "purchase_order" || type === "fx_factory") {
+    if (type === "order" || type === "fx_order" || type === "purchase_order" || type === "fx_supplier") {
       const [orderId, supplierId] = sourceId.split(":") as [string, string | undefined];
       const o = await db.order.findUnique({
         where: { id: orderId },
@@ -574,10 +584,10 @@ export class LedgerService {
     const party =
       kind === "customer"
         ? await db.party.findFirst({ where: { ...isCustomer, id }, select: { id: true, name: true, country: true } })
-        : kind === "factory"
+        : kind === "supplier"
           ? await db.party.findFirst({ where: { ...isSupplier, id }, select: { id: true, name: true } })
           : await db.user.findFirst({ where: { id }, select: { id: true, name: true } });
-    if (!party) throw new NotFoundError(kind === "customer" ? "Customer" : kind === "factory" ? "Supplier" : "Person");
+    if (!party) throw new NotFoundError(kind === "customer" ? "Customer" : kind === "supplier" ? "Supplier" : "Person");
     const account = partyAccount(kind, id);
     const sign = partySign(kind);
     const today = this.clock.today();
@@ -653,7 +663,7 @@ export class LedgerService {
       from,
       to,
       mainCurrency: (await this.settings.get()).sales.currency,
-      /** customer: what they owe us (debit − credit); factory (a supplier), staff: what we owe them (credit − debit). */
+      /** customer: what they owe us (debit − credit); supplier, staff: what we owe them (credit − debit). */
       sign: kind === "customer" ? "they owe us" : "we owe",
       currencies: currencies.map((c) => ({
         currency: c,
@@ -696,17 +706,17 @@ export class LedgerService {
     const details =
       kind === "customer"
         ? await db.party.findUnique({ where: { ...isCustomer, id }, select: { name: true, country: true, address: true, taxNo: true, regNo: true } })
-        : kind === "factory"
+        : kind === "supplier"
           ? await db.party.findUnique({ where: { ...isSupplier, id }, select: { name: true, address: true } })
           : await db.user.findUnique({ where: { id }, select: { name: true } });
-    const letter = kind === "customer" ? "C" : kind === "factory" ? "F" : "S";
+    const letter = kind === "customer" ? "C" : kind === "supplier" ? "F" : "S";
     const year = Number(p.to.slice(0, 4));
     if (q.no && q.no > (await this.statementIssued(kind, id, year))) throw new DomainError(`Statement ${q.no} of ${year} was not issued.`);
     const number = q.no ? `ST-${letter}-${year}-${String(q.no).padStart(4, "0")}` : "Draft";
     const head =
       kind === "customer"
         ? { debit: "Invoiced", credit: "Paid", total: "Balance due", box: "Open items" }
-        : kind === "factory"
+        : kind === "supplier"
           ? { debit: "Paid / taken off", credit: "Ordered", total: "Closing balance · we owe you", box: "Next payments" }
           : { debit: "Repaid", credit: "Paid from own money", total: "Closing balance · we owe you", box: "Not repaid yet" };
     const cell = (v: string) => (Number(v) === 0 ? "" : { money: v, currency });
@@ -788,7 +798,7 @@ export class LedgerService {
         message:
           kind === "customer"
             ? `Dear ${p.party.name}, please find your statement of account for ${p.from} – ${p.to} (${number}): balance due ${amount}. Please tell us of any difference within 7 days.`
-            : kind === "factory"
+            : kind === "supplier"
               ? `Dear ${p.party.name}, please find our statement of account for ${p.from} – ${p.to} (${number}): we owe you ${amount}. Please check it and tell us of any difference within 7 days.`
               : `${p.party.name}, your "to repay" statement for ${p.from} – ${p.to} (${number}): we owe you ${amount}.`,
       },
@@ -800,19 +810,19 @@ export class LedgerService {
     const exists =
       kind === "customer"
         ? await this.prisma.db.party.count({ where: { ...isCustomer, id } })
-        : kind === "factory"
+        : kind === "supplier"
           ? await this.prisma.db.party.count({ where: { ...isSupplier, id } })
           : await this.prisma.db.user.count({ where: { id } });
-    if (!exists) throw new NotFoundError(kind === "customer" ? "Customer" : kind === "factory" ? "Supplier" : "Person");
-    const no = await nextCount(this.prisma.db, `statement-${kind}-${id}-${year}`.slice(0, 50));
-    const letter = kind === "customer" ? "C" : kind === "factory" ? "F" : "S";
+    if (!exists) throw new NotFoundError(kind === "customer" ? "Customer" : kind === "supplier" ? "Supplier" : "Person");
+    const no = await nextCount(this.prisma.db, statementKey(kind, id, year));
+    const letter = kind === "customer" ? "C" : kind === "supplier" ? "F" : "S";
     return { no, number: `ST-${letter}-${year}-${String(no).padStart(4, "0")}` };
   }
 
   /** The highest statement number given to a party in a year (a number asked for must have been given). */
   async statementIssued(kind: LedgerPartyKind, id: string, year: number) {
     const c = await this.prisma.db.counter.findFirst({
-      where: { key: `statement-${kind}-${id}-${year}`.slice(0, 50) },
+      where: { key: statementKey(kind, id, year) },
       select: { value: true },
     });
     return c?.value ?? 0;
@@ -982,7 +992,7 @@ export class LedgerService {
   }
 
   private async partyAgeing(kind: LedgerPartyKind, id: string) {
-    const side = kind === "customer" ? "receivable" : kind === "factory" ? "payable" : "staff";
+    const side = kind === "customer" ? "receivable" : kind === "supplier" ? "payable" : "staff";
     const items = (await this.ageingItems(side, id)).get(id)?.items ?? [];
     return { total: money(items.reduce((t, i) => t + i.base, 0)), buckets: this.bucketsOf(items) };
   }
@@ -1004,7 +1014,7 @@ export class LedgerService {
           byCurrency.set(it.currency, (byCurrency.get(it.currency) ?? 0) + it.amount);
         }
         return {
-          party: { kind: side === "receivable" ? "customer" : side === "payable" ? "factory" : "staff", id, name: p.name },
+          party: { kind: side === "receivable" ? "customer" : side === "payable" ? "supplier" : "staff", id, name: p.name },
           total: money(Object.values(buckets).reduce((t, v) => t + v, 0)),
           buckets: Object.fromEntries(AGEING_BUCKETS.map((b) => [b, money(buckets[b])])) as Record<AgeingBucket, string>,
           byCurrency: [...byCurrency.entries()].map(([currency, m]) => ({ currency, amount: money(m) })),
@@ -1036,10 +1046,10 @@ export class LedgerService {
     const rows = await this.prisma.db.$queryRaw<{ account: string; currency: string; debit: string; credit: string }[]>`
       select account, currency::text, sum(debit)::text as debit, sum(credit)::text as credit
         from ledger_entries
-       where account like 'customer:%' or account like 'factory:%' or account like 'money:%' or account like 'staff:%'
+       where account like 'customer:%' or account like 'supplier:%' or account like 'money:%' or account like 'staff:%'
        group by 1, 2 order by 1, 2`;
     const n = await this.names(rows.map((r) => ({ account: r.account, customerId: null, supplierId: null, userId: null, orderId: null, moneyAccountId: null })));
-    const KIND = { customer: "customer", factory: "supplier", money: "account", staff: "person" } as const;
+    const KIND = { customer: "customer", supplier: "supplier", money: "account", staff: "person" } as const;
     return rows.map((r) => {
       const a = parseLedgerAccount(r.account);
       const kind = KIND[a.kind as keyof typeof KIND];

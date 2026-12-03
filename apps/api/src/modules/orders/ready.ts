@@ -41,5 +41,5 @@ export async function setReadyAll(tx: Db, orderId: string, readyOn: ISODate | nu
 /** "Ready 1 Apr" / "A 1 Mar, B 1 Apr", for the history. */
 export function readyWords(rows: SupplierReadyRow[], names: Map<string, string>): string {
   if (rows.length === 1) return rows[0]!.readyOn ?? "not set";
-  return rows.map((r) => `${(r.supplierId && names.get(r.supplierId)) || "factory"} ${r.readyOn ?? "not set"}`).join(", ");
+  return rows.map((r) => `${(r.supplierId && names.get(r.supplierId)) || "supplier"} ${r.readyOn ?? "not set"}`).join(", ");
 }

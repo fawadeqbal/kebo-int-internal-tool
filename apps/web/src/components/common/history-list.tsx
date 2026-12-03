@@ -6,12 +6,12 @@ import { readableHistory } from "@/components/insights/readable-dates";
 import { fieldLabel, hiddenChange, shown } from "@/components/common/history-words";
 
 const AREA: Record<string, string> = {
-  factory_quote: "Supplier prices",
+  supplier_quote: "Supplier prices",
   quotation: "Quotation",
   attachment: "Files",
   order: "Order",
   customer: "Customer",
-  factory: "Supplier",
+  supplier: "Supplier",
 };
 
 /**

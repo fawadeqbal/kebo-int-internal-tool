@@ -57,15 +57,15 @@ export class NotesController {
   /** sourcing.manage (who sees suppliers) */
   @SignedIn("anyone signed in to the company")
   @Get("suppliers/:id/notes")
-  factory(@CurrentUser() user: SessionUser, @Param("id", ParseUUIDPipe) id: string) {
-    return this.notes.list(user, "factory", id);
+  supplier(@CurrentUser() user: SessionUser, @Param("id", ParseUUIDPipe) id: string) {
+    return this.notes.list(user, "supplier", id);
   }
 
   /** As on orders, without contactId (suppliers have no contact list) — sourcing.manage */
   @SignedIn("checked inside: the record and who they are")
   @Post("suppliers/:id/notes")
   addToSupplier(@CurrentUser() user: SessionUser, @Param("id", ParseUUIDPipe) id: string, @Body(Validate(recordNoteInput)) body: RecordNoteInput) {
-    return this.notes.add(user, "factory", id, body);
+    return this.notes.add(user, "supplier", id, body);
   }
 
   /** { body?, kind?, contactId?, at? } — its author, within 24 hours of writing it (403 code "too_late" after). Any note, inquiry notes too. */

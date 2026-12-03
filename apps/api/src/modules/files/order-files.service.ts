@@ -52,7 +52,7 @@ type Upload = { originalname: string; mimetype: string; size: number; buffer: Bu
 
 /** One file of GET /orders/:id/files (keep in step with apps/web/src/lib/types-files.ts). */
 export interface OrderFileView {
-  /** "attachment:<uuid>", "payment:<uuid>", "factory_payment:<uuid>", "expense:<uuid>". */
+  /** "attachment:<uuid>", "payment:<uuid>", "supplier_payment:<uuid>", "expense:<uuid>". */
   id: string;
   source: OrderFileSource;
   sourceId: string;
@@ -304,14 +304,14 @@ export class OrderFilesService {
         note: a.note,
         attachedTo: {
           link: "offer",
-          label: `Supplier offer · ${offers.find((q) => q.id === a.supplierQuoteId)?.supplier.name ?? "factory"}`,
+          label: `Supplier offer · ${offers.find((q) => q.id === a.supplierQuoteId)?.supplier.name ?? "supplier"}`,
           href: `/inquiries/${inquiry.id}/sourcing`,
         },
         step: null,
         stepLabel: "Inquiry",
         section: null,
         sectionLabel: null,
-        group: "factory",
+        group: "supplier",
         by: a.uploadedBy,
         at: a.createdAt.toISOString(),
         href: `/files/${a.id}`,
@@ -357,8 +357,8 @@ export class OrderFilesService {
     for (const p of supplierPaid) {
       const type = p.fileType ?? "application/octet-stream";
       files.push({
-        id: `factory_payment:${p.id}`,
-        source: "factory_payment",
+        id: `supplier_payment:${p.id}`,
+        source: "supplier_payment",
         sourceId: p.id,
         name: p.fileName ?? "supplier payment",
         size: p.fileSize ?? 0,
@@ -366,11 +366,11 @@ export class OrderFilesService {
         kind: null,
         kindLabel: "Proof of payment",
         note: null,
-        attachedTo: { link: "factory_payment", label: `Paid to ${p.supplier.name} · ${day(p.paidOn)}`, href: stepHref("factory") },
-        step: "factory",
-        stepLabel: FLOW_STEP_LABEL.factory,
-        section: "factory_payments",
-        sectionLabel: ORDER_SECTION_LABEL.factory_payments,
+        attachedTo: { link: "supplier_payment", label: `Paid to ${p.supplier.name} · ${day(p.paidOn)}`, href: stepHref("supplier") },
+        step: "supplier",
+        stepLabel: FLOW_STEP_LABEL.supplier,
+        section: "supplier_payments",
+        sectionLabel: ORDER_SECTION_LABEL.supplier_payments,
         group: "money",
         by: p.recordedBy,
         at: p.createdAt.toISOString(),
@@ -520,7 +520,7 @@ export class OrderFilesService {
             ...(input.note !== undefined && { note: input.note }),
           },
         });
-      else if (source === "payment" || source === "factory_payment")
+      else if (source === "payment" || source === "supplier_payment")
         await tx.attachment.updateMany({ where: { deletedAt: null, movement: entryOf(fileId) }, data: { fileName: name } });
       else await tx.attachment.updateMany({ where: { deletedAt: null, expenseId: fileId }, data: { fileName: name } });
       if (name !== undefined && name !== f.name)
@@ -612,7 +612,7 @@ export class OrderFilesService {
   async replace(user: SessionUser, orderId: string, source: OrderFileSource, fileId: string, file: Upload) {
     const { f } = await this.one(user, orderId, source, fileId);
     if (!f.can.replace) throw new ForbiddenError("You cannot replace this file.");
-    if (source === "payment" || source === "factory_payment") {
+    if (source === "payment" || source === "supplier_payment") {
       await this.paymentFiles.attach(user, source === "payment" ? "in" : "out", fileId, file);
       return this.list(user, orderId);
     }
@@ -666,7 +666,7 @@ export class OrderFilesService {
     const { f } = await this.one(user, orderId, source, fileId);
     if (!f.can.remove) throw new ForbiddenError("You cannot delete this file.");
     // A payment's proof and a receipt: removed as their own forms do (noted in the history there).
-    if (source === "payment" || source === "factory_payment")
+    if (source === "payment" || source === "supplier_payment")
       return this.paymentFiles.remove(user, source === "payment" ? "in" : "out", fileId);
     if (source === "expense") return this.money.removeReceipt(user, fileId);
     const o = await this.orders.load(user, orderId);
@@ -720,7 +720,7 @@ export class OrderFilesService {
       return (await db.attachment.findUnique({ where: { id: f.sourceId }, select: { storageKey: true } }))?.storageKey ?? null;
     if (f.source === "payment")
       return (await db.attachment.findFirst({ where: { deletedAt: null, movement: entryOf(f.sourceId) }, select: { storageKey: true } }))?.storageKey ?? null;
-    if (f.source === "factory_payment")
+    if (f.source === "supplier_payment")
       return (await db.attachment.findFirst({ where: { deletedAt: null, movement: entryOf(f.sourceId) }, select: { storageKey: true } }))?.storageKey ?? null;
     return (await db.attachment.findFirst({ where: { deletedAt: null, expenseId: f.sourceId }, select: { storageKey: true } }))?.storageKey ?? null;
   }

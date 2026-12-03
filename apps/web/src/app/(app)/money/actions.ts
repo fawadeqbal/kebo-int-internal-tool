@@ -388,7 +388,7 @@ export async function voidTransferAction(id: string, _prev: ActionState, form: F
 
 /** Put an amount recorded without an account on one. */
 export async function setEntryAccountAction(
-  kind: "in" | "factory" | "expense",
+  kind: "in" | "supplier" | "expense",
   id: string,
   accountId: string | null,
 ): Promise<ActionState> {

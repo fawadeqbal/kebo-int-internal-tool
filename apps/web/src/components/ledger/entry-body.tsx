@@ -27,7 +27,7 @@ export function sourceHref(s: LedgerEntry["source"]): { href: string; label: str
     case "fx_order":
       return s.orderId ? { href: `/orders/${s.orderId}`, label: "Open the order" } : null;
     case "purchase_order":
-    case "fx_factory":
+    case "fx_supplier":
       return s.orderId ? { href: `/orders/${s.orderId}/supplier`, label: "Open the supplier step" } : null;
     default:
       return null;

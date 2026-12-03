@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { can } from "@kebo/shared";
+import { can, STORED } from "@kebo/shared";
 import { Badge, buildHref, ButtonLink, Card, cn, DataRow, Scroll, EmptyState, LinkTabs, PageHeader, Pager, PhoneList, PhoneRow, Td, Th, THead, toPage, toPageSize, Tr, linkClass, Stack } from "@kebo/ui";
 import { DataTable } from "@/components/common/data-table";
 import { FilterCard } from "@/components/common/filter-card";
@@ -22,8 +22,8 @@ export const metadata = { title: "Audit log" };
 const ENTITY_LABEL: Record<string, string> = {
   inquiry: "Inquiry",
   customer: "Customer",
-  factory: "Supplier",
-  factory_quote: "Supplier prices",
+  supplier: "Supplier",
+  supplier_quote: "Supplier prices",
   quotation: "Quotation",
   order: "Order",
   payment: "Payment",
@@ -46,7 +46,7 @@ function entityHref(r: AuditRow, canUsers: boolean): string | null {
       return `/inquiries/${r.entityId}`;
     case "customer":
       return `/customers/${r.entityId}`;
-    case "factory":
+    case "supplier":
       return `/suppliers/${r.entityId}`;
     case "order":
       return `/orders/${r.entityId}`;
@@ -134,7 +134,9 @@ function Changes({ r }: { r: AuditRow }) {
 export default async function AuditPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const me = await requirePermission("audit.view");
   if (!(await hasFeature("audit_log"))) return <PlanOff title="Audit log" what="The audit log" crumbs={crumbsFor("/audit")} />;
-  const sp = await searchParams;
+  const asked = await searchParams;
+  // ?type=factory / factory_quote: a link from before R3 of the rename.
+  const sp: Record<string, string | undefined> = { ...asked, type: STORED.entityType.read(asked.type) };
   const [data, people] = await Promise.all([
     api.get<Paged<AuditRow> & { counts: Record<string, number> }>("/audit", { entityType: sp.type, userId: sp.person, q: sp.q?.trim() || undefined, page: toPage(sp.page), pageSize: toPageSize(sp.size, PAGE_SIZE) }),
     getPeople(),

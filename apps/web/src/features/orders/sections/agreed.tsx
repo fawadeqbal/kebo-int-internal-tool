@@ -121,7 +121,7 @@ export function sideBySide(o: OrderView, m: OrderMoney | null): SideTable[] {
     const name = shortName(f.supplier.name);
     const t = f.terms;
     const theirs: TheirTerms = {
-      factory: name,
+      supplier: name,
       leadDays: t.leadDays,
       leadFrom: t.leadFrom,
       parts: t.parts.length ? t.parts : null,
@@ -147,7 +147,7 @@ export function sideBySide(o: OrderView, m: OrderMoney | null): SideTable[] {
         label: "Lead time",
         ours: a.leadDays !== null ? leadWords(a.leadDays, a.leadFrom, "customer") : a.leadTime,
         oursSub: o.shipBy ? `ship by ${date(o.shipBy)}` : undefined,
-        theirs: t.leadDays !== null ? leadWords(t.leadDays, t.leadFrom, "factory") : null,
+        theirs: t.leadDays !== null ? leadWords(t.leadDays, t.leadFrom, "supplier") : null,
         theirsSub: f.readyOn ? `ready by ${date(f.readyOn)}` : undefined,
         check: asCheck(leadCheck(ours, theirs)),
       },
@@ -155,7 +155,7 @@ export function sideBySide(o: OrderView, m: OrderMoney | null): SideTable[] {
         key: "payment",
         label: "Payment",
         ours: ourParts.length ? partsWords(ourParts, "customer") : null,
-        theirs: t.parts.length ? partsWords(t.parts, "factory") : null,
+        theirs: t.parts.length ? partsWords(t.parts, "supplier") : null,
         theirsSub: f.costMinor > 0 ? `${aboutCost(f.costMinor, o.currency)} in all` : undefined,
         check: asCheck(paymentCheck(ours, theirs)),
       },

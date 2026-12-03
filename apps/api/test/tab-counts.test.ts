@@ -21,7 +21,8 @@ describe("tab counts match what each tab lists", () => {
 
   const get = async (path: string, query: Record<string, string | undefined> = {}) => {
     const q = new URLSearchParams(Object.entries(query).filter((e): e is [string, string] => e[1] !== undefined));
-    const res = await api(app, admin).get(`${path}${q.size ? `?${q}` : ""}`);
+    // As today's web asks: an old client gets each count twice ("supplier" and its old twin "factory").
+    const res = await api(app, admin).get(`${path}${q.size ? `?${q}` : ""}`).set("x-names", "supplier.4");
     expect(res.status, `${path}?${q} → ${res.status}`).toBe(200);
     return res.body;
   };

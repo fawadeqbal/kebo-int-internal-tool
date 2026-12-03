@@ -12,7 +12,7 @@ import { LimitsService } from "../../common/company/limits.service";
 import { LedgerPosting } from "../ledger/posting.service";
 import { SettingsService } from "../settings/settings.service";
 
-type Kind = "in" | "factory" | "expense" | "transfer_out" | "transfer_in" | "refund";
+type Kind = "in" | "supplier" | "expense" | "transfer_out" | "transfer_in" | "refund";
 
 interface Entry {
   key: string;
@@ -324,7 +324,7 @@ export class CashService {
         rows.push({
           ...at,
           key: `f:${m.id}`,
-          kind: "factory",
+          kind: "supplier",
           minor: -decimalToMinor(m.amount),
           what: p?.purchaseOrder ? `${PAYMENT_KIND_LABEL[p.kind]} to the supplier for ${p.purchaseOrder.refNo}` : "Paid to the supplier",
           party: { name: m.party!.name, href: `/factories/${m.party!.id}` },
@@ -488,7 +488,7 @@ export class CashService {
   }
 
   /** Put an amount on an account afterwards (a payment, a supplier payment or an expense recorded without one). */
-  async setAccount(user: SessionUser, kind: "in" | "factory" | "expense", id: string, accountId: string | null) {
+  async setAccount(user: SessionUser, kind: "in" | "supplier" | "expense", id: string, accountId: string | null) {
     this.assertManager(user);
     if (kind === "expense") await this.limits.require("expenses");
     // Money in or to a supplier: its payment entry (asked for by the entry or by its payment on an order), in its currency.

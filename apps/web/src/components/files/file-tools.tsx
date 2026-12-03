@@ -554,7 +554,7 @@ function FileDialog({ dialog, n, tools, onClose }: { dialog: Dialog; n: number; 
           {error && <Notice tone="bad">{error}</Notice>}
           <Field label="Kind" htmlFor={`${id}-k`}>
             <Select id={`${id}-k`} name="kind" defaultValue={f.kind ?? "other"}>
-              {ATTACHMENT_KINDS.filter((k) => k !== "factory_quote").map((k) => (
+              {ATTACHMENT_KINDS.filter((k) => k !== "supplier_quote").map((k) => (
                 <option key={k} value={k}>
                   {ATTACHMENT_KIND_LABEL[k]}
                 </option>

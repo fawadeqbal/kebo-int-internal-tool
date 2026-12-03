@@ -48,7 +48,7 @@ export const rowWindowHref = (orderId: string, r: Pick<PaperRow, "kind" | "ref" 
   orderWindowHref(orderId, r.kind, { ref: r.ref, doc: r.source === "upload" && r.doc ? r.doc.id : null, back });
 
 /** The order's documents in the order of its steps (as Documents groups them): the strip goes through them so. */
-const STEP_ORDER: FlowStep[] = ["payment", "factory", "production", "shipping", "documents", "delivery"];
+const STEP_ORDER: FlowStep[] = ["payment", "supplier", "production", "shipping", "documents", "delivery"];
 export const byStep = <T extends { step: FlowStep }>(rows: T[]): T[] =>
   rows.map((r, i) => ({ r, i })).sort((a, b) => STEP_ORDER.indexOf(a.r.step) - STEP_ORDER.indexOf(b.r.step) || a.i - b.i).map((x) => x.r);
 

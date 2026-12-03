@@ -2,7 +2,7 @@ import type { AttachmentKind, FlowStep, OrderFileGroup, OrderFileLink, OrderFile
 
 /** One file of GET /orders/:id/files (keep in step with apps/api/src/modules/files). */
 export interface OrderFile {
-  /** "attachment:<uuid>", "payment:<uuid>", "factory_payment:<uuid>", "expense:<uuid>". */
+  /** "attachment:<uuid>", "payment:<uuid>", "supplier_payment:<uuid>", "expense:<uuid>". */
   id: string;
   source: OrderFileSource;
   sourceId: string;

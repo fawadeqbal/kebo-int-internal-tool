@@ -188,6 +188,20 @@ describe("order costs", () => {
     expect(payable?.toPay).toBe(row.toPay);
   });
 
+  it("R3c of the rename: a cost the supplier bears is stored the new way, and the database refuses the old value", async () => {
+    const db = prisma.company(FIRST_COMPANY_ID);
+    const borne = await db.expense.findMany({ where: { orderId, description: { contains: tag }, supplierId }, select: { id: true, borneBy: true } });
+    expect(borne.map((e) => e.borneBy)).toEqual(["supplier", "supplier"]);
+    const ledgerRows = await db.ledgerEntry.findMany({ where: { orderId, supplierId }, select: { account: true, sourceType: true } });
+    expect(ledgerRows.length).toBeGreaterThan(0);
+    expect(ledgerRows.every((r) => !r.account.startsWith("factory:") && r.sourceType !== "fx_factory")).toBe(true);
+    await expect(db.expense.updateMany({ where: { id: { in: borne.map((e) => e.id) } }, data: { borneBy: "factory" } })).rejects.toThrow(/expenses_borne_by_check/);
+    // An old phone app or page sends "factory": read as the supplier.
+    const old = (await add({ category: "courier", description: `Old page ${tag}`, amount: 1, borneBy: "factory", supplierId }).expect(201)).body;
+    expect(old.borneBy).toBe("supplier");
+    await api(app, manager).post(`/expenses/${old.id}/void`, { reason: "Test of an old page" });
+  });
+
   it("keeps who to repay when someone paid from their own money, until it is repaid", async () => {
     await add({ category: "hotel", description: "Hotel", amount: 860, currency: "CNY", rate: 7.1, ownMoney: true }).expect(400);
     const hotel = (

@@ -48,7 +48,7 @@ export type Priority = (typeof PRIORITIES)[number];
 export const LOST_REASONS = values(
   "price_too_high",
   "no_reply",
-  "factory_cannot_supply",
+  "supplier_cannot_supply",
   "bought_elsewhere",
   "customer_cancelled",
   "duplicate_or_spam",
@@ -82,7 +82,7 @@ export const LINE_TYPES = values("goods", "service", "charge");
 export type LineType = (typeof LINE_TYPES)[number];
 
 /** What a file on a deal is: the customer's URS (user requirement specification), a drawing, a photo… */
-export const ATTACHMENT_KINDS = values("urs", "drawing", "photo", "specification", "factory_quote", "other");
+export const ATTACHMENT_KINDS = values("urs", "drawing", "photo", "specification", "supplier_quote", "other");
 export type AttachmentKind = (typeof ATTACHMENT_KINDS)[number];
 
 export const INCOTERMS = values("EXW", "FCA", "FAS", "FOB", "CFR", "CIF", "CPT", "CIP", "DAP", "DPU", "DDP");
@@ -153,7 +153,7 @@ export type BasisStep = (typeof BASIS_STEPS)[number];
  * customer (added to what they owe on the order) or the supplier (taken off
  * what we owe it).
  */
-export const EXPENSE_BEARERS = values("us", "customer", "factory");
+export const EXPENSE_BEARERS = values("us", "customer", "supplier");
 export type ExpenseBearer = (typeof EXPENSE_BEARERS)[number];
 
 /* ---------------------------------------------------------------- order flow */
@@ -206,7 +206,7 @@ export type LineCondition = (typeof LINE_CONDITIONS)[number];
 export const SAT_RESULTS = values("pending", "pass", "fail", "not_applicable");
 export type SatResult = (typeof SAT_RESULTS)[number];
 
-export const CLAIM_STATUSES = values("open", "with_factory", "resolved", "rejected");
+export const CLAIM_STATUSES = values("open", "with_supplier", "resolved", "rejected");
 export type ClaimStatus = (typeof CLAIM_STATUSES)[number];
 
 export const ENUMS = {

@@ -139,8 +139,8 @@ function SupplierForm({
 }
 
 /**
- * "New supplier" (over the list, ?panel=new-factory) and "Edit supplier · name"
- * (over the list or the supplier's page, ?panel=edit-factory&id=…) in the side
+ * "New supplier" (over the list, ?panel=new-supplier) and "Edit supplier · name"
+ * (over the list or the supplier's page, ?panel=edit-supplier&id=…) in the side
  * panel. After a save it closes, the page updates in place with the row or
  * the Details card lit for 2 seconds, and a toast says so.
  */
@@ -158,7 +158,7 @@ export function SupplierPanel({
   /** Opened on the supplier's own page (no "Open" in the toast). */
   onRecord?: boolean;
 }) {
-  const panel = useSidePanel(supplier ? "edit-factory" : "new-factory");
+  const panel = useSidePanel(supplier ? "edit-supplier" : "new-supplier");
   const router = useRouter();
   const saved = (s: ActionState) => {
     const d = s.data as { id: string; name: string } | undefined;

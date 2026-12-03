@@ -14,7 +14,7 @@ const { EmptySection, Section } = await import("@/features/orders/sections/secti
 const TABS = [
   { key: "overview" as const },
   { key: "payment" as const, word: "deposit in" },
-  { key: "factory" as const, word: "PO sent" },
+  { key: "supplier" as const, word: "PO sent" },
   { key: "production" as const, word: "ready 5 Dec" },
   { key: "shipping" as const, word: "booked" },
   { key: "delivery" as const },

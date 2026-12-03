@@ -229,7 +229,7 @@ export class SuppliersService {
     return this.prisma.tx(async (tx) => {
       const made = await tx.party.create({ data: newSupplier({ ...this.fields(input), createdById: user.id }), omit: customerOnly });
       await this.setMainContact(tx, made.id, made.name, input);
-      await this.audit.record(tx, { userId: user.id, action: "create", entityType: "factory", entityId: made.id, summary: `Added supplier ${made.name}` });
+      await this.audit.record(tx, { userId: user.id, action: "create", entityType: "supplier", entityId: made.id, summary: `Added supplier ${made.name}` });
       return withContact(await tx.party.findUniqueOrThrow({ where: { id: made.id }, omit: customerOnly, include: { contacts: mainContact } }));
     });
   }
@@ -241,7 +241,7 @@ export class SuppliersService {
     );
     const skipped: ImportResult["skipped"] = [];
     const fresh: SupplierInput[] = [];
-    for (const f of input.factories) {
+    for (const f of input.suppliers) {
       const key = f.name.trim().toLowerCase();
       if (known.has(key)) {
         skipped.push({ name: f.name, reason: "already a supplier" });
@@ -255,7 +255,7 @@ export class SuppliersService {
       for (const f of fresh) {
         const row = await tx.party.create({ data: newSupplier({ ...this.fields(f), createdById: user.id }) });
         await this.setMainContact(tx, row.id, row.name, f);
-        await this.audit.record(tx, { userId: user.id, action: "create", entityType: "factory", entityId: row.id, summary: `Added supplier ${row.name}${from}` });
+        await this.audit.record(tx, { userId: user.id, action: "create", entityType: "supplier", entityId: row.id, summary: `Added supplier ${row.name}${from}` });
       }
     });
     return { added: fresh.length, skipped };
@@ -277,7 +277,7 @@ export class SuppliersService {
       await this.audit.record(tx, {
         userId: user.id,
         action: "update",
-        entityType: "factory",
+        entityType: "supplier",
         entityId: id,
         summary: `Edited supplier ${f.name}`,
         oldValues: { name: before.name, contactPerson: before.contactPerson, phone: before.phone, wechat: before.wechat, email: before.email, address: before.address, bankDetails: before.bankDetails, lookedAfterBy: before.owner?.name ?? null },
@@ -294,7 +294,7 @@ export class SuppliersService {
     const f = await this.get(id);
     await this.prisma.tx(async (tx) => {
       await tx.party.update({ where: { ...isSupplier, id }, data: { deletedAt: new Date() } });
-      await this.audit.record(tx, { userId: user.id, action: "delete", entityType: "factory", entityId: id, summary: `Removed supplier ${f.name}` });
+      await this.audit.record(tx, { userId: user.id, action: "delete", entityType: "supplier", entityId: id, summary: `Removed supplier ${f.name}` });
     });
   }
 }

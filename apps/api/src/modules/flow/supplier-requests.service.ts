@@ -25,7 +25,7 @@ export class SupplierRequestsService {
   ) {}
 
   private async must(user: SessionUser) {
-    await this.limits.require("factory_requests");
+    await this.limits.require("supplier_requests");
     if (!can(user, "sourcing.manage")) throw new ForbiddenError("You cannot ask suppliers for prices.");
   }
 

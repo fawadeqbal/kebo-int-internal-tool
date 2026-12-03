@@ -44,7 +44,7 @@ export default async function SupplierLayout({ children, params }: { children: R
               </>
             ),
             papers: (
-              <ButtonLink href={`${base}?panel=edit-factory&id=${f.id}`} variant="secondary" scroll={false}>
+              <ButtonLink href={`${base}?panel=edit-supplier&id=${f.id}`} variant="secondary" scroll={false}>
                 <Pencil aria-hidden /> Edit
               </ButtonLink>
             ),
@@ -64,7 +64,7 @@ export default async function SupplierLayout({ children, params }: { children: R
             ) : undefined,
             primary: (
               can(me, "payments.record") || can(me, "expenses.manage") ? (
-                <ButtonLink href={`/payments/new?kind=out&factory=${f.id}`} variant="primary">
+                <ButtonLink href={`/payments/new?kind=out&supplier=${f.id}`} variant="primary">
                   <Banknote aria-hidden /> Pay supplier
                 </ButtonLink>
               ) : (

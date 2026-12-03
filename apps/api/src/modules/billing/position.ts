@@ -98,7 +98,7 @@ export const supplierPaidRelation = {
 
 /** The expenses the suppliers bear, to load with an order. */
 export const supplierBorneExpenses = {
-  where: { voidedAt: null, borneBy: "factory", supplierId: { not: null } },
+  where: { voidedAt: null, borneBy: "supplier", supplierId: { not: null } },
   select: { amount: true, currency: true, rate: true, supplierId: true, borneBy: true, voidedAt: true, description: true, spentOn: true },
 } satisfies Prisma.Order$expensesArgs;
 
@@ -138,7 +138,7 @@ export function supplierPositionOf(o: SupplierFacts, fx: MoneyCtx): SupplierOwin
       .filter((p) => !p.voidedAt)
       .map((p) => ({ supplierId: p.movement.partyId!, currency: p.movement.currency, amountMinor: minor(p.share) })),
     o.expenses
-      .filter((e) => fx.expensesOn && (e.borneBy ?? "factory") === "factory" && !e.voidedAt && e.supplierId)
+      .filter((e) => fx.expensesOn && (e.borneBy ?? "supplier") === "supplier" && !e.voidedAt && e.supplierId)
       .map((e) => ({ supplierId: e.supplierId!, currency: e.currency, amountMinor: minor(e.amount), rate: e.rate.toString() })),
     fx,
   );

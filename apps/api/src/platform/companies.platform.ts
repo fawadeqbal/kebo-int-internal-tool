@@ -14,6 +14,7 @@ import {
   type subscriptionPaymentInput,
   PLAN_FEATURE_KEYS,
   planFeatureName,
+  STORED,
   companyOrigin,
   companyLogKind,
   COMPANY_LOG_KINDS,
@@ -44,7 +45,7 @@ export function modulesOffSince(
 ): { feature: string; at: Date | null; by: string | null }[] {
   const offIn = (e: (typeof log)[number]): string[] | null => {
     const d = (e.details as { modules?: { now?: string[] } } | null)?.modules;
-    if (d?.now) return d.now;
+    if (d?.now) return d.now.map((f) => STORED.feature.read(f));
     if (/every module of the plan switched on/.test(e.summary)) return [];
     const m = e.summary.match(/modules switched off: ([^;]*)/);
     if (!m) return null;

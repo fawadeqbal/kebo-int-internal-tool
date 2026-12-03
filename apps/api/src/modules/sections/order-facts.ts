@@ -118,7 +118,7 @@ export function orderFactsOf(o: FactsOrderRow, suppliers: SectionFacts["supplier
     deliveredOn: fromDbDateOrNull(o.delivery?.deliveredOn),
     satDoneOn: fromDbDateOrNull(o.delivery?.satDoneOn),
     satSignedBy: o.delivery?.satSignedBy ?? null,
-    claims: { open: o.claims.filter((c) => c.status === "open" || c.status === "with_factory").length, total: o.claims.length },
+    claims: { open: o.claims.filter((c) => c.status === "open" || c.status === "with_supplier").length, total: o.claims.length },
     closedOn: o.status === "closed" ? (o.closedAt ? dateIn(o.closedAt, timeZone) : fromDbDate(o.orderedOn)) : null,
     // What the sections added.
     shipBy: fromDbDateOrNull(o.shipBy),

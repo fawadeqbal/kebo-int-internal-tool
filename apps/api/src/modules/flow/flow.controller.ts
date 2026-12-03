@@ -271,7 +271,7 @@ export class SupplierRequestsController {
   /** The suppliers asked for a price on this inquiry, and who answered. */
   @Get("inquiries/:id/supplier-requests")
   @RequirePermissions("sourcing.manage")
-  @RequireFeature("factory_requests")
+  @RequireFeature("supplier_requests")
   list(@CurrentUser() user: SessionUser, @Param("id", uuid) id: string) {
     return this.requests.list(user, id);
   }
@@ -279,14 +279,14 @@ export class SupplierRequestsController {
   /** { supplierIds, sentOn?, replyBy?, note? } — send the spec to these suppliers. */
   @Post("inquiries/:id/supplier-requests")
   @RequirePermissions("sourcing.manage")
-  @RequireFeature("factory_requests")
+  @RequireFeature("supplier_requests")
   ask(@CurrentUser() user: SessionUser, @Param("id", uuid) id: string, @Body(Validate(supplierRequestsInput)) body: SupplierRequestsInput) {
     return this.requests.ask(user, id, body);
   }
 
   @Patch("supplier-requests/:id")
   @RequirePermissions("sourcing.manage")
-  @RequireFeature("factory_requests")
+  @RequireFeature("supplier_requests")
   update(@CurrentUser() user: SessionUser, @Param("id", uuid) id: string, @Body(Validate(supplierRequestUpdateInput)) body: SupplierRequestUpdateInput) {
     return this.requests.update(user, id, body);
   }
@@ -294,7 +294,7 @@ export class SupplierRequestsController {
   @Delete("supplier-requests/:id")
   @HttpCode(200)
   @RequirePermissions("sourcing.manage")
-  @RequireFeature("factory_requests")
+  @RequireFeature("supplier_requests")
   remove(@CurrentUser() user: SessionUser, @Param("id", uuid) id: string) {
     return this.requests.remove(user, id);
   }

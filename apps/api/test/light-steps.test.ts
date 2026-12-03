@@ -93,7 +93,7 @@ describe("order v4: light steps", () => {
     // Only the date: the number stays (the phone app sends the date alone).
     f = (await api(app, sana).patch(`/orders/${first}/factory-order`, { supplierOrderedOn: today }).expect(200)).body;
     expect(f.factory).toMatchObject({ orderNo: "HP-2026-118", orderedOn: today });
-    const ordered = await stand(first, "factory");
+    const ordered = await stand(first, "supplier");
     expect(ordered.word).toBe("PO sent");
     expect(ordered.fact).toContain("their no. HP-2026-118");
     await api(app, sana).patch(`/orders/${first}/factory-order`, { supplierOrderNo: "x".repeat(61) }).expect(422);
@@ -101,9 +101,9 @@ describe("order v4: light steps", () => {
     // Not this person's deal: not found; the history says what changed, under Supplier order.
     await api(app, bilal).patch(`/orders/${first}/factory-order`, { supplierOrderNo: "B-1" }).expect(404);
     const h = await history(first);
-    expect(h.some((e) => e.action === "flow.factory_order" && /their order no\. HP-2026-118/.test(e.summary))).toBe(true);
+    expect(h.some((e) => e.action === "flow.supplier_order" && /their order no\. HP-2026-118/.test(e.summary))).toBe(true);
     const supplierSteps = (await api(app, sana).get(`/history?type=order&id=${first}&step=factory`).expect(200)).body as { action: string }[];
-    expect(supplierSteps.some((e) => e.action === "flow.factory_order")).toBe(true);
+    expect(supplierSteps.some((e) => e.action === "flow.supplier_order")).toBe(true);
   });
 
   it("a shipment keeps its seal, the day it was loaded and the VGM", async () => {
@@ -164,7 +164,7 @@ describe("order v4: light steps", () => {
     // A third order with no shipment: the same supplier gives the forwarder.
     const third = (await newOrder()).id;
     d = (await api(app, sana).get(`/orders/${third}/defaults`).expect(200)).body;
-    expect(d.forwarder).toMatchObject({ name: "Sino Trans", why: "factory" });
+    expect(d.forwarder).toMatchObject({ name: "Sino Trans", why: "supplier" });
 
     // Only orders the person may see are looked at; with the modules off, nothing from them.
     await api(app, bilal).get(`/orders/${second}/defaults`).expect(404);

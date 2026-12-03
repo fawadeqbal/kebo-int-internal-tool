@@ -62,7 +62,7 @@ enum Priority {
 enum LostReason {
   price_too_high
   no_reply
-  factory_cannot_supply
+  supplier_cannot_supply
   bought_elsewhere
   customer_cancelled
   duplicate_or_spam
@@ -260,7 +260,7 @@ enum SatResult {
 
 enum ClaimStatus {
   open
-  with_factory
+  with_supplier
   resolved
   rejected
 }
@@ -846,7 +846,7 @@ model Attachment {
   mimeType        String           @map("mime_type") @db.VarChar(150)
   size            Int
   storageKey      String           @map("storage_key")
-  /// urs | drawing | photo | specification | factory_quote | other
+  /// urs | drawing | photo | specification | supplier_quote | other
   kind            String           @default("other") @db.VarChar(20)
   note            String?          @db.VarChar(300)
   uploadedById    String           @map("uploaded_by") @db.Uuid
@@ -856,7 +856,7 @@ model Attachment {
   /// Added on an order (Documents v3: uploaded or dropped on a step): the order and the step it belongs to.
   orderId         String?          @map("order_id") @db.Uuid
   order           Order?           @relation(fields: [orderId], references: [id], onDelete: SetNull)
-  /// payment | factory | production | shipping | documents | delivery (stored values: "factory" stays until the database step of the rename)
+  /// payment | supplier | production | shipping | documents | delivery
   step            String?          @db.VarChar(20)
   /// The section of the order's page the file belongs to (see @kebo/shared ORDER_SECTIONS): booking, vessel, fat…
   section         String?          @db.VarChar(30)
@@ -1830,7 +1830,7 @@ model OrderClaim {
   openedOn   DateTime    @map("opened_on") @db.Date
   resolvedOn DateTime?   @map("resolved_on") @db.Date
   resolution String?
-  /// What the claim is worth, and who bears it: factory (the supplier) | us | customer.
+  /// What the claim is worth, and who bears it: supplier | us | customer.
   amount     Decimal?    @db.Decimal(14, 2)
   currency   String?     @db.Char(3)
   bearer     String?     @db.VarChar(10)
@@ -1933,15 +1933,15 @@ model Expense {
   /// Which of our accounts the money moved through (cash, a bank, a wallet).
   accountId       String?       @map("account_id") @db.Uuid
   account         MoneyAccount? @relation(fields: [accountId], references: [id])
-  /// On an order: the step it belongs to (FlowStep: payment, factory, production, shipping, documents, delivery).
+  /// On an order: the step it belongs to (FlowStep: payment, supplier, production, shipping, documents, delivery).
   step            String?       @db.VarChar(20)
-  /// Who bears it: us (cuts the order's profit), customer (added to what they owe), factory (the supplier: taken off what we owe it).
+  /// Who bears it: us (cuts the order's profit), customer (added to what they owe), supplier (taken off what we owe it).
   borneBy         String        @default("us") @map("borne_by") @db.VarChar(10)
   /// Paid by `paidBy` from their own money: we owe it back until `repaidOn`.
   ownMoney        Boolean       @default(false) @map("own_money")
   /// A cost known before it is paid (a forwarder's bill): it counts from `spentOn` and we owe it to `payee` until `repaidOn`.
   payLater        Boolean       @default(false) @map("pay_later")
-  /// Who we owe it to, in words (the forwarder, the insurer, a courier). A supplier's cost names `factory` instead.
+  /// Who we owe it to, in words (the forwarder, the insurer, a courier). A supplier's cost names `supplier` instead.
   payee           String?       @db.VarChar(120)
   /// Made by the system from another record and kept in step with it: "shipment:<id>:freight", "shipment:<id>:insurance".
   source          String?       @db.VarChar(80)
@@ -2968,7 +2968,7 @@ model LedgerEntry {
   user           User?         @relation("LedgerStaff", fields: [userId], references: [id], onDelete: Restrict)
   moneyAccountId String?       @map("money_account_id") @db.Uuid
   moneyAccount   MoneyAccount? @relation(fields: [moneyAccountId], references: [id], onDelete: Restrict)
-  /// The fixed account: money:<id> | money:none:<CUR> | customer:<id> | credit:<customerId> | factory:<id> | staff:<userId> |
+  /// The fixed account: money:<id> | money:none:<CUR> | customer:<id> | credit:<customerId> | supplier:<id> | staff:<userId> |
   /// expense:<category> | sales | goods_cost | bank_charges | fx_diff | expenses_recovered | bills | opening
   account        String        @db.VarChar(80)
   /// In the entry's currency.

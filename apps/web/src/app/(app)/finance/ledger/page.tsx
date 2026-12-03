@@ -41,7 +41,7 @@ const VIEWS = [
   { key: "all", label: "All entries" },
   { key: "accounts", label: "By account" },
   { key: "customers", label: "Customers" },
-  { key: "factories", label: "Suppliers" },
+  { key: "suppliers", label: "Suppliers" },
   { key: "staff", label: "Staff" },
   { key: "orders", label: "Orders" },
 ] as const;
@@ -60,7 +60,9 @@ export default async function LedgerPage({ searchParams }: { searchParams: Promi
   const today = companyToday();
   // Balances first (board General ledger); a link into the entries (an account, an order, a period) opens them.
   const entriesAsked = !!(sp.account || sp.order || sp.type || sp.period || sp.from || sp.cur || sp.removed || sp.page);
-  const view: View = VIEWS.some((v) => v.key === sp.view) ? (sp.view as View) : entriesAsked ? "all" : "balances";
+  // ?view=factories: a link from before R3 of the rename.
+  const asked = sp.view === "factories" ? "suppliers" : sp.view;
+  const view: View = VIEWS.some((v) => v.key === asked) ? (asked as View) : entriesAsked ? "all" : "balances";
   const period = periodOf(sp, today);
   const all = sp as Record<string, string | undefined>;
   const entryPart = sp.panel === "entry" && sp.id && /^[0-9a-f-]{36}$/i.test(sp.id) ? await part("the entry", () => api.get<LedgerEntry>(`/ledger/entries/${sp.id}`)) : null;
@@ -105,7 +107,7 @@ export default async function LedgerPage({ searchParams }: { searchParams: Promi
       ) : view === "accounts" ? (
         <Accounts period={period} />
       ) : (
-        <Parties side={view === "customers" ? "receivable" : view === "factories" ? "payable" : "staff"} />
+        <Parties side={view === "customers" ? "receivable" : view === "suppliers" ? "payable" : "staff"} />
       )}
       {/* Not read: its window still opens (a click on a row that does nothing looks broken), and says so inside. */}
       {isFailed(entryPart) && (
@@ -292,7 +294,7 @@ async function Balances({ sp }: { sp: Search }) {
   const page = Math.min(toPage(sp.page), Math.max(1, Math.ceil(shown.length / size)));
   const rowsHere = shown.slice((page - 1) * size, page * size);
   const statement = (r: BalanceRow) =>
-    !r.id ? null : r.kind === "account" ? `/finance/cash-book?acct=${r.id}` : partyHref(r.kind === "customer" ? "customer" : r.kind === "supplier" ? "factory" : "staff", r.id);
+    !r.id ? null : r.kind === "account" ? `/finance/cash-book?acct=${r.id}` : partyHref(r.kind === "customer" ? "customer" : r.kind === "supplier" ? "supplier" : "staff", r.id);
   const fmt = (v: string) => Number(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   return (
     <div className="flex flex-col gap-4">
@@ -435,7 +437,7 @@ async function Accounts({ period }: { period: { to: string } }) {
 /** Customers, suppliers or staff: what each owes us or we owe them, by how late, and their own ledger. */
 async function Parties({ side }: { side: "receivable" | "payable" | "staff" }) {
   const a = await api.get<LedgerAgeing>("/ledger/ageing", { side });
-  const kind = side === "receivable" ? "customer" : side === "payable" ? "factory" : "staff";
+  const kind = side === "receivable" ? "customer" : side === "payable" ? "supplier" : "staff";
   const what = side === "receivable" ? "Customers owe us" : side === "payable" ? "We owe suppliers" : "We owe staff back";
   return (
     <div className="flex flex-col gap-4">

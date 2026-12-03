@@ -50,3 +50,4 @@ export * from "./records/order";
 export * from "./records/paper-terms";
 export * from "./records/titles";
 export * from "./records/prices";
+export * from "./stored-values";

@@ -38,7 +38,7 @@ export default async function OrderDelivery({ params }: { params: Promise<{ id: 
   const canEdit = can(me, "delivery.manage") && d.open;
   const goodsLines = o.lines.filter((l) => l.type === "goods");
   const delivered = goodsLines.filter((l) => Number(l.delivered?.qty) >= Number(l.quantity)).length;
-  const open = dv.claims.filter((c) => c.status === "open" || c.status === "with_factory").length;
+  const open = dv.claims.filter((c) => c.status === "open" || c.status === "with_supplier").length;
   // The warranty (design "terms that travel"): as agreed with the customer, counted from the moment agreed; one
   // typed here before (an older order) stays as it was, from the SAT day or, without a SAT, the delivery day.
   // The rule itself is the shared one (warrantyDates), so every screen and paper counts it the same way.

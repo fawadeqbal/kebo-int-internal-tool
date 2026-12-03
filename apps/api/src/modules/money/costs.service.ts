@@ -156,7 +156,7 @@ export class CostsService {
       category: ExpenseCategory | null;
       owedTo: string | null;
       /** Where it comes from: the supplier order, a shipment, the customer's payments, the quotation, or typed here. */
-      from: "factory" | "shipment" | "payment" | "quotation" | "typed";
+      from: "supplier" | "shipment" | "payment" | "quotation" | "typed";
       amount: string;
       currency: string;
       /** In the order's currency (null: no rate). */
@@ -194,7 +194,7 @@ export class CostsService {
         label: "Goods",
         category: null,
         owedTo: supplierNames.get(r.supplierId) ?? "The supplier",
-        from: "factory",
+        from: "supplier",
         amount: fromMinor(r.owedMinor),
         currency: r.currency,
         inOrder: first && goodsOf.has(r.supplierId) ? fromMinor(goodsOf.get(r.supplierId)!) : null,
@@ -217,7 +217,7 @@ export class CostsService {
         label: "Goods",
         category: null,
         owedTo: null,
-        from: "factory",
+        from: "supplier",
         amount: fromMinor(costing.goodsCostMinor - goodsListed),
         currency: o.currency,
         inOrder: fromMinor(costing.goodsCostMinor - goodsListed),
@@ -321,7 +321,7 @@ export class CostsService {
         receiptsMissingAmounts: [...missingByCurrency].map(([currency, minor]) => ({ currency, amount: fromMinor(minor) })),
         borneByUs: bearer("us"),
         chargedToCustomer: bearer("customer"),
-        takenOffSupplier: bearer("factory"),
+        takenOffSupplier: bearer("supplier"),
       },
       planned: plan.rows.map((r) => ({
         key: r.key,

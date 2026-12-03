@@ -4,6 +4,7 @@ import type { Tone } from "../labels";
 import type { LcCheck } from "./money-route";
 import { daysBetween } from "@kebo/utils";
 import { documentDone, FLOW_STEP_LABEL, FLOW_STEPS, PAYMENT_ROUTE_LABEL, type FlowStep } from "./flow";
+import { STORED, withOldKeys } from "../stored-values";
 import { documentsInUse } from "./papers";
 import { shipmentIn, shipmentLeft } from "./progress";
 
@@ -17,23 +18,23 @@ import { shipmentIn, shipmentLeft } from "./progress";
  * app share it) and the words worked out from the order's facts.
  */
 
-export const ORDER_TABS = ["overview", "payment", "factory", "production", "shipping", "delivery", "documents", "costs", "history"] as const;
+export const ORDER_TABS = ["overview", "payment", "supplier", "production", "shipping", "delivery", "documents", "costs", "history"] as const;
 export type OrderTab = (typeof ORDER_TABS)[number];
 
-export const ORDER_TAB_LABEL: Record<OrderTab, string> = {
+export const ORDER_TAB_LABEL: Record<OrderTab, string> = withOldKeys({
   overview: "Overview",
   payment: "Payment",
-  factory: "Purchase order",
+  supplier: "Purchase order",
   production: "Production",
   shipping: "Shipping",
   delivery: "Delivery & SAT",
   documents: "Documents",
   costs: "Costs",
   history: "History",
-};
+}, STORED.word);
 
 /** The six stages among the tabs, in the tabs' order (Delivery & SAT comes before Documents). */
-export const ORDER_FLOW_STAGES = ["payment", "factory", "production", "shipping", "delivery", "documents"] as const satisfies readonly FlowStep[];
+export const ORDER_FLOW_STAGES = ["payment", "supplier", "production", "shipping", "delivery", "documents"] as const satisfies readonly FlowStep[];
 
 /**
  * Every section that can hold files, with the tab it is on. A file added in a
@@ -47,7 +48,7 @@ export const ORDER_SECTIONS = [
   "bank_contract",
   "lc",
   "purchase_order",
-  "factory_payments",
+  "supplier_payments",
   "ready_date",
   "fat",
   "goods",
@@ -67,14 +68,14 @@ export const ORDER_SECTIONS = [
 ] as const;
 export type OrderSection = (typeof ORDER_SECTIONS)[number];
 
-export const ORDER_SECTION_LABEL: Record<OrderSection, string> = {
+export const ORDER_SECTION_LABEL: Record<OrderSection, string> = withOldKeys({
   order: "The order",
   payment_plan: "Payment plan",
   payments: "Payments received",
   bank_contract: "The bank contract",
   lc: "The letter of credit",
   purchase_order: "Purchase order",
-  factory_payments: "Payments made",
+  supplier_payments: "Payments made",
   ready_date: "Ready date",
   fat: "Factory test (FAT)",
   goods: "Goods from the supplier",
@@ -91,17 +92,17 @@ export const ORDER_SECTION_LABEL: Record<OrderSection, string> = {
   originals: "Originals to the customer",
   bank_steps: "The bank's steps",
   expenses: "Expenses",
-};
+}, STORED.section);
 
 /** The tab a section is on. */
-export const ORDER_SECTION_TAB: Record<OrderSection, OrderTab> = {
+export const ORDER_SECTION_TAB: Record<OrderSection, OrderTab> = withOldKeys({
   order: "overview",
   payment_plan: "payment",
   payments: "payment",
   bank_contract: "payment",
   lc: "payment",
-  purchase_order: "factory",
-  factory_payments: "factory",
+  purchase_order: "supplier",
+  supplier_payments: "supplier",
   ready_date: "production",
   fat: "production",
   goods: "production",
@@ -118,7 +119,7 @@ export const ORDER_SECTION_TAB: Record<OrderSection, OrderTab> = {
   originals: "documents",
   bank_steps: "documents",
   expenses: "costs",
-};
+}, STORED.section);
 
 /** The stage a section's files are kept under (null: the order itself, or its costs). */
 export function sectionStep(section: OrderSection): FlowStep | null {
@@ -140,9 +141,9 @@ export type FreightTerms = (typeof FREIGHT_TERMS)[number];
 export const FREIGHT_TERMS_LABEL: Record<FreightTerms, string> = { prepaid: "Prepaid", collect: "Collect" };
 
 /** Who bears a claim. */
-export const CLAIM_BEARERS = ["factory", "us", "customer"] as const;
+export const CLAIM_BEARERS = ["supplier", "us", "customer"] as const;
 export type ClaimBearer = (typeof CLAIM_BEARERS)[number];
-export const CLAIM_BEARER_LABEL: Record<ClaimBearer, string> = { factory: "The supplier", us: "We do", customer: "The customer" };
+export const CLAIM_BEARER_LABEL: Record<ClaimBearer, string> = withOldKeys({ supplier: "The supplier", us: "We do", customer: "The customer" }, STORED.bearer);
 
 /** What is stored about one order, gathered once: every section's word is read from it. Dates are YYYY-MM-DD. */
 export interface StoredFacts {
@@ -324,7 +325,7 @@ export function stageWords(f: SectionFacts, today: ISODate): Record<(typeof ORDE
   const ready = asked.filter(done).length + (f.proforma || done("proforma_invoice") ? 1 : 0) + extra.filter((d) => documentDone(d.status)).length;
   const documents: StageWord = { word: `${ready} of ${total} documents`, tone: ready >= total ? "ok" : "neutral", tab: `${ready} of ${total}` };
 
-  return { payment, factory: supplier, production, shipping, delivery, documents };
+  return { payment, supplier, production, shipping, delivery, documents };
 }
 
 const amount = (currency: string | null | undefined, value: string | null | undefined) => {
@@ -449,7 +450,7 @@ export function stageStands(f: SectionFacts, today: ISODate): StageStand[] {
   const row = (stage: (typeof ORDER_FLOW_STAGES)[number], fact: string, missing = ""): StageStand => ({ stage, label: ORDER_TAB_LABEL[stage], ...w[stage], fact, missing });
   return [
     row("payment", payment),
-    row("factory", supplier),
+    row("supplier", supplier),
     row("production", production, productionMissing),
     row("shipping", shipping, shippingMissing),
     row("delivery", delivery, deliveryMissing),
@@ -509,11 +510,11 @@ export const EDIT_CARDS: Record<string, { label: string; step?: FlowStep }> = {
   "request.details": { label: "Details" },
   lines: { label: "Offer items" },
   /** A supplier offer's boxes (design 18 Nov): what changed in each part, with its reason. */
-  "offer.factory": { label: "Supplier" },
+  "offer.supplier": { label: "Supplier" },
   "offer.prices": { label: "Prices" },
   "offer.terms": { label: "Delivery & payment" },
   "offer.conditions": { label: "Warranty & conditions" },
-  factory: { label: "Purchase order", step: "factory" },
+  supplier: { label: "Purchase order", step: "supplier" },
   production: { label: "Production", step: "production" },
   "lines.received": { label: "Items from the supplier", step: "production" },
   "lines.packing": { label: "Packing list", step: "shipping" },
@@ -525,7 +526,7 @@ export const EDIT_CARDS: Record<string, { label: string; step?: FlowStep }> = {
   "lines.customs": { label: "Names and HS codes", step: "documents" },
 };
 /** "Lines from the factory" for "lines.received"; the key itself when it is not a known card. */
-export const editCardLabel = (card: string) => EDIT_CARDS[cardKey(card)]?.label ?? card;
+export const editCardLabel = (card: string) => EDIT_CARDS[cardKey(STORED.editCard.read(card))]?.label ?? card;
 
 /**
  * The stage a change in the order's history belongs to, for the history's
@@ -533,19 +534,21 @@ export const editCardLabel = (card: string) => EDIT_CARDS[cardKey(card)]?.label 
  */
 export function STEP_OF_ACTION(action: string, newValues?: unknown): FlowStep | null {
   const nv = (newValues && typeof newValues === "object" ? newValues : {}) as Record<string, unknown>;
-  const step = typeof nv.step === "string" && (FLOW_STEPS as readonly string[]).includes(nv.step) ? (nv.step as FlowStep) : null;
+  // History keeps what was saved: a step or card saved before R3 of the rename says "factory".
+  const saved = typeof nv.step === "string" ? STORED.step.read(nv.step) : null;
+  const step = saved && (FLOW_STEPS as readonly string[]).includes(saved) ? (saved as FlowStep) : null;
   // "checklist.": what was ticked before the order's sections; those entries keep their stage in the history.
   if (action.startsWith("checklist.") || action.startsWith("paper.") || action.startsWith("file.")) return step;
-  if (action === "card.edit" || action === "card.first") return typeof nv.card === "string" ? (EDIT_CARDS[cardKey(nv.card)]?.step ?? null) : null;
+  if (action === "card.edit" || action === "card.first") return typeof nv.card === "string" ? (EDIT_CARDS[cardKey(STORED.editCard.read(nv.card))]?.step ?? null) : null;
   if (action.startsWith("expense")) return step;
-  if (action.startsWith("payment_out")) return "factory";
+  if (action.startsWith("payment_out")) return "supplier";
   if (action.startsWith("payment_") || action === "payment_plan") return "payment";
   switch (action) {
     case "flow.route":
     case "flow.bank_contract":
       return "payment";
-    case "flow.factory_order":
-      return "factory";
+    case "flow.supplier_order":
+      return "supplier";
     case "goods_received":
     case "flow.production":
       return "production";
@@ -572,19 +575,19 @@ export function STEP_OF_ACTION(action: string, newValues?: unknown): FlowStep | 
 }
 
 /** Each step's page under /orders/:id. */
-export const STEP_PATH: Record<FlowStep, string> = {
+export const STEP_PATH: Record<FlowStep, string> = withOldKeys({
   payment: "payment",
-  factory: "supplier",
+  supplier: "supplier",
   production: "production",
   shipping: "shipping",
   documents: "documents",
   delivery: "delivery",
-};
+}, STORED.step);
 
 /**
- * The address of an order's tab under /orders/:id (rename R1b, 28 Nov 2026): its key, but the supplier step's is
- * "supplier" while its stored key is still factory (until R3). Every link to a tab goes through this.
+ * The address of an order's tab under /orders/:id: its key. A key from before R3 of the rename ("factory", in an
+ * answer of the API of the day before, during a deploy) is the supplier step's. Every link to a tab goes through this.
  */
-export const orderTabPath = (tab: string): string => (tab === "factory" ? STEP_PATH.factory : tab);
+export const orderTabPath = (tab: string): string => (tab === "factory" ? STEP_PATH.supplier : tab);
 
 export const stepLabel = (step: FlowStep) => FLOW_STEP_LABEL[step];

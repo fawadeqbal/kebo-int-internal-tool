@@ -115,7 +115,7 @@ export const PAPER_STEP: Record<PaperKind, FlowStep> = {
   "payment-request": "payment",
   "payment-receipt": "payment",
   "customer-statement": "payment",
-  "purchase-order": "factory",
+  "purchase-order": "supplier",
   "fat-report": "production",
   "commercial-invoice": "shipping",
   "shipping-advice": "shipping",

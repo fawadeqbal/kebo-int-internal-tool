@@ -42,7 +42,7 @@ export const generateMetadata = orderTitle("Purchase order");
  */
 export default async function OrderSupplier({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const d = await stageData(id, "factory");
+  const d = await stageData(id, "supplier");
   const { me, o, flow, now, defaults } = d;
   const seesMoney = can(me, "sourcing.manage");
   const [m, pos, people, settings] = await Promise.all([
@@ -55,8 +55,8 @@ export default async function OrderSupplier({ params }: { params: Promise<{ id: 
   const fx = { main: settings.sales.currency, rates: settings.sales.exchangeRates };
   const owing = m.suppliers?.rows.filter((r) => Number(r.toPay) > 0) ?? [];
   const canPay = !!m.suppliers?.canRecord && owing.length > 0 && o.status !== "cancelled";
-  const orderedOn = flow?.factory.orderedOn ?? null;
-  const orderNo = flow?.factory.orderNo ?? null;
+  const orderedOn = flow?.supplier.orderedOn ?? null;
+  const orderNo = flow?.supplier.orderNo ?? null;
   const basis = defaults.priceBasis
     ? `${defaults.priceBasis.basis}${defaults.priceBasis.place ? ` ${defaults.priceBasis.place}` : ""}`
     : null;
@@ -87,7 +87,7 @@ export default async function OrderSupplier({ params }: { params: Promise<{ id: 
     for (const x of xs) by.set(x.currency, (by.get(x.currency) ?? 0) + Number(x.amount));
     return by.size ? [...by].map(([cur, v]) => money(v.toFixed(2), cur)).join(" + ") : money(0, plans[0]?.currency ?? o.currency);
   };
-  const sub = `${o.refNo} · ${(flow?.factory.suppliers ?? []).map((f) => f.name).join(", ") || "the supplier"}`;
+  const sub = `${o.refNo} · ${(flow?.supplier.suppliers ?? []).map((f) => f.name).join(", ") || "the supplier"}`;
   const pay = (
     label: string,
     main: boolean,
@@ -162,7 +162,7 @@ export default async function OrderSupplier({ params }: { params: Promise<{ id: 
     return (
       <Section
         key={`agreed-${po.id}`}
-        id={many ? undefined : "factory-agreed"}
+        id={many ? undefined : "supplier-agreed"}
         title={many ? `Agreed with the supplier · ${po.supplier.name}` : "Agreed with the supplier"}
         actions={
           <>
@@ -349,7 +349,7 @@ export default async function OrderSupplier({ params }: { params: Promise<{ id: 
                   <SupplierOrderWindow
                     orderId={o.id}
                     sub={`${po.number} · ${po.supplier.name}`}
-                    action={fieldsAction.bind(null, o.id, "factory")}
+                    action={fieldsAction.bind(null, o.id, "supplier")}
                     today={now}
                     orderNo={orderNo}
                     orderedOn={orderedOn}
@@ -400,7 +400,7 @@ export default async function OrderSupplier({ params }: { params: Promise<{ id: 
 
       {priced.length > 0 && (
         <Section title="Items to the supplier" state={`${priced.length} item${priced.length === 1 ? "" : "s"}`}>
-          <OrderLinesView set="factory" lines={priced} label={`${o.refNo} · items to the supplier`} />
+          <OrderLinesView set="supplier" lines={priced} label={`${o.refNo} · items to the supplier`} />
         </Section>
       )}
 
@@ -456,7 +456,7 @@ export default async function OrderSupplier({ params }: { params: Promise<{ id: 
             title="Payments made"
             state={`${live.length} payment${live.length === 1 ? "" : "s"}`}
             actions={payAny}
-            files={<SectionFiles orderId={o.id} section="factory_payments" canAdd={false} />}
+            files={<SectionFiles orderId={o.id} section="supplier_payments" canAdd={false} />}
           >
             <PaymentsList
               name="Payments made"

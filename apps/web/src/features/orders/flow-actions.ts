@@ -89,8 +89,8 @@ export async function sendPurchaseOrderAction(orderId: string, poId: string, _pr
   );
   if (!r.ok) return r;
   revalidatePath(`/orders/${orderId}`, "layout");
-  const d = r.data as { number?: string; supplier?: { name?: string } | null; factory?: { name?: string } | null } | undefined;
-  const to = d?.supplier?.name ?? d?.factory?.name;
+  const d = r.data as { number?: string; supplier?: { name?: string } | null } | undefined;
+  const to = d?.supplier?.name;
   return { ...r, message: `Purchase order${d?.number ? ` ${d.number}` : ""} sent${to ? ` to ${to}` : ""}`, detail: v.supplierRef?.trim() ? `Their reference: ${v.supplierRef.trim()}` : undefined };
 }
 
