@@ -77,7 +77,7 @@ export async function ledgerCheck(db: Db, fx: MoneyCtx): Promise<LedgerCheck> {
   const supplierLedger = await db.$queryRaw<{ orderId: string; supplierId: string; currency: string; minor: string }[]>`
     select l.order_id as "orderId", split_part(l.account, ':', 2) as "supplierId", l.currency::text, sum(l.credit - l.debit)::text as minor
       from ledger_entries l join orders o on o.id = l.order_id and o.status <> 'cancelled'
-     where l.account like 'supplier:%' or l.account like 'factory:%'
+     where l.account like 'supplier:%'
      group by 1, 2, 3`;
   const ledgerParts = new Map(supplierLedger.map((r) => [`${r.orderId}:${r.supplierId}:${r.currency}`, m(r.minor)]));
   const keys = new Set([...expected.keys(), ...ledgerParts.keys()]);

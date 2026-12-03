@@ -1,7 +1,21 @@
 import { createHash } from "node:crypto";
 import { Injectable } from "@nestjs/common";
-import { fromDbDate, fromDbDateOrNull, readyOnOf, toDbDate, routeOf, termsSelect, type ClaimStatus as StoredClaimStatus } from "@kebo/database";
-import { BANK_STEP_LABEL, bankStepsFor, can, OPEN_STAGES, ORDER_DOCUMENT_LABEL, documentDone, documentsInUse, ORDER_TAB_LABEL, sectionReminders, LEFT_STATUSES, shipmentLeft, orderTabPath, STORED } from "@kebo/shared";
+import { fromDbDate, fromDbDateOrNull, readyOnOf, toDbDate, routeOf, termsSelect } from "@kebo/database";
+import {
+  BANK_STEP_LABEL,
+  bankStepsFor,
+  can,
+  OPEN_STAGES,
+  ORDER_DOCUMENT_LABEL,
+  documentDone,
+  documentsInUse,
+  ORDER_TAB_LABEL,
+  sectionReminders,
+  LEFT_STATUSES,
+  shipmentLeft,
+  orderTabPath,
+  STORED,
+} from "@kebo/shared";
 import { addDays, daysBetween, type ISODate } from "@kebo/utils";
 import { PrismaService } from "../../database/prisma.service";
 import { Clock } from "../../common/time/clock.service";
@@ -540,9 +554,7 @@ export class RemindersListService {
         });
       }
       const claims = await this.prisma.db.orderClaim.findMany({
-        // Not settled. Named by the values every version of the type has: R3c takes "with_factory" out of it while this
-        // version serves (and this version is its fallback), and a claim R3a writes that way is still found.
-        where: { status: { notIn: ["resolved", "rejected"] satisfies StoredClaimStatus[] }, order: { ...orderAccess(user) } },
+        where: { status: { in: ["open", "with_supplier"] }, order: { ...orderAccess(user) } },
         select: {
           id: true,
           title: true,
@@ -559,7 +571,7 @@ export class RemindersListService {
           kind: "order",
           level: days(opened) >= 7 ? "bad" : "warn",
           title: `${c.order.refNo}: claim "${c.title}" open for ${days(opened)} day${days(opened) === 1 ? "" : "s"}`,
-          detail: `${c.order.customer.name} · ${STORED.claimStatus.read(c.status) === "with_supplier" ? "with the supplier" : "settle it with the supplier and the customer"}`,
+          detail: `${c.order.customer.name} · ${c.status === "with_supplier" ? "with the supplier" : "settle it with the supplier and the customer"}`,
           due: opened,
           href: `/orders/${c.order.id}/delivery`,
           action: "Open",

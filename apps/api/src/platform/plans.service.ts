@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { ConflictError, NotFoundError } from "@kebo/utils";
-import { STORED, type PlanInput } from "@kebo/shared";
+import { type PlanInput } from "@kebo/shared";
 import { PrismaService } from "../database/prisma.service";
 import { CompaniesService } from "../common/company/companies.service";
 import { PlatformCompaniesService } from "./companies.platform";
@@ -22,7 +22,7 @@ export class PlansService {
     });
     return plans.map(({ _count, ...p }) => ({
       ...p,
-      features: p.features.map((f) => STORED.feature.read(f)),
+      features: p.features.map((f) => f),
       companies: _count.companies,
     }));
   }
@@ -36,7 +36,7 @@ export class PlansService {
       period: input.period,
       maxUsers: input.maxUsers,
       maxStorageMb: input.maxStorageMb,
-      features: input.features.map((f) => STORED.feature.write(f)),
+      features: input.features,
       isActive: input.isActive,
     };
   }
@@ -46,7 +46,7 @@ export class PlansService {
       throw new ConflictError("There is already a plan with this name.");
     const plan = await this.prisma.platform.plan.create({ data: this.data(input) });
     await this.platform.log(actor, "plan", `Made the plan ${plan.name}`);
-    return { ...plan, features: plan.features.map((f) => STORED.feature.read(f)) };
+    return { ...plan, features: plan.features.map((f) => f) };
   }
 
   async update(actor: PlatformAdminUser, id: string, input: PlanInput) {
@@ -57,7 +57,7 @@ export class PlansService {
     const plan = await this.prisma.platform.plan.update({ where: { id }, data: this.data(input) });
     await this.platform.log(actor, "plan", `Changed the plan ${plan.name}`, { details: { before, after: plan } });
     this.companies.forget();
-    return { ...plan, features: plan.features.map((f) => STORED.feature.read(f)) };
+    return { ...plan, features: plan.features.map((f) => f) };
   }
 
   async remove(actor: PlatformAdminUser, id: string) {

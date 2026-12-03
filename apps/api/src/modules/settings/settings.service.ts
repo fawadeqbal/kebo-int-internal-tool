@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { readSettings, SETTINGS, type Settings, type SettingsKey, withOldNamesToo, STORED } from "@kebo/shared";
+import { readSettings, SETTINGS, type Settings, type SettingsKey, withOldNamesToo } from "@kebo/shared";
 import type { Prisma } from "@kebo/database";
 import { PrismaService } from "../../database/prisma.service";
 import { AuditService } from "../../common/audit/audit.service";
@@ -149,7 +149,7 @@ export class SettingsService {
       });
       // What a supplier bears in another currency is taken off at today's rate (supplierPosition): the ledger follows.
       if (changed.includes("exchangeRates" as never)) {
-        const borne = await tx.expense.findMany({ where: { borneBy: { in: STORED.bearer.forms("supplier") }, voidedAt: null, orderId: { not: null } }, select: { id: true } });
+        const borne = await tx.expense.findMany({ where: { borneBy: "supplier", voidedAt: null, orderId: { not: null } }, select: { id: true } });
         await this.ledger.post(tx, borne.map((e) => ({ type: "expense" as const, id: e.id })), { userId: user.id, reason: reason ?? "Exchange rates changed" });
       }
     });

@@ -5,7 +5,18 @@ import { ChoiceChips } from "@/components/common/choice-chips";
 import { useEffect, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Copy, Paperclip, Pencil, Plus, Trash2, X } from "lucide-react";
-import { EXPENSE_BEARER_HINT, EXPENSE_BEARER_LABEL, EXPENSE_BEARERS, EXPENSE_CATEGORIES, EXPENSE_CATEGORY_LABEL, INQUIRY_STAGE_LABEL, ORDER_EXPENSE_CHIPS, type ExpenseBearer, type ExpenseCategory, type InquiryStage, STORED } from "@kebo/shared";
+import {
+  EXPENSE_BEARER_HINT,
+  EXPENSE_BEARER_LABEL,
+  EXPENSE_BEARERS,
+  EXPENSE_CATEGORIES,
+  EXPENSE_CATEGORY_LABEL,
+  INQUIRY_STAGE_LABEL,
+  ORDER_EXPENSE_CHIPS,
+  type ExpenseBearer,
+  type ExpenseCategory,
+  type InquiryStage,
+} from "@kebo/shared";
 import { Button, cn, Field, Input, Select, Textarea, Notice, RULES, linkClass } from "@kebo/ui";
 import { SubmitButton } from "@kebo/ui/client";
 import { ActionForm } from "@/components/common/action-form";
@@ -230,8 +241,7 @@ export function CostForm({
 
   // On an order: who bears it, and the supplier (visited, or the one that bears it).
   const onSetupOrder = place === "order" && !!s0.order && orderId === (s0.for?.place === "order" ? s0.for.id : null);
-  // An expense stored before R3 of the rename says "factory".
-  const [bearer, setBearer] = useState<ExpenseBearer>((STORED.bearer.read(from?.borneBy) as ExpenseBearer | undefined) ?? "us");
+  const [bearer, setBearer] = useState<ExpenseBearer>(from?.borneBy ?? "us");
   const [supplierId, setSupplierId] = useState(from?.supplier?.id ?? "");
   const [repeats, setRepeats] = useState(false);
   const [file, setFile] = useState<File | null>(null);

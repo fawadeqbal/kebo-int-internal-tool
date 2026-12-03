@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ORDER_TAB_LABEL, STORED } from "@kebo/shared";
+import { ORDER_TAB_LABEL } from "@kebo/shared";
 import { Badge, buttonClass, cn, Notice, EmptyLine, RULES } from "@kebo/ui";
 import { money, whole, dayMonth } from "@/lib/format";
 import type { CostSheetRow } from "@/lib/types-money";
@@ -100,7 +100,7 @@ export default async function OrderCostsPage({ params }: { params: Promise<{ id:
       <span className="flex items-center justify-end gap-2">
         {r.borneBy === "customer" ? (
           <Badge tone="info">The customer pays</Badge>
-        ) : STORED.bearer.read(r.borneBy) === "supplier" ? (
+        ) : r.borneBy === "supplier" ? (
           <Badge tone="info">Off the supplier</Badge>
         ) : r.kind === "goods" && r.state !== "paid" && r.state !== "estimate" ? (
           <Link href={`${base}/supplier`} className={ROW_LINK}>

@@ -217,10 +217,10 @@ export class PlatformCompaniesService {
       /** The company's own details (its Settings → Company), read-only here. */
       profile,
       /** Modules: what the plan includes (null: no plan, every one) and what is switched off for this company. */
-      planFeatures: c.plan ? c.plan.features.map((f) => STORED.feature.read(f)) : null,
-      featuresOff: c.featuresOff.map((f) => STORED.feature.read(f)),
+      planFeatures: c.plan ? c.plan.features.map((f) => f) : null,
+      featuresOff: c.featuresOff.map((f) => f),
       /** When and by whom each module now off was switched off (from the platform log). */
-      modulesOff: modulesOffSince(c.featuresOff.map((f) => STORED.feature.read(f)), moduleLog),
+      modulesOff: modulesOffSince(c.featuresOff.map((f) => f), moduleLog),
       activity,
       logCount,
       payments: payments.map((p) => ({
@@ -383,14 +383,12 @@ export class PlatformCompaniesService {
     if (input.contactPhone !== undefined) data.contactPhone = input.contactPhone;
     if (input.notes !== undefined) data.notes = input.notes;
     if (input.featuresOff !== undefined) {
-      const before = (c.featuresOff ?? []).map((f) => STORED.feature.read(f));
+      const before = (c.featuresOff ?? []).map((f) => f);
       const off = [...new Set(input.featuresOff)];
       const changed = off.length !== before.length || off.some((f) => !before.includes(f));
       if (changed) {
-        data.featuresOff = off.map((f) => STORED.feature.write(f));
-        // Kept in the platform log as stored (R3 of the rename).
-        const kept = (list: readonly string[]) => list.map((f) => STORED.feature.write(f));
-        modules = { off: kept(off.filter((f) => !before.includes(f))), on: kept(before.filter((f) => !(off as string[]).includes(f))), now: kept(off) };
+        data.featuresOff = off;
+        modules = { off: off.filter((f) => !before.includes(f)), on: before.filter((f) => !(off as string[]).includes(f)), now: off };
         said.push(off.length ? `modules switched off: ${off.map((f) => planFeatureName(f).toLowerCase()).join(", ")}` : "every module of the plan switched on");
       }
     }

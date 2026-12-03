@@ -1,6 +1,25 @@
 import { Injectable } from "@nestjs/common";
 import { liveFile, decimalToMinor, fromDbDate, isCustomer, orderPart, toDbDate, type Prisma } from "@kebo/database";
-import { can, EXPENSE_CATEGORY_LABEL, PAYMENT_KIND_LABEL, PAYMENT_METHOD_LABEL, PAYMENT_TITLE, paperDateText, paperNumber, type ExpenseCategory, type PaymentDirection, type PaymentKind, type PaymentList, type PaymentMethod, type PaymentRecordKind, type PaymentRow, type PaymentStatus, type PaymentView, type PaymentPaper, type PaperDoc, STORED } from "@kebo/shared";
+import {
+  can,
+  EXPENSE_CATEGORY_LABEL,
+  PAYMENT_KIND_LABEL,
+  PAYMENT_METHOD_LABEL,
+  PAYMENT_TITLE,
+  paperDateText,
+  paperNumber,
+  type ExpenseCategory,
+  type PaymentDirection,
+  type PaymentKind,
+  type PaymentList,
+  type PaymentMethod,
+  type PaymentRecordKind,
+  type PaymentRow,
+  type PaymentStatus,
+  type PaymentView,
+  type PaymentPaper,
+  type PaperDoc,
+} from "@kebo/shared";
 import { convert, formatMinor, fromMinor, fxRate, orderRate } from "@kebo/money";
 import { ForbiddenError, NotFoundError, type ISODate } from "@kebo/utils";
 import { changesOf } from "../../common/audit/changes";
@@ -761,7 +780,7 @@ export class TreasuryService {
         const borne =
           e.borneBy === "customer"
             ? "The customer (added to what they owe)"
-            : STORED.bearer.read(e.borneBy) === "supplier"
+            : e.borneBy === "supplier"
               ? "The supplier (taken off what we owe)"
               : "Us";
         const added = await approvedFrom([e.id], e.recordedBy, e.createdAt);

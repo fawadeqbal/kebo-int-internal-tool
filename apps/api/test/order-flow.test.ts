@@ -359,7 +359,7 @@ describe("order flow: from asking suppliers to SAT", () => {
   });
 
   it("modules switched off for the company are left out and refused, and come back", async () => {
-    await modulesOff(["shipping", "delivery_sat", "factory_requests", "bank_contracts"]);
+    await modulesOff(["shipping", "delivery_sat", "supplier_requests", "bank_contracts"]);
     try {
       const f = await flow();
       expect(f.modules).toMatchObject({ shipping: false, deliverySat: false, bankContracts: false, production: true });

@@ -2,7 +2,38 @@ import { fileOf, liveFile, livePart, livePurchase } from "@kebo/database";
 import { randomUUID } from "node:crypto";
 import { Injectable } from "@nestjs/common";
 import { zipSync } from "fflate";
-import { ATTACHMENT_KIND_LABEL, can, FLOW_STEP_LABEL, isOrderSection, ORDER_SECTION_LABEL, ORDER_SECTION_TAB, ORDER_TAB_LABEL, orderSteps, sectionStep, type OrderSection, ORDER_DOCUMENT_KINDS, ORDER_DOCUMENT_LABEL, ORDER_FILE_GROUP_LABEL, SHARE_VIA_TEXT, ORDER_FILE_GROUPS, PAYMENT_KIND_LABEL, STEP_FILE_GROUP, STEP_PATH, VIEWABLE_FILE, type AttachmentKind, type FlowStep, type OrderDocumentKind, type OrderFileAttachInput, type OrderFileGroup, type OrderFileLink, type OrderFilesShareInput, type OrderFileSource, type OrderFileUpdateInput, type OrderFileUploadInput, orderTabPath, STORED } from "@kebo/shared";
+import {
+  ATTACHMENT_KIND_LABEL,
+  can,
+  FLOW_STEP_LABEL,
+  isOrderSection,
+  ORDER_SECTION_LABEL,
+  ORDER_SECTION_TAB,
+  ORDER_TAB_LABEL,
+  orderSteps,
+  sectionStep,
+  type OrderSection,
+  ORDER_DOCUMENT_KINDS,
+  ORDER_DOCUMENT_LABEL,
+  ORDER_FILE_GROUP_LABEL,
+  SHARE_VIA_TEXT,
+  ORDER_FILE_GROUPS,
+  PAYMENT_KIND_LABEL,
+  STEP_FILE_GROUP,
+  STEP_PATH,
+  VIEWABLE_FILE,
+  type AttachmentKind,
+  type FlowStep,
+  type OrderDocumentKind,
+  type OrderFileAttachInput,
+  type OrderFileGroup,
+  type OrderFileLink,
+  type OrderFilesShareInput,
+  type OrderFileSource,
+  type OrderFileUpdateInput,
+  type OrderFileUploadInput,
+  orderTabPath,
+} from "@kebo/shared";
 import { DomainError, ForbiddenError, NotFoundError } from "@kebo/utils";
 import { PrismaService, type Tx } from "../../database/prisma.service";
 import { AuditService } from "../../common/audit/audit.service";
@@ -202,10 +233,8 @@ export class OrderFilesService {
 
     for (const a of attachments.filter((x) => !x.replacedById)) {
       const paper = paperOf.get(a.id);
-      // Stored the old way before R3b of the rename, or by R3a during R3b's deploy ("factory", "factory_payments", "factory_quote").
-      const saved = STORED.section.read(a.section);
-      const section = isOrderSection(saved) ? saved : null;
-      const step = (paper?.step ?? (STORED.step.read(a.step) as FlowStep | null)) || null;
+      const section = isOrderSection(a.section) ? a.section : null;
+      const step = (paper?.step ?? (a.step as FlowStep | null)) || null;
       const link: OrderFileLink = paper ? "paper" : section ? "section" : a.orderId ? "step" : "inquiry";
       const mayChange =
         open &&
@@ -221,8 +250,8 @@ export class OrderFilesService {
         name: a.fileName,
         size: a.size,
         type: a.mimeType,
-        kind: STORED.attachmentKind.read(a.kind) as AttachmentKind,
-        kindLabel: ATTACHMENT_KIND_LABEL[STORED.attachmentKind.read(a.kind) as AttachmentKind] ?? null,
+        kind: a.kind as AttachmentKind,
+        kindLabel: ATTACHMENT_KIND_LABEL[a.kind as AttachmentKind] ?? null,
         note: a.note,
         attachedTo:
           link === "paper"
@@ -237,7 +266,7 @@ export class OrderFilesService {
                   }
                 : {
                     link,
-                    label: `Inquiry · ${ATTACHMENT_KIND_LABEL[STORED.attachmentKind.read(a.kind) as AttachmentKind] ?? "file"}`,
+                    label: `Inquiry · ${ATTACHMENT_KIND_LABEL[a.kind as AttachmentKind] ?? "file"}`,
                     href: `/inquiries/${inquiry.id}`,
                   },
         step,
@@ -263,8 +292,8 @@ export class OrderFilesService {
         name: a.fileName,
         size: a.size,
         type: a.mimeType,
-        kind: STORED.attachmentKind.read(a.kind) as AttachmentKind,
-        kindLabel: ATTACHMENT_KIND_LABEL[STORED.attachmentKind.read(a.kind) as AttachmentKind] ?? null,
+        kind: a.kind as AttachmentKind,
+        kindLabel: ATTACHMENT_KIND_LABEL[a.kind as AttachmentKind] ?? null,
         note: a.note,
         attachedTo: {
           link: "offer",
@@ -348,7 +377,7 @@ export class OrderFilesService {
     const expEdit = open && seeExpenses;
     for (const e of expenses) {
       const type = e.receiptType ?? "application/octet-stream";
-      const step = (STORED.step.read(e.step) as FlowStep | null) ?? null;
+      const step = (e.step as FlowStep | null) ?? null;
       files.push({
         id: `expense:${e.id}`,
         source: "expense",
@@ -427,7 +456,7 @@ export class OrderFilesService {
       entityId: o.id,
       summary: `${o.refNo}: ${summary}`,
       oldValues: old,
-      newValues: { ...values, ...(step ? { step: STORED.step.write(step) } : {}) },
+      newValues: { ...values, ...(step ? { step } : {}) },
     });
   }
 
@@ -443,7 +472,7 @@ export class OrderFilesService {
     const section = meta.section ?? null;
     const step = (section ? sectionStep(section) : null) ?? meta.step ?? null;
     await this.prisma.tx(async (tx) => {
-      await tx.attachment.update({ where: { id: row.id }, data: { orderId, step: STORED.step.write(step), section: STORED.section.write(section) } });
+      await tx.attachment.update({ where: { id: row.id }, data: { orderId, step, section } });
       const where = section ? ORDER_SECTION_LABEL[section] : step ? FLOW_STEP_LABEL[step] : null;
       await this.log(tx, user, o, "upload", `added ${row.fileName}${where ? ` to ${where}` : ""}`, step, {
         file: row.fileName,
@@ -478,7 +507,7 @@ export class OrderFilesService {
           where: { id: fileId },
           data: {
             ...(name !== undefined && { fileName: name }),
-            ...(input.kind !== undefined && { kind: STORED.attachmentKind.write(input.kind) }),
+            ...(input.kind !== undefined && { kind: input.kind }),
             ...(input.note !== undefined && { note: input.note }),
           },
         });
@@ -549,12 +578,12 @@ export class OrderFilesService {
     } else if (input.to === "section") {
       step = sectionStep(input.target);
       label = ORDER_SECTION_LABEL[input.target];
-      await this.prisma.db.attachment.update({ where: { id: fileId }, data: { orderId, step: STORED.step.write(step), section: STORED.section.write(input.target) } });
+      await this.prisma.db.attachment.update({ where: { id: fileId }, data: { orderId, step, section: input.target } });
     } else {
       // Moved to a stage as a whole: it is no longer one section's file.
       step = input.target;
       label = FLOW_STEP_LABEL[step];
-      await this.prisma.db.attachment.update({ where: { id: fileId }, data: { orderId, step: STORED.step.write(step), section: null } });
+      await this.prisma.db.attachment.update({ where: { id: fileId }, data: { orderId, step, section: null } });
     }
     await this.prisma.tx((tx) =>
       this.log(tx, user, o, "attach", `attached ${f.name} to ${input.to === "step" ? `${label} (files)` : label}`, step ?? f.step, {

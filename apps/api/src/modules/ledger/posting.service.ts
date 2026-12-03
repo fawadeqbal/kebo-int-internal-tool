@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { Global, Injectable, Logger, Module } from "@nestjs/common";
 import { decimalToMinor, fromDbDate, fromDbDateOrNull, nextCount, toDbDate, type Prisma, isSupplier } from "@kebo/database";
 import { fromMinor, type Minor } from "@kebo/money";
-import { ledgerAccount, paperNumber, parseLedgerAccount, readSettings, type LedgerSource, type PaymentKind, STORED } from "@kebo/shared";
+import { ledgerAccount, paperNumber, parseLedgerAccount, readSettings, type LedgerSource, type PaymentKind } from "@kebo/shared";
 import { todayIn, type ISODate } from "@kebo/utils";
 import { PrismaService, type Tx } from "../../database/prisma.service";
 import { LimitsService } from "../../common/company/limits.service";
@@ -94,7 +94,7 @@ const key = (r: {
   moneyAccountId?: string | null;
 }) => [r.account, r.currency, r.orderId ?? "", r.customerId ?? "", r.supplierId ?? "", r.userId ?? "", r.moneyAccountId ?? ""].join("|");
 
-const isFx = (sourceType: string) => sourceType === "fx_order" || STORED.ledgerSource.read(sourceType) === "fx_supplier";
+const isFx = (sourceType: string) => sourceType === "fx_order" || sourceType === "fx_supplier";
 /** The lines a comparison looks at: not the exchange-difference line that only balances a posting in the main currency. */
 const primary = (sourceType: string, account: string) => isFx(sourceType) || account !== "fx_diff";
 
@@ -586,9 +586,9 @@ export class LedgerPosting {
       const [orders, sums, refs] = await Promise.all([
         tx.order.findMany({ where: { id: { in: orderIdsF } }, select: { id: true, refNo: true, customerId: true } }),
         tx.$queryRaw<{ orderId: string; account: string; currency: string; minor: string; base: string; n: number; last: Date | null }[]>`
-          select order_id as "orderId", regexp_replace(account, '^factory:', 'supplier:') as account, currency, sum(debit - credit)::text as minor, sum(debit_base - credit_base)::text as base, count(*)::int as n, max(date) as last
+          select order_id as "orderId", account, currency, sum(debit - credit)::text as minor, sum(debit_base - credit_base)::text as base, count(*)::int as n, max(date) as last
             from ledger_entries
-           where order_id = any(${orderIdsF}::uuid[]) and (account like 'supplier:%' or account like 'factory:%') and source_type not in ('fx_supplier', 'fx_factory')
+           where order_id = any(${orderIdsF}::uuid[]) and account like 'supplier:%' and source_type <> 'fx_supplier'
            group by 1, 2, 3`,
         tx.$queryRaw<{ sourceId: string; ref: string }[]>`
           select distinct on (source_id) source_id as "sourceId", ref from ledger_entries
@@ -635,22 +635,21 @@ export class LedgerPosting {
     const byType = new Map<string, string[]>();
     for (const p of plans) byType.set(p.sourceType, [...(byType.get(p.sourceType) ?? []), p.sourceId]);
     const rows = await tx.ledgerEntry.findMany({
-      // A source type or account stored before R3 of the rename ("fx_factory", "factory:<id>") is read as today's.
-      where: { OR: [...byType.entries()].map(([sourceType, ids]) => ({ sourceType: { in: STORED.ledgerSource.forms(sourceType) }, sourceId: { in: ids } })) },
+      where: { OR: [...byType.entries()].map(([sourceType, ids]) => ({ sourceType, sourceId: { in: ids } })) },
       orderBy: [{ entryNo: "asc" }, { line: "asc" }],
     });
     for (const r of rows) {
-      const k = `${STORED.ledgerSource.read(r.sourceType)}:${r.sourceId}`;
+      const k = `${r.sourceType}:${r.sourceId}`;
       out.set(k, [
         ...(out.get(k) ?? []),
         {
           id: r.id,
-          sourceType: STORED.ledgerSource.read(r.sourceType),
+          sourceType: r.sourceType,
           sourceId: r.sourceId,
           part: r.part,
           date: fromDbDate(r.date),
           ref: r.ref,
-          account: STORED.ledgerAccount.read(r.account),
+          account: r.account,
           currency: r.currency,
           rate: r.rate?.toString() ?? null,
           orderId: r.orderId,
@@ -921,8 +920,7 @@ export class LedgerPosting {
           line,
           date: toDbDate(r.date),
           type: r.type,
-          // As stored (R3 of the rename: the old value until R3b, today's since).
-          sourceType: STORED.ledgerSource.write(p.sourceType),
+          sourceType: p.sourceType,
           sourceId: p.sourceId,
           part: r.part,
           ref: r.ref.slice(0, 60),
@@ -931,7 +929,7 @@ export class LedgerPosting {
           supplierId: r.supplierId,
           userId: r.userId,
           moneyAccountId: r.moneyAccountId,
-          account: STORED.ledgerAccount.write(r.account),
+          account: r.account,
           debit: fromMinor(r.debit),
           credit: fromMinor(r.credit),
           currency: r.currency,

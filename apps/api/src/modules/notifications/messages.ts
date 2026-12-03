@@ -1,4 +1,4 @@
-import { CHANNEL_LABEL, LOST_REASON_LABEL, rowsOf, SENT_VIA_LABEL, type Message, type MessageListRow, STORED, type LostReason } from "@kebo/shared";
+import { CHANNEL_LABEL, LOST_REASON_LABEL, rowsOf, SENT_VIA_LABEL, type Message, type MessageListRow, type LostReason } from "@kebo/shared";
 import { day, money, type InquiryFacts, type OrderFacts, type RevisionFacts } from "./facts";
 import { companyClock, companyDayOf } from "../../common/time/clock.service";
 
@@ -64,7 +64,7 @@ export function inquiryYours(i: InquiryFacts, by: string | null): Message {
 }
 
 export function inquiryLost(i: InquiryFacts, by: string | null, lastQuoted: string | null, orderCancelled: string | null): Message {
-  const reason = i.lostReason ? LOST_REASON_LABEL[STORED.lostReason.read(i.lostReason) as LostReason] : null;
+  const reason = i.lostReason ? LOST_REASON_LABEL[i.lostReason as LostReason] : null;
   return {
     kind: "inquiry.lost",
     group: "sales",

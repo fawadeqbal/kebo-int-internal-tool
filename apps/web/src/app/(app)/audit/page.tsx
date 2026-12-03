@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { can, STORED, withOldKeys } from "@kebo/shared";
+import { can } from "@kebo/shared";
 import { Badge, buildHref, ButtonLink, Card, cn, DataRow, Scroll, EmptyState, LinkTabs, PageHeader, Pager, PhoneList, PhoneRow, Td, Th, THead, toPage, toPageSize, Tr, linkClass, Stack } from "@kebo/ui";
 import { DataTable } from "@/components/common/data-table";
 import { FilterCard } from "@/components/common/filter-card";
@@ -19,8 +19,7 @@ import { getPeople } from "@/lib/loaders";
 
 export const metadata = { title: "Audit log" };
 
-// Today's kinds (the API reads every row so); "factory" / "factory_quote": the API of the day before (R3 of the rename).
-const ENTITY_LABEL: Record<string, string> = withOldKeys({
+const ENTITY_LABEL: Record<string, string> = {
   inquiry: "Inquiry",
   customer: "Customer",
   supplier: "Supplier",
@@ -35,7 +34,7 @@ const ENTITY_LABEL: Record<string, string> = withOldKeys({
   attachment: "File",
   user: "Person",
   settings: "Settings",
-}, STORED.entityType);
+};
 
 const PAGE_SIZE = 25;
 
@@ -48,7 +47,6 @@ function entityHref(r: AuditRow, canUsers: boolean): string | null {
     case "customer":
       return `/customers/${r.entityId}`;
     case "supplier":
-    case "factory": // classified before R3 of the rename
       return `/suppliers/${r.entityId}`;
     case "order":
       return `/orders/${r.entityId}`;

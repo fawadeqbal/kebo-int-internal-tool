@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { Inject, Injectable } from "@nestjs/common";
 import { fromDbDate, toDbDate, type Prisma } from "@kebo/database";
-import { channelOf, DEFAULT_SITE, siteContent, STORED, type LeadOrigin, type SiteContent } from "@kebo/shared";
+import { channelOf, DEFAULT_SITE, siteContent, type LeadOrigin, type SiteContent } from "@kebo/shared";
 import { addDays, isMonth, monthEnd, monthOf, monthStart, todayIn, type ISODate } from "@kebo/utils";
 import { ENV, type Env } from "../config/env";
 import { PrismaService } from "../database/prisma.service";
@@ -60,7 +60,7 @@ export class SiteService {
       period: p.period,
       maxUsers: p.maxUsers,
       maxStorageMb: p.maxStorageMb,
-      features: p.features.map((f) => STORED.feature.read(f)),
+      features: p.features.map((f) => f),
     }));
   }
 

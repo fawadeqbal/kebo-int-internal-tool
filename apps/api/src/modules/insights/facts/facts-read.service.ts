@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { Prisma, isCustomer, isSupplier, wordFactsByOrder } from "@kebo/database";
 import { fromMinor, roundHalfAway, toMinor } from "@kebo/money";
-import { can, LOST_REASON_LABEL, orderWord, type LostReason, STORED } from "@kebo/shared";
+import { can, LOST_REASON_LABEL, orderWord, type LostReason } from "@kebo/shared";
 import { addDays, addMonths, ForbiddenError, type ISODate } from "@kebo/utils";
 import { PrismaService } from "../../../database/prisma.service";
 import { Clock } from "../../../common/time/clock.service";
@@ -15,18 +15,6 @@ import { FactsService } from "./facts.service";
 export const PERIODS = ["month", "quarter", "year", "all"] as const;
 export type Period = (typeof PERIODS)[number];
 export const ORDER_GROUPS = ["company", "customer", "person", "channel", "country", "category"] as const;
-/** Counts per lost reason, a reason stored the old way (before R3 of the rename) counted with today's. */
-const sameReasons = (rows: { reason: string | null; count: number }[]) => {
-  const by = new Map<string | null, { reason: string | null; count: number }>();
-  for (const r of rows) {
-    const reason = STORED.lostReason.read(r.reason);
-    const was = by.get(reason);
-    if (was) was.count += r.count;
-    else by.set(reason, { reason, count: r.count });
-  }
-  return [...by.values()].sort((a, b) => b.count - a.count);
-};
-
 export const SUPPLIER_GROUPS = ["company", "supplier"] as const;
 export type OrderGroup = (typeof ORDER_GROUPS)[number];
 export type SupplierGroup = (typeof SUPPLIER_GROUPS)[number];
@@ -327,7 +315,7 @@ export class FactsReadService {
       winRate: totals?.winRate ?? null,
       medianDaysToFirstQuote: totals?.medianDaysToFirstQuote ?? null,
       medianDaysToClose: totals?.medianDaysToClose ?? null,
-      lostReasons: sameReasons(reasons).map((r) => ({
+      lostReasons: reasons.map((r) => ({
         reason: r.reason ?? "not_said",
         label: r.reason ? LOST_REASON_LABEL[r.reason as LostReason] : "No reason given",
         count: r.count,

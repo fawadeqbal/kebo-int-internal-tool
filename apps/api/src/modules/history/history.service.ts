@@ -93,8 +93,7 @@ export class HistoryService {
     ];
     const words = q.q ? { OR: [{ summary: { contains: q.q, mode: "insensitive" as const } }, { action: { contains: q.q, mode: "insensitive" as const } }, { reason: { contains: q.q, mode: "insensitive" as const } }] } : {};
     const where = {
-      // A history row is classified the old way or the new (R3 of the rename).
-      OR: scope.map((s) => ({ entityType: { in: STORED.entityType.forms(s.entityType) }, entityId: { in: s.ids } })),
+      OR: scope.map((s) => ({ entityType: s.entityType, entityId: { in: s.ids } })),
       // A card's first save is kept for its "Edited n×" only: the change itself is already in the history.
       NOT: [{ action: "card.first" }, ...hidden.map((h) => ({ action: { startsWith: h } }))],
       ...(q.who ? { userId: q.who === "system" ? null : q.who } : {}),
@@ -119,8 +118,8 @@ export class HistoryService {
       step: STEP_OF_ACTION(r.action, r.newValues),
       at: r.createdAt,
       by: (r.userId && people.get(r.userId)) || null,
-      action: STORED.auditAction.read(r.action),
-      entityType: STORED.entityType.read(r.entityType),
+      action: r.action,
+      entityType: r.entityType,
       summary: r.summary,
       reason: r.reason,
       // A card's edit says its changes in its summary; its fields (count, keys, lines) are bookkeeping, not changes

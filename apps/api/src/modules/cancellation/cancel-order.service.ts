@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { decimalToMinor, livePurchase, toDbDate } from "@kebo/database";
 import { formatMinor, fromMinor, fxRate } from "@kebo/money";
-import { can, type CancelOrderInput, STORED } from "@kebo/shared";
+import { can, type CancelOrderInput } from "@kebo/shared";
 import { DomainError, ForbiddenError } from "@kebo/utils";
 import { PrismaService } from "../../database/prisma.service";
 import { AuditService } from "../../common/audit/audit.service";
@@ -110,8 +110,7 @@ export class CancelOrderService {
               inquiryId: o.inquiryId,
               supplierId: x.supplier.id,
               category: "other",
-              // As stored (R3 of the rename: the old value until R3b, today's since).
-              step: STORED.step.write("supplier"),
+              step: "supplier",
               borneBy: "us",
               description: `Paid to ${x.supplier.name}, lost when ${o.refNo} was cancelled`.slice(0, 200),
               amount: fromMinor(x.minor),

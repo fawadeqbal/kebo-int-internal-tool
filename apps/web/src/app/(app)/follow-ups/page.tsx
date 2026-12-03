@@ -24,8 +24,7 @@ import { CouldNotLoad } from "@/components/common/could-not-load";
 
 export const metadata = { title: "Follow-ups" };
 
-// "factory": the API of the day before (R3 of the rename), during a deploy.
-const ON_LABEL: Readonly<Record<string, string>> = { inquiry: "Inquiry", order: "Order", customer: "Customer", supplier: "Supplier", factory: "Supplier" };
+const ON_LABEL = { inquiry: "Inquiry", order: "Order", customer: "Customer", supplier: "Supplier" } as const;
 const ABOUT = [
   { value: "inquiry", label: "Inquiries" },
   { value: "order", label: "Orders" },

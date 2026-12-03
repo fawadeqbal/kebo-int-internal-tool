@@ -2,7 +2,26 @@ import { randomUUID } from "node:crypto";
 import { Injectable } from "@nestjs/common";
 import { liveFile, livePurchase, asSupplierPayment, purchasePart, livePart, decimalToMinor, fromDbDate, fromDbDateOrNull, toDbDate, type Prisma, isCustomer, isSupplier } from "@kebo/database";
 import { formatMinor, fromMinor, fxRate, orderCosting, orderMoney, planTotalMinor, roundHalfAway, toMinor, type Minor } from "@kebo/money";
-import { balanceTermsOf, customerMoney, paperNumber, BALANCE_TERMS_LABEL, can, planHow, plannedAndSpent, planStatus, planWhen, dueRuleWords, routeSummary, STEP_OF_CATEGORY, shippedOnOf, type ExpenseBearer, type ExpenseCategory, type ExpenseInput, type FlowStep, type RepayInput, STORED } from "@kebo/shared";
+import {
+  balanceTermsOf,
+  customerMoney,
+  paperNumber,
+  BALANCE_TERMS_LABEL,
+  can,
+  planHow,
+  plannedAndSpent,
+  planStatus,
+  planWhen,
+  dueRuleWords,
+  routeSummary,
+  STEP_OF_CATEGORY,
+  shippedOnOf,
+  type ExpenseBearer,
+  type ExpenseCategory,
+  type ExpenseInput,
+  type FlowStep,
+  type RepayInput,
+} from "@kebo/shared";
 import { daysBetween, DomainError, ForbiddenError, monthEnd, NotFoundError, type ISODate } from "@kebo/utils";
 import { LimitsService } from "../../common/company/limits.service";
 import { removeProof, setProof } from "../../common/storage/proofs";
@@ -414,8 +433,8 @@ export class MoneyService {
       note: e.note,
       receipt: e.files[0] ? { id: e.files[0].id, name: e.files[0].fileName, type: e.files[0].mimeType, size: e.files[0].size } : null,
       /** The order's step it belongs to. */
-      step: (STORED.step.read(e.step) as FlowStep | null) ?? null,
-      borneBy: STORED.bearer.read(e.borneBy) as ExpenseBearer,
+      step: (e.step as FlowStep | null) ?? null,
+      borneBy: e.borneBy as ExpenseBearer,
       /** Paid by `paidBy` from their own money, and when we paid it back (from which account). */
       ownMoney: e.ownMoney,
       /** A bill known before it was paid, who it is owed to, and what made it (a shipment's freight or insurance). */
@@ -621,8 +640,8 @@ export class MoneyService {
       if (!f) throw new DomainError("That supplier is not in the system any more.");
     }
     // On an order: its step (left out on a change: kept; on a new one: the usual step of its kind) and who bears it.
-    const step = order ? (input.step === undefined ? (before ? STORED.step.read(before.step) : (STEP_OF_CATEGORY[input.category] ?? null)) : input.step) : null;
-    const borneBy = input.borneBy ?? (STORED.bearer.read(before?.borneBy) as ExpenseBearer | undefined) ?? "us";
+    const step = order ? (input.step === undefined ? (before ? before.step : (STEP_OF_CATEGORY[input.category] ?? null)) : input.step) : null;
+    const borneBy = input.borneBy ?? (before?.borneBy as ExpenseBearer | undefined) ?? "us";
     if (borneBy !== "us" && !order) throw new DomainError("Only an order's expense can be charged to the customer or the supplier.");
     if (borneBy === "supplier") {
       if (!input.supplierId) throw new DomainError("Choose the supplier that bears it.");
@@ -646,9 +665,8 @@ export class MoneyService {
     return {
       order,
       data: {
-        // As stored (R3 of the rename: the old value until R3b, today's since).
-        step: STORED.step.write(step),
-        borneBy: STORED.bearer.write(borneBy),
+        step,
+        borneBy,
         ownMoney,
         payLater,
         payee: input.payee === undefined ? (before?.payee ?? null) : input.payee,

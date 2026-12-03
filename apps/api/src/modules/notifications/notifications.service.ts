@@ -1,5 +1,5 @@
 import { Inject, Injectable, Logger, OnModuleInit } from "@nestjs/common";
-import { companyOrigin, messageLine, type Message, STORED } from "@kebo/shared";
+import { companyOrigin, messageLine, type Message } from "@kebo/shared";
 import { CompanyContext } from "../../common/company/company-context";
 import { PrismaService, type Tx } from "../../database/prisma.service";
 import { EventBus, type DomainEvent } from "../../common/events/event-bus";
@@ -98,8 +98,7 @@ export class NotificationsService implements OnModuleInit {
     const res = await this.prisma.db.notification.createManyAndReturn({
       data: ids.map((userId) => ({
         userId,
-        // Kinds as stored (R3 of the rename: "reminder.factoryLate" before R3b, "reminder.supplierLate" since).
-        type: STORED.notificationKind.write(n.type),
+        type: n.type,
         title: n.title.slice(0, 255),
         body: n.body ?? null,
         link: n.link ?? null,
@@ -134,12 +133,12 @@ export class NotificationsService implements OnModuleInit {
       const res = await this.prisma.db.notification.createManyAndReturn({
         data: [...as.keys()].map((userId) => ({
           userId,
-          type: STORED.notificationKind.write(m.kind),
+          type: m.kind,
           title: m.subject.slice(0, 255),
           body: messageLine(m),
           link: m.link,
           dedupeKey: opts.dedupeKey ?? null,
-          message: { ...m, kind: STORED.notificationKind.write(m.kind) } as unknown as object,
+          message: m as unknown as object,
         })),
         skipDuplicates: true,
         select: { userId: true },

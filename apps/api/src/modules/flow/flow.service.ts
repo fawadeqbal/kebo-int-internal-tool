@@ -1,6 +1,55 @@
 import { Injectable } from "@nestjs/common";
 import { decimalToMinor, livePart, fromDbDate, fromDbDateOrNull, toDbDate, toDbDateOrNull, type Prisma, routeOf, termsSelect, type WithTerms } from "@kebo/database";
-import { bankStepsFor, BANK_STEP_LABEL, can, CLAIM_STATUS_LABEL, documentDone, DEFAULT_SAT_CHECKS, deliveryConditionOf, flowSteps, ORDER_DOCUMENT_LABEL, portsOf, appMakesDocument, PAYMENT_ROUTE_SHORT, balanceWhenOf, lcChecksLine, documentsInUse, routeFromQuotation, routeSummary, type BankContractInput, type BankStepInput, type BankStepKind, type ClaimStatus, type FlowFacts, type OrderStage, type SatResult, type ShipMode, type ShipmentStatus, type ClaimInput, type ClaimUpdateInput, type DeliveryAllGoodInput, type DeliveryInput, type SatAllPassedInput, type SupplierOrderInput, type OrderDocumentInput, type OrderDocumentKind, type OrderDocumentStatus, type OrderDocumentUpdateInput, type PaymentRouteInput, type Permission, type PlanFeature, type SatInput, type ShipmentInput, type ShipmentUpdateInput, type SendPurchaseOrderInput, type SupplierTermsInput, leadWords, warrantyLine, shipmentIn, shipmentLeft, STORED } from "@kebo/shared";
+import {
+  bankStepsFor,
+  BANK_STEP_LABEL,
+  can,
+  CLAIM_STATUS_LABEL,
+  documentDone,
+  DEFAULT_SAT_CHECKS,
+  deliveryConditionOf,
+  flowSteps,
+  ORDER_DOCUMENT_LABEL,
+  portsOf,
+  appMakesDocument,
+  PAYMENT_ROUTE_SHORT,
+  balanceWhenOf,
+  lcChecksLine,
+  documentsInUse,
+  routeFromQuotation,
+  routeSummary,
+  type BankContractInput,
+  type BankStepInput,
+  type BankStepKind,
+  type ClaimStatus,
+  type FlowFacts,
+  type OrderStage,
+  type SatResult,
+  type ShipMode,
+  type ShipmentStatus,
+  type ClaimInput,
+  type ClaimUpdateInput,
+  type DeliveryAllGoodInput,
+  type DeliveryInput,
+  type SatAllPassedInput,
+  type SupplierOrderInput,
+  type OrderDocumentInput,
+  type OrderDocumentKind,
+  type OrderDocumentStatus,
+  type OrderDocumentUpdateInput,
+  type PaymentRouteInput,
+  type Permission,
+  type PlanFeature,
+  type SatInput,
+  type ShipmentInput,
+  type ShipmentUpdateInput,
+  type SendPurchaseOrderInput,
+  type SupplierTermsInput,
+  leadWords,
+  warrantyLine,
+  shipmentIn,
+  shipmentLeft,
+} from "@kebo/shared";
 import { fromMinor } from "@kebo/money";
 import { addDays, daysBetween, DomainError, ForbiddenError, GateError, NotFoundError } from "@kebo/utils";
 import { PrismaService, type Tx } from "../../database/prisma.service";
@@ -51,8 +100,7 @@ interface FlowRows {
   documents: { kind: OrderDocumentKind; status: OrderDocumentStatus }[];
   bankSteps: { step: BankStepKind }[];
   satChecks: { result: SatResult }[];
-  // As stored: "with_factory" until R3c of the rename.
-  claims: { status: string }[];
+  claims: { status: ClaimStatus }[];
 }
 
 /** Why a kind the app makes is not recorded by hand. */
@@ -104,7 +152,7 @@ export function factsOf(o: FlowRows, depositIn: boolean, papersOff: readonly str
       failed: o.satChecks.filter((c) => c.result === "fail").length,
       doneOn: fromDbDateOrNull(o.delivery?.satDoneOn),
     },
-    openClaims: o.claims.filter((c) => c.status === "open" || STORED.claimStatus.read(c.status) === "with_supplier").length,
+    openClaims: o.claims.filter((c) => c.status === "open" || c.status === "with_supplier").length,
   };
 }
 
@@ -301,14 +349,14 @@ export class FlowService {
       id: c.id,
       title: c.title,
       detail: c.detail,
-      status: STORED.claimStatus.read(c.status) as ClaimStatus,
-      statusLabel: CLAIM_STATUS_LABEL[STORED.claimStatus.read(c.status) as ClaimStatus],
+      status: c.status as ClaimStatus,
+      statusLabel: CLAIM_STATUS_LABEL[c.status as ClaimStatus],
       openedOn: fromDbDate(c.openedOn),
       resolvedOn: fromDbDateOrNull(c.resolvedOn),
       resolution: c.resolution,
       amount: c.amount === null ? null : c.amount.toFixed(2),
       currency: c.currency,
-      bearer: STORED.bearer.read(c.bearer),
+      bearer: c.bearer,
     }));
     const steps = flowSteps(factsOf(o, depositIn, settings.papers.off), features);
 
@@ -1393,7 +1441,7 @@ export class FlowService {
           openedOn: toDbDate(input.openedOn ?? this.clock.today()),
           amount: input.amount ?? null,
           currency: input.amount !== null && input.amount !== undefined ? o.currency : null,
-          bearer: STORED.bearer.write(input.bearer ?? null),
+          bearer: input.bearer ?? null,
         },
       });
       await this.log(tx, user, id, "claim", `${o.refNo}: claim opened: ${input.title}`, undefined, input);
@@ -1407,8 +1455,8 @@ export class FlowService {
     await this.prisma.tx(async (tx) => {
       const o = await this.lockOrder(tx, user, orderId);
       const before = await tx.orderClaim.findUniqueOrThrow({ where: { id: claimId } });
-      const status = input.status ?? (STORED.claimStatus.read(before.status) as ClaimStatus);
-      const closing = (status === "resolved" || status === "rejected") && STORED.claimStatus.read(before.status) !== status;
+      const status = input.status ?? (before.status as ClaimStatus);
+      const closing = (status === "resolved" || status === "rejected") && before.status !== status;
       const resolution = input.resolution !== undefined ? input.resolution : before.resolution;
       if (closing && !resolution) throw new DomainError("Say how the claim was settled.");
       const resolvedOn =
@@ -1426,8 +1474,8 @@ export class FlowService {
           ...(input.title !== undefined && { title: input.title }),
           ...(input.detail !== undefined && { detail: input.detail }),
           ...(input.amount !== undefined && { amount: input.amount, currency: input.amount === null ? null : (before.currency ?? o.currency) }),
-          ...(input.bearer !== undefined && { bearer: STORED.bearer.write(input.bearer) }),
-          status: STORED.claimStatus.write(status),
+          ...(input.bearer !== undefined && { bearer: input.bearer }),
+          status,
           resolution,
           resolvedOn: toDbDateOrNull(resolvedOn),
         },

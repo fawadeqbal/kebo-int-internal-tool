@@ -51,7 +51,7 @@ export default async function OrderHistory({
   const stageOf = Object.fromEntries(
     rows.map((e) => [
       e.id,
-      e.step && (FLOW_STEPS as readonly string[]).includes(STORED.step.read(e.step)) ? ORDER_TAB_LABEL[STORED.step.read(e.step) as FlowStep] : ORDER_TAB_LABEL.overview,
+      e.step && (FLOW_STEPS as readonly string[]).includes(e.step) ? ORDER_TAB_LABEL[e.step as FlowStep] : ORDER_TAB_LABEL.overview,
     ]),
   );
   return (

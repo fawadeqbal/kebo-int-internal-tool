@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { checkManualMove, INQUIRY_STAGE_LABEL, LOST_REASON_LABEL, stageAfter, type InquiryEvent, type InquiryStage, type LostReason, STORED } from "@kebo/shared";
+import { checkManualMove, INQUIRY_STAGE_LABEL, LOST_REASON_LABEL, stageAfter, type InquiryEvent, type InquiryStage, type LostReason } from "@kebo/shared";
 import { DomainError, GateError } from "@kebo/utils";
 import type { Tx } from "../../database/prisma.service";
 import { AuditService } from "../../common/audit/audit.service";
@@ -35,12 +35,12 @@ export class StagesService {
         closedAt: closing ? new Date() : null,
         // A closed deal is no longer "on hold"; a reopened one starts clean.
         ...(closing ? { onHold: false } : {}),
-        lostReason: to === "lost" ? STORED.lostReason.write(extra.lostReason ?? "other") : null,
+        lostReason: to === "lost" ? (extra.lostReason ?? "other") : null,
         lostNote: to === "lost" ? (extra.note ?? null) : null,
       },
     });
     await tx.inquiryStageChange.create({
-      data: { inquiryId: subject.id, fromStage: subject.stage, toStage: to, cause: STORED.stageCause.write(cause), lostReason: to === "lost" ? STORED.lostReason.write(extra.lostReason ?? "other") : null, note: extra.note ?? null, changedById: actorId },
+      data: { inquiryId: subject.id, fromStage: subject.stage, toStage: to, cause, lostReason: to === "lost" ? (extra.lostReason ?? "other") : null, note: extra.note ?? null, changedById: actorId },
     });
     await this.audit.record(tx, {
       userId: actorId,
