@@ -161,7 +161,8 @@ export function useShareSheet({ items, message, onShared }: { items: Outgoing[];
         }
       }),
     );
-    if (ctl.signal.aborted) return;
+    // Stopped, or the window's page left while the last file came (its abort waits a tick): nothing opens.
+    if (ctl.signal.aborted || !alive.current) return;
     const ready = files.current.filter((f): f is File => !!f);
     if (ready.length < items.length) return update({ phase: "failed", note: undefined });
     if (!canShareFiles(ready)) return update({ phase: "cannot", note: undefined });
