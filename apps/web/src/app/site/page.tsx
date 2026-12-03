@@ -4,7 +4,7 @@ import { DEFAULT_SITE, marketingOrigin, type SiteContent } from "@kebo/shared";
 import { apiFetch } from "@/lib/api";
 import { originOf } from "@/lib/origin";
 import { MarketingPage, type SitePlan } from "@/components/site/marketing";
-import { contactAction } from "@/features/site/actions";
+import { contactAction } from "@/lib/contact-actions";
 import { siteLinks } from "@/features/site/links";
 import { signUpOpen } from "@/features/site/sign-up-open";
 import { ignore } from "@/lib/quiet";

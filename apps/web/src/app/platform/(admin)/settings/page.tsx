@@ -3,7 +3,7 @@ import { ExternalLink } from "lucide-react";
 import { LIFECYCLE, marketingOrigin, type PlatformMailView } from "@kebo/shared";
 import { buttonClass, Card, CardBody, CardHeader, EmptyState, PageHeader, SectionList, StatusBadge, Table, Td, Th, THead, Tr, Notice, Stack } from "@kebo/ui";
 import { platformApi } from "@/lib/api";
-import { requirePlatformAdmin } from "@/lib/platform";
+import { requirePlatformAdmin } from "@/features/platform/admin";
 import { dateTime, timeAgo } from "@/lib/format";
 import type { PlatformSettings } from "@/lib/types-platform";
 import { GroupCard } from "@/features/platform/components/group-card";

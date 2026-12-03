@@ -4,7 +4,7 @@ import { COMPANY_KIND_LABEL } from "@kebo/shared";
 import { buttonClass, PageHeader, SectionList, StatusBadge, toPage, Notice, linkClass } from "@kebo/ui";
 import { todayIn } from "@kebo/utils";
 import { platformApi } from "@/lib/api";
-import { loadPlatform, readFlash } from "@/lib/platform";
+import { loadPlatform, readFlash } from "@/features/platform/admin";
 import { date, SERVER_TZ } from "@/lib/format";
 import type { CompanyDetail, CompanyHistory, Plan } from "@/lib/types-platform";
 import { MoreMenu, type MenuEntry } from "@/components/common/more-menu";

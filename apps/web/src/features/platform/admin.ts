@@ -2,8 +2,8 @@ import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
-import { ApiError, platformApi, PLATFORM_COOKIE } from "./api";
-import type { PlatformAdmin } from "./types-platform";
+import { ApiError, platformApi, PLATFORM_COOKIE } from "@/lib/api";
+import type { PlatformAdmin } from "@/lib/types-platform";
 
 /** The set-password link of a company just made, shown once on its page. */
 export const FLASH_COOKIE = "kebo_platform_flash";

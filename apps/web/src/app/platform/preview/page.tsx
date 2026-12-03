@@ -1,7 +1,7 @@
-import { requirePlatformAdmin } from "@/lib/platform";
+import { requirePlatformAdmin } from "@/features/platform/admin";
 import { platformApi } from "@/lib/api";
 import { MarketingPage } from "@/components/site/marketing";
-import { contactAction } from "@/features/site/actions";
+import { contactAction } from "@/lib/contact-actions";
 import type { SiteEditorView } from "@/features/platform/website-types";
 
 export const metadata = { title: "Draft of the marketing page", robots: { index: false, follow: false } };

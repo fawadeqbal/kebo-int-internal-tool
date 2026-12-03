@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { api, ApiError } from "@/lib/api";
 import type { Me } from "@/lib/session";
 import type { TwoStepStatus } from "@/lib/types-people";
-import { confirmTwoStepAction, newRecoveryCodesAction, startTwoStepAction, turnOffTwoStepAction } from "@/features/account/actions";
+import { confirmTwoStepAction, newRecoveryCodesAction, startTwoStepAction, turnOffTwoStepAction } from "@/lib/two-step-actions";
 import { TwoStepPanel } from "@/components/auth/two-step-panel";
 import { logoutAction } from "@/lib/auth-actions";
 import { AuthShell } from "@/components/auth/auth-shell";

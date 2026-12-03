@@ -13,7 +13,7 @@ import { BrandMark } from "./brand-mark";
  * light or dark as the person chose), a thin brand line on top, one card in the middle and under it the address
  * the person is signing in at. No selling words: the card says what this page is and nothing more.
  * White label: at a company's own address the top, the colours and the © line are the company's (its logo, or
- * its initials and name) and the product's name is nowhere on the page (features/login/company-look.ts).
+ * its initials and name) and the product's name is nowhere on the page (lib/company-look.ts).
  */
 export async function AuthShell({
   children,

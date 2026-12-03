@@ -142,14 +142,40 @@ describe("guards: shared code stays shared", () => {
     ).toEqual([]);
   });
 
+  // A route's area is the first folder under app/ (or app/(app)/), except where an area's pages sit under another
+  // name; files at those roots (the layouts) belong to no area.
+  const ROUTE_AREAS: [RegExp, string][] = [
+    [/^app\/(?:\(app\)\/finance|print)\/ledger\//, "ledger"],
+    [/^app\/\(app\)\/(?:payments|finance|@window\/\(\.\)payments)\//, "money"],
+    [/^app\/\(app\)\/inquiries\//, "deals"],
+    [/^app\/\(app\)\/operations\/purchase-orders\//, "orders"],
+    [/^app\/(?:site|sign-up|request-a-demo)\//, "site"],
+  ];
+  const areaOf = (name: string) =>
+    ROUTE_AREAS.find(([where]) => where.test(name))?.[1] ?? /^app\/(?:\(app\)\/)?([^/()]+)\//.exec(name)?.[1];
+  /** Where each import of a file points, from src/ (aliases and relative paths alike). */
+  const targets = (f: { name: string; source: string }) =>
+    [...f.source.matchAll(/(?:from\s*|import\s*\(?\s*)["'`]((?:@\/|\.\.?\/)[^"'`]+)["'`]/g)].map((m) =>
+      m[1]!.startsWith("@/") ? m[1]!.slice(2) : join(dirname(f.name), m[1]!).replace(/\\/g, "/"),
+    );
+
+  it("a route imports from features/ only its own area's folder", () => {
+    const crossing = files.flatMap((f) => {
+      if (!f.name.startsWith("app/")) return [];
+      const area = areaOf(f.name);
+      return targets(f).flatMap((to) => {
+        const other = /^features\/([^/]+)\//.exec(to)?.[1];
+        return other && other !== area ? [`${f.name} → ${to}`] : [];
+      });
+    });
+    expect(crossing, "Move what both areas use into components/ or lib/, or name the route's area in ROUTE_AREAS").toEqual([]);
+  });
+
   it("a route imports nothing from another area's routes (what two areas' pages use is shared)", () => {
-    // The area is the first folder under app/ (or app/(app)/); files at those roots (the layouts) are the app's own.
-    const areaOf = (name: string) => /^app\/(?:\(app\)\/)?([^/]+)\//.exec(name)?.[1];
     const crossing = files.flatMap((f) => {
       const area = areaOf(f.name);
       if (!area) return [];
-      return [...f.source.matchAll(/(?:from\s*|import\s*\(?\s*)["'`]((?:@\/|\.\.?\/)[^"'`]+)["'`]/g)].flatMap((m) => {
-        const to = m[1]!.startsWith("@/") ? m[1]!.slice(2) : join(dirname(f.name), m[1]!).replace(/\\/g, "/");
+      return targets(f).flatMap((to) => {
         const other = to.startsWith("app/") ? areaOf(to) : undefined;
         return other && other !== area ? [`${f.name} → ${to}`] : [];
       });

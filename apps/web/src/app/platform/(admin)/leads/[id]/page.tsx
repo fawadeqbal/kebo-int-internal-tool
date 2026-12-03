@@ -3,7 +3,7 @@ import { Building2 } from "lucide-react";
 import { COMPANY_KIND_LABEL, LEAD_SOURCE_LABEL, LEAD_STATUS_LABEL, suggestSlug } from "@kebo/shared";
 import { ButtonLink, buttonClass, Card, EmptyState, StatusBadge, EmptyLine, CardHeader, linkClass, cn, subTitleClass } from "@kebo/ui";
 import { platformApi } from "@/lib/api";
-import { loadPlatform } from "@/lib/platform";
+import { loadPlatform } from "@/features/platform/admin";
 import { date, dateTime } from "@/lib/format";
 import type { LeadDetail, LeadStatus, Plan } from "@/lib/types-platform";
 import { MoreMenu, type MenuEntry } from "@/components/common/more-menu";
