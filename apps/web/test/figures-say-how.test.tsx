@@ -9,7 +9,7 @@ import { homeSpan, how, reportSpan, sixMonthsBack } from "@/lib/figures";
 // its rule fails here.
 const FIGURE_FILES = [
   "src/components/home/board.tsx",
-  "src/components/insights/overview.tsx",
+  "src/features/reports/components/overview.tsx",
   "src/features/reports/components/profit-section.tsx",
   "src/features/reports/components/cash-section.tsx",
   "src/features/reports/components/parties-sections.tsx",

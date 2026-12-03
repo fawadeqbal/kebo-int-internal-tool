@@ -4,8 +4,8 @@ import { date, money, plural, whole } from "@/lib/format";
 import { amountCell, bigMoney, change, monthYearOf, percent, type Period } from "@/lib/insights-period";
 import type { loadOverview } from "@/features/reports/data";
 import { ChartCard } from "./chart-card";
-import { SalesProfitChart } from "./facts-charts";
-import { Delta } from "./frame";
+import { SalesProfitChart } from "@/components/insights/facts-charts";
+import { Delta } from "@/components/insights/frame";
 import { how, reportSpan } from "@/lib/figures";
 
 type Data = Awaited<ReturnType<typeof loadOverview>>;
