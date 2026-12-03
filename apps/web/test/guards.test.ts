@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import known from "./guards.known.json";
 
@@ -149,7 +149,13 @@ describe("guards: shared code stays shared", () => {
     const crossing = files.flatMap((f) => {
       const area = /^features\/([^/]+)\//.exec(f.name)?.[1];
       if (!area) return [];
-      const others = [...f.source.matchAll(/(?:from\s*|import\s*\(?\s*)["'`]@\/features\/([^/"'`]+)\//g)].map((m) => m[1]);
+      // By alias (@/features/x/…) or by a relative path that climbs into another area (../../x/…, ../features/x/…).
+      const byAlias = [...f.source.matchAll(/(?:from\s*|import\s*\(?\s*)["'`]@\/features\/([^/"'`]+)\//g)].map((m) => m[1]);
+      const byPath = [...f.source.matchAll(/(?:from\s*|import\s*\(?\s*)["'`]((?:\.\.\/)+[^"'`]+)["'`]/g)].flatMap((m) => {
+        const to = /^features\/([^/]+)\//.exec(join(dirname(f.name), m[1]!).replace(/\\/g, "/"))?.[1];
+        return to ? [to] : [];
+      });
+      const others = [...byAlias, ...byPath];
       return others.filter((o) => o !== area).map((o) => `${f.name} → features/${o}`);
     });
     expect(crossing, "Move what both areas use into components/ or lib/").toEqual([]);
