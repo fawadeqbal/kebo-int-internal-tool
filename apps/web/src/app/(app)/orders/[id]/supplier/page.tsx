@@ -20,7 +20,7 @@ import { BoxFacts } from "@/components/common/record-box";
 import { SendForm, type PurchaseOrderView } from "@/features/orders/components/purchase-order-card";
 import { OrderLinesView } from "@/features/orders/components/order-lines";
 import { PanelButton } from "@/components/sections/step-view";
-import { SupplierPlanWindow } from "@/components/money/plan-editor";
+import { SupplierPlanWindow } from "@/features/orders/components/plan-editor";
 import { CustomerMoneyLine, SupplierPlanTable, supplierPlanWords, theirInvoices } from "@/components/money/supplier-plan";
 import { PaymentsList } from "@/features/orders/sections/payments-list";
 import { ROW_LINK } from "@/components/sections/section-window";

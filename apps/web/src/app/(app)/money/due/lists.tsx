@@ -38,7 +38,7 @@ import type { OpenBills, ToPayList } from "@/lib/types-money";
 import { optional } from "@/components/print/data";
 import { FilterCard } from "@/components/common/filter-card";
 import { PayCostWindow, RepayWindow } from "@/components/money/costs-windows";
-import { PaySupplierInList, PlanInList } from "@/components/money/due-windows";
+import { PaySupplierInList, PlanInList } from "@/features/money/components/due-windows";
 import { supplierPaymentAction, sendRequestAction } from "@/lib/money-actions";
 import { paymentAction, submitPaymentAction } from "@/lib/payment-actions";
 import { moneyTile } from "@/lib/money-tile";

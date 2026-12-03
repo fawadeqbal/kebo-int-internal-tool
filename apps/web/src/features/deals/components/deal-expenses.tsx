@@ -10,7 +10,7 @@ import { PayCostWindow, RepayWindow } from "@/components/money/costs-windows";
 import { CostSheetTable, OwedBack, owedOf, paidHow, sheetRowOf } from "@/components/money/cost-sheet";
 import { costState } from "@/components/money/cost-words";
 import { ExportLink } from "@/components/sheets/export-link";
-import { AddCost, ChangeCost, type CostSetup } from "./cost-window";
+import { AddCost, ChangeCost, type CostSetup } from "@/components/money/cost-window";
 
 /**
  * An inquiry's Costs tab (design "spending", board InquiryCosts), managers only: what was spent on it (trips to

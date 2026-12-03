@@ -2,8 +2,8 @@ import { api } from "@/lib/api";
 import { PlanOff } from "@/components/common/plan-off";
 import { requirePermission, hasFeature } from "@/lib/session";
 import type { DealDetail } from "@/lib/types";
-import { CustomerHistoryNote } from "@/components/money/customer-account";
-import { DealExpensesCard } from "@/components/money/deal-expenses";
+import { CustomerHistoryNote } from "@/features/deals/components/customer-account";
+import { DealExpensesCard } from "@/features/deals/components/deal-expenses";
 import { WithSide } from "../side";
 import { inquiryTitle } from "@/lib/titles";
 
