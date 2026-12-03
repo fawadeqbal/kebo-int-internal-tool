@@ -6,7 +6,7 @@ import { ArrowRight, FileText } from "lucide-react";
 import { customerOf, customerPaymentsOf, partyNotesOf } from "@/lib/party-data";
 import { timeAgo, whole, companyToday } from "@/lib/format";
 import { QuickNote } from "@/components/notes/note-forms";
-import { addNoteAction } from "../../follow-ups/actions";
+import { addNoteAction } from "@/lib/follow-up-actions";
 import { late } from "./shared";
 import { hasFeature, requireUser } from "@/lib/session";
 import { api } from "@/lib/api";

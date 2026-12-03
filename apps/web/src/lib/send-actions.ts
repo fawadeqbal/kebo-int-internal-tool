@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import type { ShareVia } from "@kebo/shared";
 import { api, SESSION_COOKIE } from "@/lib/api";
 import { attempt, formValues, type ActionState } from "@/lib/actions";
-import { sendRequestAction } from "./money/actions";
+import { sendRequestAction } from "./money-actions";
 
 /**
  * Email and Share (design "Email and Share", 26 Nov 2026): the server side of the two buttons. Email from the app

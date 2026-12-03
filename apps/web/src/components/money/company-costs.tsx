@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button, RULES, cn } from "@kebo/ui";
-import { repeatingAction } from "@/app/(app)/money/actions";
+import { repeatingAction } from "@/lib/money-actions";
 import { money } from "@/lib/format";
 import { useTime } from "@/lib/time-client";
 import type { RepeatingCosts } from "@/lib/types-money";

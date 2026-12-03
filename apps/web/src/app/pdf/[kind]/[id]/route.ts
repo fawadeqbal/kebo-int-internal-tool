@@ -5,7 +5,7 @@ import type { OrderDocument, RevisionDoc } from "@/lib/types-orders";
 import type { PaperDocView } from "@/lib/types-papers";
 import { LEDGER_PARTY_KINDS, PAPER_KINDS, type PaperKind, type PaymentPaper } from "@kebo/shared";
 import type { LedgerStatement } from "@/lib/types-ledger";
-import { attachmentHeaders, pdfName, withChromium } from "../../render";
+import { attachmentHeaders, pdfName, withChromium } from "@/lib/pdf/render";
 import { UUID } from "@/lib/ids";
 import { copyOf } from "@/components/print/copies";
 import { bodyOf } from "@/lib/quiet";

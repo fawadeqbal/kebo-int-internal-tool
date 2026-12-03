@@ -2,7 +2,7 @@
 
 import { Field, Input } from "@kebo/ui";
 import { AccountSelect, RecordedBy } from "@/components/money/accounts";
-import { repayAction } from "@/app/(app)/money/actions";
+import { repayAction } from "@/lib/money-actions";
 import { FieldRow, SectionWindow } from "@/components/sections/section-window";
 
 /**

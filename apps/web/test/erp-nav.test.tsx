@@ -10,7 +10,7 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
   usePathname: () => at.path,
 }));
-vi.mock("@/app/login/actions", () => ({ logoutAction: vi.fn() }));
+vi.mock("@/lib/auth-actions", () => ({ logoutAction: vi.fn() }));
 
 // The shell asks the window whether it is wide (the fold button) and light or dark (the look).
 const wide = { on: true };

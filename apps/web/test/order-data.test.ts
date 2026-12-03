@@ -7,7 +7,8 @@ vi.mock("next/navigation", async (real) => await real());
 
 import { api, ApiError } from "@/lib/api";
 import { optional, part } from "@/lib/part";
-import { orderAloneOf, orderMoneyOf, orderOf, orderPapersOf, orderPeopleOf } from "@/features/orders/data";
+import { orderMoneyOf, orderOf, orderPapersOf, orderPeopleOf } from "@/features/orders/data";
+import { orderAloneOf } from "@/lib/order-reads";
 
 afterEach(() => vi.restoreAllMocks());
 

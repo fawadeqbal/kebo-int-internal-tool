@@ -4,7 +4,7 @@ import { zipSync } from "fflate";
 import { paperDone } from "@kebo/shared";
 import { apiFetch, SESSION_COOKIE } from "@/lib/api";
 import type { OrderPapers, PaperRow } from "@/lib/types-papers";
-import { attachmentHeaders, pdfName, withChromium, type Render } from "../../render";
+import { attachmentHeaders, pdfName, withChromium, type Render } from "@/lib/pdf/render";
 import { UUID } from "@/lib/ids";
 
 /**

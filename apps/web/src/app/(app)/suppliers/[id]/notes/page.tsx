@@ -2,7 +2,7 @@ import { requirePermission } from "@/lib/session";
 import { supplierOf, partyNotesOf } from "@/lib/party-data";
 import { NotesTab } from "@/components/notes/notes-tab";
 import { dataOf, failedWhat } from "@/lib/part";
-import { addNoteAction } from "../../../follow-ups/actions";
+import { addNoteAction } from "@/lib/follow-up-actions";
 import { supplierTitle } from "@/lib/titles";
 
 export const generateMetadata = supplierTitle("Notes");

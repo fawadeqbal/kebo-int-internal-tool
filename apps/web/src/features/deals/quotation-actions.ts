@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { api, SESSION_COOKIE } from "@/lib/api";
-import { withChromium } from "@/app/pdf/render";
+import { withChromium } from "@/lib/pdf/render";
 import { attempt, formBody, formValues, reasonOf, type ActionState } from "@/lib/actions";
 import { dataOf, part, type Failed } from "@/lib/part";
 import type { DealDetail } from "@/lib/types";

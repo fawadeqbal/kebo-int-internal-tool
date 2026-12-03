@@ -11,7 +11,7 @@ import {
   followUpReopenAction,
   removeFollowUpAction,
   removeNoteAction,
-} from "@/app/(app)/follow-ups/actions";
+} from "@/lib/follow-up-actions";
 import type { FollowUp, Note, RecordKey } from "@/lib/types-notes";
 import { dueText, KindIcon, todayHere, whenText } from "./kinds";
 import { FollowUpForm, FollowUpToggle, NoteAddForm, FollowUpDoneNext } from "./note-forms";

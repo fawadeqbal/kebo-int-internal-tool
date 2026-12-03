@@ -5,7 +5,7 @@ import type { Me } from "@/lib/session";
 import type { TwoStepStatus } from "@/lib/types-people";
 import { confirmTwoStepAction, newRecoveryCodesAction, startTwoStepAction, turnOffTwoStepAction } from "@/app/(app)/account/actions";
 import { TwoStepPanel } from "@/app/(app)/account/forms";
-import { logoutAction } from "../actions";
+import { logoutAction } from "@/lib/auth-actions";
 import { AuthShell } from "../auth-shell";
 import { linkClass, cn } from "@kebo/ui";
 

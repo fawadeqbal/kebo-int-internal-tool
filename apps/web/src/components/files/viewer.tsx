@@ -20,7 +20,7 @@ import {
   type WindowAction,
 } from "@/components/window/doc-window";
 import { EmailButton, ShareButton, type Outgoing } from "@/components/send/send";
-import { emailOutAction, noteSentAction, noteSharedAction, type Going } from "@/app/(app)/send-actions";
+import { emailOutAction, noteSentAction, noteSharedAction, type Going } from "@/lib/send-actions";
 
 /* ---------------------------------------------------------------- what is shown */
 
