@@ -9,6 +9,7 @@ import type { ExpenseTargets } from "@/lib/types-money";
 import { part, type Failed } from "@/lib/part";
 import { EXPENSE_CATEGORY_LABEL } from "@kebo/shared";
 import { money } from "@/lib/format";
+import { isVoidPath } from "@/lib/void-path";
 
 /** "Sea / air freight · USD 1,350.00": a cost as a note says it. */
 const costWords = (category: string | undefined, amount: string | undefined, currency: string | undefined) =>
@@ -434,4 +435,17 @@ export async function supplierPlanAction(orderId: string, _prev: ActionState, fo
   const r = await attempt(form, () => api.put(`/orders/${orderId}/supplier-plan`, formBody(form)), "Plan saved.");
   if (r.ok) refresh(orderId);
   return r;
+}
+
+/** Remove a payment typed by mistake: it stays listed under Removed, crossed out. */
+export async function voidPaymentAction(path: string, _prev: ActionState, form: FormData): Promise<ActionState> {
+  if (!isVoidPath(path)) return { ok: false, message: "This cannot be removed here." };
+  const r = await attempt(
+    form,
+    () => api.post(path, { reason: formValues(form).reason }),
+    path.startsWith("/expenses/") ? "Cost removed." : path.startsWith("/money/transfers/") ? "Move removed." : "Payment removed.",
+  );
+  if (!r.ok) return r;
+  revalidatePath("/", "layout");
+  return { ...r, detail: "It stays under Removed, with your reason" };
 }

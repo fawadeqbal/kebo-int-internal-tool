@@ -19,8 +19,8 @@ import { orderMoneyAloneOf, orderAloneOf, orderPaymentsOf } from "@/lib/order-re
 import { getPeople, getSettings } from "@/lib/loaders";
 import type { Me } from "@/lib/session";
 import { fieldLabel, hiddenChange, shown } from "@/components/common/history-words";
-import { editPaymentAction, supplierPaymentAction, repeatingAction } from "@/lib/money-actions";
-import { removeRecordFileAction, voidPaymentAction } from "@/features/money/actions";
+import { editPaymentAction, supplierPaymentAction, repeatingAction, voidPaymentAction } from "@/lib/money-actions";
+import { removeRecordFileAction } from "@/features/money/actions";
 import { opensPayments } from "@/features/money/payments";
 import { cache } from "react";
 import { RecordShell } from "@/components/records/record-frame";
