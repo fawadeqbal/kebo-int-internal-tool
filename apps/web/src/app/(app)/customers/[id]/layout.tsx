@@ -10,7 +10,7 @@ import { RecordFrame } from "@/components/records/record-frame";
 import { RecordTop } from "@/components/records/record-page";
 import { CustomerSide } from "./side";
 import { MoreMenu } from "@/components/common/more-menu";
-import { removeCustomerAction } from "../actions";
+import { removeCustomerAction } from "@/features/customers/actions";
 import { late } from "./shared";
 import { dataOf } from "@/lib/part";
 

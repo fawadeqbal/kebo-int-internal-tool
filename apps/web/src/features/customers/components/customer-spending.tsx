@@ -3,8 +3,8 @@ import { Card, CardHeader, cn, Td, Th, THead, Tr, EmptyLine, linkClass, RULES, P
 import { DataTable } from "@/components/common/data-table";
 import { date, money } from "@/lib/format";
 import type { CustomerAccount, ExpenseList } from "@/lib/types-money";
-import { costForOf, costKind } from "./cost-kinds";
-import { AddCost, ChangeCost, type CostSetup } from "./cost-window";
+import { costForOf, costKind } from "@/components/money/cost-kinds";
+import { AddCost, ChangeCost, type CostSetup } from "@/components/money/cost-window";
 
 /*
  * A customer's Money tab, the parts about spending (design "spending", board CustomerMoney), for managers with
