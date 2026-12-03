@@ -248,6 +248,15 @@ describe("Share on a phone", () => {
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
+  it("the page left while the file comes: no share sheet opens for a window that is gone", async () => {
+    vi.stubGlobal("fetch", whole());
+    const { unmount } = render(<ShareButton items={[ci]} message="Hi" />);
+    tapShare();
+    unmount();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(share).not.toHaveBeenCalled();
+  });
+
   it("Stop while it is being made stops the download and closes", async () => {
     const pdf = slowPdf();
     vi.stubGlobal("fetch", pdf.fetch);
