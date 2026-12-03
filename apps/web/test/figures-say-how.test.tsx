@@ -10,10 +10,10 @@ import { homeSpan, how, reportSpan, sixMonthsBack } from "@/lib/figures";
 const FIGURE_FILES = [
   "src/components/home/board.tsx",
   "src/components/insights/overview.tsx",
-  "src/components/insights/profit-section.tsx",
-  "src/components/insights/cash-section.tsx",
-  "src/components/insights/parties-sections.tsx",
-  "src/components/insights/spending-section.tsx",
+  "src/features/reports/components/profit-section.tsx",
+  "src/features/reports/components/cash-section.tsx",
+  "src/features/reports/components/parties-sections.tsx",
+  "src/features/reports/components/spending-section.tsx",
 ];
 
 /** Each `<StatTile …/>` in a file, whole: braces are counted so a `delta={<Delta … />}` inside does not end it. */

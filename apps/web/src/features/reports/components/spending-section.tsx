@@ -4,8 +4,8 @@ import { Card, CardHeader, StatTile, Table, Td, Th, THead, Tr, EmptyLine, linkCl
 import { costKind } from "@/components/money/cost-kinds";
 import { money, num0 as n0 } from "@/lib/format";
 import { bigMoney, change, type Period } from "@/lib/insights-period";
-import type { loadSpending } from "@/lib/insights-data";
-import { BarList, Delta, Tiles } from "./frame";
+import type { loadSpending } from "@/features/reports/data";
+import { BarList, Delta, Tiles } from "@/components/insights/frame";
 import { how, reportSpan } from "@/lib/figures";
 
 const dash = <Dash />;

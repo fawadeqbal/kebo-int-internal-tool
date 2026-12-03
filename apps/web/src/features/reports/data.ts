@@ -1,12 +1,12 @@
 import "server-only";
-import { api, ApiError } from "./api";
-import { countryName } from "./countries";
+import { api, ApiError } from "@/lib/api";
+import { countryName } from "@/lib/countries";
 import { can, EXPENSE_CATEGORY_LABEL, type Permission } from "@kebo/shared";
 import { addDays, isMonth, lastMonths, monthEnd, monthsBetween, monthStart } from "@kebo/utils";
-import { periodOf, SECTIONS, type Period, type Section } from "./insights-period";
-import type { SheetSpec } from "./sheet-spec";
-import type { Receivables } from "./types-insights";
-import type { LeaksReport, OpenBills, SpendingReport, ToPayList } from "./types-money";
+import { periodOf, SECTIONS, type Period, type Section } from "@/lib/insights-period";
+import type { SheetSpec } from "@/lib/sheet-spec";
+import type { Receivables } from "@/lib/types-insights";
+import type { LeaksReport, OpenBills, SpendingReport, ToPayList } from "@/lib/types-money";
 import type {
   CashFacts,
   CashReport,
@@ -16,7 +16,7 @@ import type {
   InquiryGroups,
   OrderGroupRow,
   OrderGroups,
-} from "./types-facts";
+} from "@/lib/types-facts";
 import { companyToday } from "@/lib/format";
 import { dataOf, failedWhat, isFailed, part } from "@/lib/part";
 

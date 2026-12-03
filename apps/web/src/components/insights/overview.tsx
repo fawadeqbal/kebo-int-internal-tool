@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Card, CardHeader, cn, StatRow, StatTile, Table, Td, Th, THead, Tr, EmptyLine, RULES } from "@kebo/ui";
 import { date, money, plural, whole } from "@/lib/format";
 import { amountCell, bigMoney, change, monthYearOf, percent, type Period } from "@/lib/insights-period";
-import type { loadOverview } from "@/lib/insights-data";
+import type { loadOverview } from "@/features/reports/data";
 import { ChartCard } from "./chart-card";
 import { SalesProfitChart } from "./facts-charts";
 import { Delta } from "./frame";

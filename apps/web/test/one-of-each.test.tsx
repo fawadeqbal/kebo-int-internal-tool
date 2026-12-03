@@ -171,7 +171,7 @@ describe("one of each", () => {
 
   it("one record body: every record's panel is RecordBody's 320, no hand-typed page grid, no second RecordFrame", () => {
     // Left on purpose: a report's own side (charts) and a role's access map, which takes its panel only from 1280.
-    const own = ["insights/report-page.tsx", "access/roles/[key]/page.tsx"];
+    const own = ["reports/components/report-page.tsx", "access/roles/[key]/page.tsx"];
     expect(found(/grid-cols-\[minmax\(0,1fr\)_\d+px\]/g).filter((m) => !m.includes("rules.ts") && !own.some((o) => m.includes(o)))).toEqual([]);
     expect(found(/export function RecordFrame\(/g)).toHaveLength(1);
     expect(found(/withSheetPanel|SIDE_COLUMNS/g)).toEqual([]);
@@ -388,8 +388,8 @@ describe("one of each", () => {
       "app/platform/(admin)/companies/page.tsx",
       "app/platform/(admin)/leads/page.tsx",
       "app/platform/(admin)/companies/[id]/sections.tsx",
-      "components/insights/parties-sections.tsx",
-      "components/insights/profit-section.tsx",
+      "features/reports/components/parties-sections.tsx",
+      "features/reports/components/profit-section.tsx",
     ];
     const sliced = SOURCES.filter(({ file }) => !WHOLE.some((w) => file.endsWith(w))).flatMap(({ file, text }) =>
       [...text.matchAll(/<Pager\b[^>]*total=\{[^}]*\.length\}/g)].map((m) => `${file}: ${m[0].slice(0, 90)}`),

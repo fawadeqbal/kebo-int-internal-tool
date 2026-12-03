@@ -21,7 +21,7 @@ import type { AuditRow, CustomerRow, SupplierRow } from "./types-people";
 import type { CashBook, ExpenseList, Payable } from "./types-money";
 import type { Receivables } from "./types-insights";
 import type { LedgerListRow, LedgerParty } from "./types-ledger";
-import { insightsSheets } from "./insights-data";
+import { insightsSheets } from "@/features/reports/data";
 import { UUID } from "@/lib/ids";
 import { PURCHASE_ORDER_STATUS } from "@/lib/purchase-orders";
 import { dateIn, formatTime } from "@kebo/utils";
