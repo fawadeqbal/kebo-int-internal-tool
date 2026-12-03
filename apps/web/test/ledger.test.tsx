@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import { buildModules } from "@/lib/nav";
-import { AgeingTiles, asRecorded, entryCells, periodOf, span } from "@/components/ledger/ledger-parts";
-import { EntryBody, sourceHref } from "@/components/ledger/entry-body";
+import { AgeingTiles, asRecorded, entryCells, periodOf, span } from "@/features/ledger/components/ledger-parts";
+import { EntryBody, sourceHref } from "@/features/ledger/components/entry-body";
 import type { LedgerEntry, LedgerListRow } from "@/lib/types-ledger";
 
 // Finance › Ledger (approved page 34): the sidebar item, the period, one line of All entries (removed struck
