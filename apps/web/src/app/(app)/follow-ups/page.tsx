@@ -17,7 +17,7 @@ import { FollowUpCheck, FollowUpDoneNext, FollowUpFields, type AboutOption } fro
 import { dueText, todayHere } from "@/components/notes/kinds";
 import { DataTable } from "@/components/common/data-table";
 import { NewFollowUpBody } from "@/components/notes/new-follow-up";
-import { addFollowUpAction, editFollowUpAction, followUpDoneAction, followUpReopenAction, removeFollowUpAction } from "./actions";
+import { addFollowUpAction, editFollowUpAction, followUpDoneAction, followUpReopenAction, removeFollowUpAction } from "@/lib/follow-up-actions";
 import { getPeople } from "@/lib/loaders";
 import { dataOf, failedWhat, part } from "@/lib/part";
 import { CouldNotLoad } from "@/components/common/could-not-load";

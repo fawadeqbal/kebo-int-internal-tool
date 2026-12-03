@@ -2,7 +2,7 @@ import Link from "next/link";
 import { buildHref, Card, CardHeader } from "@kebo/ui";
 import { api } from "@/lib/api";
 import type { OrderGroups } from "@/lib/types-facts";
-import { saveTargetRowAction } from "@/app/(app)/money/actions";
+import { saveTargetRowAction } from "@/lib/money-actions";
 import { TargetsGrid, type TargetRow } from "./targets-grid";
 
 /**

@@ -3,7 +3,7 @@ import { requireUser } from "@/lib/session";
 import { customerOf, partyNotesOf } from "@/lib/party-data";
 import { NotesTab } from "@/components/notes/notes-tab";
 import { dataOf, failedWhat } from "@/lib/part";
-import { addNoteAction } from "../../../follow-ups/actions";
+import { addNoteAction } from "@/lib/follow-up-actions";
 import { customerTitle } from "@/lib/titles";
 
 export const generateMetadata = customerTitle("Notes");

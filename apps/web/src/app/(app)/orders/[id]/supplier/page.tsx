@@ -24,7 +24,7 @@ import { SupplierPlanWindow } from "@/components/money/plan-editor";
 import { CustomerMoneyLine, SupplierPlanTable, supplierPlanWords, theirInvoices } from "@/components/money/supplier-plan";
 import { PaymentsList } from "@/features/orders/sections/payments-list";
 import { ROW_LINK } from "@/components/sections/section-window";
-import { supplierPaymentAction, supplierPlanAction, removePaymentFileAction, voidSupplierPaymentAction } from "../../../money/actions";
+import { supplierPaymentAction, supplierPlanAction, removePaymentFileAction, voidSupplierPaymentAction } from "@/lib/money-actions";
 import { sendPurchaseOrderAction } from "@/features/orders/flow-actions";
 import { supplierTermsAction } from "@/features/orders/actions";
 import { fieldsAction } from "@/features/orders/light-actions";

@@ -4,7 +4,7 @@ import { api, ApiError } from "@/lib/api";
 import { load } from "@/lib/session";
 import { isFailed, type Failed } from "@kebo/shared";
 import type { OrderCosts, OrderMoney } from "@/lib/types-money";
-import type { OrderView, PaymentsView } from "@/lib/types-orders";
+import type { OrderView } from "@/lib/types-orders";
 import type { OrderDefaults, OrderFlow } from "@/lib/types-flow";
 import type { OrderPapers } from "@/lib/types-papers";
 import type { OrderFiles } from "@/lib/types-files";
@@ -89,11 +89,6 @@ export const orderCustomerContactsOf = cache((id: string) => partOf(id, "custome
 /** The company's active people, for the order's pickers and "tell" lists (GET /users/people). */
 export const orderPeopleOf = cache((id: string) => partOf(id, "people"));
 
-/* Not in the page's read: what only a tab or two needs. */
-export const orderPaymentsOf = cache((id: string) => api.get<PaymentsView>(`/orders/${id}/payments`));
+/* Not in the page's read: what only a tab or two needs (an order's payments: lib/order-reads). */
 /** What a step's row fills in from earlier orders and the quote (the forwarder, the banks, the lead time). */
 export const orderDefaultsOf = cache((id: string) => api.get<OrderDefaults>(`/orders/${id}/defaults`));
-
-/* Pages elsewhere than the order's own: one endpoint each, not the order page's whole read. */
-export const orderAloneOf = cache((id: string) => load(() => api.get<OrderView>(`/orders/${id}`)));
-export const orderMoneyAloneOf = cache((id: string) => api.get<OrderMoney>(`/orders/${id}/money`));

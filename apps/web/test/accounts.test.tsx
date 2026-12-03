@@ -4,7 +4,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 // The account field and the "Recorded by" line that every money window carries (money, step 7).
 const added = vi.hoisted(() => ({ calls: [] as unknown[][] }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
-vi.mock("@/app/(app)/money/actions", () => ({
+vi.mock("@/lib/money-actions", () => ({
   quickAccountAction: async (...args: unknown[]) => {
     added.calls.push(args);
     return args[0] === "taken" ? { ok: false, message: "There is already an account called taken." } : { ok: true, id: "new-1" };

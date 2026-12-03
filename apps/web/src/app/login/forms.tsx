@@ -4,7 +4,7 @@ import { useActionState, useRef, useState } from "react";
 import { KeyRound, Mail } from "lucide-react";
 import { Field, Input, Notice, linkClass } from "@kebo/ui";
 import { SubmitButton } from "@kebo/ui/client";
-import { forgetAccountAction, loginAction, twoStepAction } from "./actions";
+import { forgetAccountAction, loginAction, twoStepAction } from "@/lib/auth-actions";
 import { initialsOf } from "@/lib/initials";
 import type { RememberedAccount } from "@/lib/remembered";
 import { PasswordInput } from "@/components/common/password-input";

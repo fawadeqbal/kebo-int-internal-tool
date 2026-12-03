@@ -7,7 +7,7 @@ import type { LedgerPartyKind } from "@kebo/shared";
 import { Button, Notice } from "@kebo/ui";
 import { EmailPanel, ShareNow, type Outgoing, type Recipient } from "@/components/send/send";
 import { issueStatementAction, type IssuedStatement } from "@/features/ledger/actions";
-import { emailOutAction } from "@/app/(app)/send-actions";
+import { emailOutAction } from "@/lib/send-actions";
 
 /** What the activity log puts a statement's email under. */
 const ABOUT: Partial<Record<LedgerPartyKind, string>> = { customer: "customer", supplier: "supplier" };

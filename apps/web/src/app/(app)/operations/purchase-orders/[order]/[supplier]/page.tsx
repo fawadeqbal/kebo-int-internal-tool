@@ -20,7 +20,7 @@ import { CustomerMoneyLine, SupplierPlanTable, supplierPlanWords } from "@/compo
 import { PaymentsList } from "@/features/orders/sections/payments-list";
 import { ROW_LINK } from "@/components/sections/section-window";
 import { FileToolsProvider } from "@/components/files/file-tools";
-import { supplierPaymentAction } from "../../../../money/actions";
+import { supplierPaymentAction } from "@/lib/money-actions";
 import { stageData } from "../../../../orders/[id]/stage-data";
 import { cache } from "react";
 import { RecordShell } from "@/components/records/record-frame";

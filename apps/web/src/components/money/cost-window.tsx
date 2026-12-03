@@ -25,7 +25,7 @@ import { ConfirmDialog } from "@/components/common/dialog";
 import { MoneyInput } from "@/components/common/money-input";
 import { PANEL_FORM, PanelBody, SidePanel, WhatHappens, WindowCancelIn, WindowFooter } from "@/components/common/panel";
 import { useWindowDone } from "@/components/common/route-window";
-import { costChoicesAction, expenseAction, submitCostAction, voidExpenseAction } from "@/app/(app)/money/actions";
+import { costChoicesAction, expenseAction, submitCostAction, voidExpenseAction } from "@/lib/money-actions";
 import type { ActionState } from "@/lib/actions";
 import { money } from "@/lib/format";
 import { useTime } from "@/lib/time-client";

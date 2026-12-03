@@ -10,7 +10,8 @@ import { dueText } from "@/components/notes/kinds";
 import { PanelButton } from "@/components/sections/step-view";
 import { PanelCard, PanelNotes, PanelWho } from "@/components/records/panel-pieces";
 import { assignAction, noteAction } from "@/features/deals/actions";
-import { AssignForm, AssignSelect, NoteForm } from "./panels";
+import { AssignSelect } from "@/components/common/assign-select";
+import { AssignForm, NoteForm } from "./panels";
 import { dataOf, failedWhat, part } from "@/lib/part";
 import { CouldNotLoad } from "@/components/common/could-not-load";
 
