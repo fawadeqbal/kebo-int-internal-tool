@@ -15,8 +15,8 @@ vi.stubGlobal(
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/api", () => ({ api: { get: vi.fn() } }));
 
-const { ProfitSection } = await import("@/components/insights/profit-section");
-const { CashSection } = await import("@/components/insights/cash-section");
+const { ProfitSection } = await import("@/features/reports/components/profit-section");
+const { CashSection } = await import("@/features/reports/components/cash-section");
 
 const p = periodOf({}, "2026-11-14");
 const line = (orders: number, sold: number, costs: number, company: number) => {

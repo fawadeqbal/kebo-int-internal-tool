@@ -14,8 +14,8 @@ import {
   type loadSuppliers,
   type loadFunnel,
   type loadPeople,
-} from "@/lib/insights-data";
-import { BarList, Delta, Spark, Tiles } from "./frame";
+} from "@/features/reports/data";
+import { BarList, Delta, Spark, Tiles } from "@/components/insights/frame";
 
 type Href = (patch: Record<string, string | undefined>) => string;
 

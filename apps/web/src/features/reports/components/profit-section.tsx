@@ -3,8 +3,8 @@ import { ORDER_STAGE_LABEL, type OrderStage } from "@kebo/shared";
 import { Badge, RefCode, Card, CardHeader, cn, Pager, Segmented, StatRow, StatTile, Table, Td, Th, THead, Tr, EmptyLine } from "@kebo/ui";
 import { plural, num2 as n2 } from "@/lib/format";
 import { bigMoney, change, monthYearOf, type Period } from "@/lib/insights-period";
-import { PROFIT_SORT_LABEL, PROFIT_SORTS, type loadProfit, type ProfitSort } from "@/lib/insights-data";
-import { Delta } from "./frame";
+import { PROFIT_SORT_LABEL, PROFIT_SORTS, type loadProfit, type ProfitSort } from "@/features/reports/data";
+import { Delta } from "@/components/insights/frame";
 import { how, reportSpan } from "@/lib/figures";
 
 type Data = Awaited<ReturnType<typeof loadProfit>>;
