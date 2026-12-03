@@ -8,7 +8,7 @@ import { RecordFrame } from "@/components/records/record-frame";
 import { RecordTop } from "@/components/records/record-page";
 import { MoreMenu } from "@/components/common/more-menu";
 import { SupplierSide } from "./side";
-import { removeSupplierAction } from "../actions";
+import { removeSupplierAction } from "@/features/suppliers/actions";
 
 /**
  * Every page of a supplier shares one top (design: Record): ← Suppliers, the name with a status from what it
