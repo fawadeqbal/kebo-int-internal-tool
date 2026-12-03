@@ -3,7 +3,7 @@ import { liveFile, isCustomer } from "@kebo/database";
 import { Injectable, Logger } from "@nestjs/common";
 import type { Prisma } from "@kebo/database";
 import { formatMinor, fromMinor, toMinor } from "@kebo/money";
-import { can, expenseInput, PAYMENT_METHOD_LABEL, paymentInput, rowsOf, type ExpenseInput, type Message, type PaymentInput, withNewNames, withOldNamesToo, STORED } from "@kebo/shared";
+import { can, expenseInput, PAYMENT_METHOD_LABEL, paymentInput, rowsOf, type ExpenseInput, type Message, type PaymentInput, STORED, withNewNames, withOldNamesToo } from "@kebo/shared";
 import { ConflictError, DomainError, ForbiddenError, NotFoundError } from "@kebo/utils";
 import { z } from "zod";
 import { removeProof, setProof } from "../../common/storage/proofs";
@@ -53,16 +53,8 @@ type Row = Prisma.MoneySubmissionGetPayload<{ include: typeof include }>;
 /** A submission's body as it was saved: one sent before "factory" became "supplier" says `factoryId`. */
 const saved = (body: Prisma.JsonValue): Record<string, unknown> => withNewNames((body ?? {}) as Record<string, unknown>);
 
-/**
- * A body to save: both names for now, so the API from before the change can still read it if the deploy falls back;
- * a step or who bears it as stored (R3 of the rename), read back as today's.
- */
-const toSave = (body: Record<string, unknown>): Prisma.InputJsonValue =>
-  withOldNamesToo({
-    ...body,
-    ...(typeof body.step === "string" ? { step: STORED.step.write(body.step) } : {}),
-    ...(typeof body.borneBy === "string" ? { borneBy: STORED.bearer.write(body.borneBy) } : {}),
-  }) as Prisma.InputJsonValue;
+/** A body to save: both names for now, so the API from before the change can still read it if the deploy falls back. */
+const toSave = (body: Record<string, unknown>): Prisma.InputJsonValue => withOldNamesToo(body) as Prisma.InputJsonValue;
 
 /** A body that failed its check: the same 422 and field errors the usual endpoint gives. */
 const parseBody = <S extends z.ZodType>(schema: S, body: unknown): z.infer<S> => schema.parse(body ?? {});
@@ -402,7 +394,8 @@ export class ApprovalsService {
       reason: extra.reason,
       newValues: {
         submission: row.id,
-        ...(row.kind === "expense" && typeof b.step === "string" ? { step: b.step } : {}),
+        // A submission saved before R3 of the rename may say "factory".
+        ...(row.kind === "expense" && typeof b.step === "string" ? { step: STORED.step.read(b.step) } : {}),
         ...extra.newValues,
       },
     });

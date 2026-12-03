@@ -84,7 +84,7 @@ export class EditsService {
         input.kind === "edit"
           ? (await tx.auditLog.count({
               where: {
-                entityType: { in: STORED.entityType.forms(input.type) },
+                entityType: input.type,
                 entityId: input.id,
                 action: EDIT,
                 // A card saved before R3 of the rename says "offer.factory".
@@ -102,8 +102,7 @@ export class EditsService {
           input.kind === "edit"
             ? `${editCardLabel(input.card)} edited (edit ${n})${input.changes.length ? `: ${input.changes[0]}${input.changes.length > 1 ? `, and ${input.changes.length - 1} more` : ""}` : ""}`
             : `${editCardLabel(input.card)} first saved`,
-        // As stored (R3 of the rename: the old value until R3b, today's since).
-        newValues: { card: STORED.editCard.write(input.card), n, changes: input.changes, keys: input.keys, ...(input.lines ? { lines: input.lines } : {}) },
+        newValues: { card: input.card, n, changes: input.changes, keys: input.keys, ...(input.lines ? { lines: input.lines } : {}) },
         reason: input.reason,
       });
       return { card: input.card, n };
@@ -115,7 +114,7 @@ export class EditsService {
     await this.check(user, type, id);
     const rows = (
       await this.prisma.db.auditLog.findMany({
-      where: { entityType: { in: STORED.entityType.forms(type) }, entityId: id, action: { in: [FIRST, EDIT] } },
+      where: { entityType: type, entityId: id, action: { in: [FIRST, EDIT] } },
       orderBy: { createdAt: "desc" },
       include: { user: { select: { id: true, name: true } } },
     })

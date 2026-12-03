@@ -8,7 +8,6 @@ import {
   stageMoveInput,
   STEP_OF_ACTION,
   STORED,
-  WRITES_NEW,
   claimUpdateInput,
   editCardLabel,
   followUpListQuery,
@@ -18,14 +17,10 @@ import {
   PLAN_FEATURE_KEYS,
 } from "../src";
 
-/** R3c of the rename: the code says supplier and writes it, and that is all that is stored; old words still come
- *  from old phones and from history's saved JSON, so they are still read. */
-describe("stored values: read both, write today's (R3b and later)", () => {
-  it("is R3b or later: what is written is today's value", () => {
-    expect(WRITES_NEW).toBe(true);
-  });
-
-  it("reads an old stored value as today's, and leaves every other value alone", () => {
+/** After R3 of the rename the database holds today's values only; old words still come from old phones and from
+ *  history's saved JSON, and only those are translated. */
+describe("stored values: old words from history and old phones", () => {
+  it("reads an old value as today's, and leaves every other value alone", () => {
     expect(STORED.bearer.read("factory")).toBe("supplier");
     expect(STORED.bearer.read("supplier")).toBe("supplier");
     expect(STORED.bearer.read("us")).toBe("us");
@@ -43,26 +38,15 @@ describe("stored values: read both, write today's (R3b and later)", () => {
     expect(STORED.section.read("factory_payments")).toBe("supplier_payments");
   });
 
-  it("writes today's value; the old one only for an old phone app", () => {
-    expect(STORED.bearer.write("supplier")).toBe("supplier");
-    expect(STORED.step.write("supplier")).toBe("supplier");
-    expect(STORED.claimStatus.write("with_supplier")).toBe("with_supplier");
-    expect(STORED.feature.write("supplier_requests")).toBe("supplier_requests");
-    expect(STORED.step.write(null)).toBeNull();
+  it("gives an old phone app the old value", () => {
     expect(STORED.claimStatus.old("with_supplier")).toBe("with_factory");
+    expect(STORED.bearer.old("us")).toBe("us");
     expect(STORED.lostReason.old("supplier_cannot_supply")).toBe("factory_cannot_supply");
-  });
-
-  it("filters on both forms", () => {
-    expect(STORED.bearer.forms("supplier")).toEqual(["supplier", "factory"]);
-    expect(STORED.bearer.forms("us")).toEqual(["us"]);
-    expect(STORED.ledgerAccount.likes).toEqual(["supplier:%", "factory:%"]);
   });
 
   it("a ledger account keeps its id, and only the supplier's kind changes", () => {
     const id = "5b0c0a39-6d0e-4b5e-9a7c-2b1f0f8b9e11";
     expect(STORED.ledgerAccount.read(`factory:${id}`)).toBe(`supplier:${id}`);
-    expect(STORED.ledgerAccount.write(`supplier:${id}`)).toBe(`supplier:${id}`);
     expect(STORED.ledgerAccount.read(`customer:${id}`)).toBe(`customer:${id}`);
     expect(STORED.ledgerAccount.read("sales")).toBe("sales");
   });
@@ -71,13 +55,12 @@ describe("stored values: read both, write today's (R3b and later)", () => {
     expect(STORED.editCard.read("offer.factory")).toBe("offer.supplier");
     expect(STORED.editCard.read("factory:9")).toBe("supplier:9");
     expect(STORED.editCard.read("shipment:9")).toBe("shipment:9");
-    expect(STORED.editCard.write("offer.supplier")).toBe("offer.supplier");
     expect(STORED.editCard.forms("offer.supplier")).toEqual(["offer.supplier", "offer.factory"]);
     expect(editCardLabel("offer.factory")).toBe("Supplier");
   });
 
   it("history saved before R3 finds its step", () => {
-    expect(STEP_OF_ACTION("flow.factory_order")).toBe("supplier");
+    expect(STEP_OF_ACTION("flow.supplier_order")).toBe("supplier");
     expect(STEP_OF_ACTION("expense.create", { step: "factory" })).toBe("supplier");
     expect(STEP_OF_ACTION("card.edit", { card: "factory" })).toBe("supplier");
   });

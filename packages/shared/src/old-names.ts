@@ -79,7 +79,7 @@ export function withOldNamesToo<T>(value: T, depth = 0): T {
  * Step B of the rename (28 Nov 2026): the bare word as a field of an answer the code builds itself, `factory` →
  * `supplier` and `factories` → `suppliers`. Only answers get the old twin: in bodies and saved JSON the bare word is
  * also a key of tables looked up by a stored value (Terms' sides, who bears a cost, ledger party kinds), so it is
- * never read as "supplier" there. Kept until the stored values are renamed (R3) and the old phone apps are gone.
+ * never read as "supplier" there. Kept until the old phone apps are gone.
  */
 const BARE_OLD: Readonly<Record<string, string>> = { supplier: "factory", suppliers: "factories" };
 

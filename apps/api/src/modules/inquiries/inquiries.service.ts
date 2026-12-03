@@ -2,7 +2,17 @@ import { Injectable } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
 import { zipSync } from "fflate";
 import { fromDbDateOrNull, nextReference, toDbDateOrNull, type Prisma, isCustomer } from "@kebo/database";
-import { canHold, can, isOpen, lineNumbers, OPEN_STAGES, type InquiryInput, type InquiryListQuery, type SplitItemInput, type StageMoveInput, STORED } from "@kebo/shared";
+import {
+  canHold,
+  can,
+  isOpen,
+  lineNumbers,
+  OPEN_STAGES,
+  type InquiryInput,
+  type InquiryListQuery,
+  type SplitItemInput,
+  type StageMoveInput,
+} from "@kebo/shared";
 import { ConflictError, DomainError, ForbiddenError, NotFoundError } from "@kebo/utils";
 import { PrismaService, type Tx } from "../../database/prisma.service";
 import { AuditService } from "../../common/audit/audit.service";
@@ -700,8 +710,7 @@ export class InquiriesService {
             mimeType: file.mimetype || "application/octet-stream",
             size: file.size,
             storageKey: key,
-            // As stored (R3 of the rename: "factory_quote" before R3b).
-            kind: STORED.attachmentKind.write(meta.kind),
+            kind: meta.kind,
             note: meta.note,
             supplierQuoteId: meta.supplierQuoteId ?? null,
             uploadedById: user.id,
@@ -743,7 +752,7 @@ export class InquiriesService {
     if (!(canWorkOn(user, i) || a.uploadedById === user.id))
       throw new ForbiddenError("Only the uploader, the person handling the inquiry or a manager can change this file.");
     return this.prisma.tx(async (tx) => {
-      const row = await tx.attachment.update({ where: { id: attachmentId }, data: { kind: STORED.attachmentKind.write(input.kind), note: input.note ?? null } });
+      const row = await tx.attachment.update({ where: { id: attachmentId }, data: { kind: input.kind, note: input.note ?? null } });
       await this.audit.record(tx, {
         userId: user.id,
         action: "update",

@@ -543,7 +543,7 @@ export function STEP_OF_ACTION(action: string, newValues?: unknown): FlowStep | 
   if (action.startsWith("expense")) return step;
   if (action.startsWith("payment_out")) return "supplier";
   if (action.startsWith("payment_") || action === "payment_plan") return "payment";
-  switch (STORED.auditAction.read(action)) {
+  switch (action) {
     case "flow.route":
     case "flow.bank_contract":
       return "payment";

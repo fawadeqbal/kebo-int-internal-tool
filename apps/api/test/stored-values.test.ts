@@ -123,37 +123,23 @@ describe("stored values: written the new way, and only those are stored (R3c)", 
       }[];
       expect(h.map((r) => r.entityType)).toEqual(["supplier"]);
     }
-    // A row R3a wrote: found the same way. (History is append-only for the app: the owner does this.)
-    await prisma.platform.$executeRaw`update audit_logs set entity_type = 'factory' where entity_id = ${supplier.id}::uuid`;
-    const h = (await api(app, sana).get(`/history?type=supplier&id=${supplier.id}`).expect(200)).body as unknown[];
-    expect(h).toHaveLength(1);
   });
 
-  it("a supplier's ledger: its account stored as supplier:<id>, read the same when stored as factory:<id> (R3a)", async () => {
+  it("a supplier's ledger: its account is supplier:<id>, and an address from before R3 (factory) finds the same", async () => {
     const [row] = await prisma.platform.$queryRaw<{ id: string }[]>`
       select split_part(account, ':', 2) as id from ledger_entries where company_id = ${FIRST_COMPANY_ID}::uuid and account like 'supplier:%' group by 1 order by count(*) desc limit 1`;
     expect(row, "the demo data has a supplier with ledger rows").toBeDefined();
     const before = (await api(app, manager).get(`/ledger/parties/supplier/${row!.id}`).query({ from: "2000-01-01" }).expect(200)).body;
     expect(before.rows.length).toBeGreaterThan(0);
-    // An address from before R3: the same ledger.
     expect(
       (await api(app, manager).get(`/ledger/parties/factory/${row!.id}`).query({ from: "2000-01-01" }).expect(200)).body.rows,
     ).toHaveLength(before.rows.length);
-    const n = await prisma.platform
-      .$executeRaw`update ledger_entries set account = 'factory:' || split_part(account, ':', 2) where account = ${`supplier:${row!.id}`}`;
-    try {
-      const after = (await api(app, manager).get(`/ledger/parties/supplier/${row!.id}`).query({ from: "2000-01-01" }).expect(200)).body;
-      expect(after.rows).toHaveLength(before.rows.length);
-      expect(after.currencies).toEqual(before.currencies);
-      const balances = (await api(app, manager).get("/ledger/balances").expect(200)).body as { account: string; kind: string }[];
-      expect(balances.filter((b) => b.account.endsWith(row!.id)).map((b) => [b.account.split(":")[0], b.kind])).toContainEqual([
-        "supplier",
-        "supplier",
-      ]);
-    } finally {
-      await prisma.platform
-        .$executeRaw`update ledger_entries set account = 'supplier:' || split_part(account, ':', 2) where account = ${`factory:${row!.id}`}`;
-    }
-    expect(n).toBeGreaterThan(0);
+    const entries = async (account: string) =>
+      (await api(app, manager).get("/ledger/entries").query({ account, from: "2000-01-01", pageSize: 100 }).expect(200)).body.total as number;
+    const total = await entries(`supplier:${row!.id}`);
+    expect(total).toBeGreaterThan(0);
+    expect(await entries(`factory:${row!.id}`)).toBe(total);
+    const [stored] = await prisma.platform.$queryRaw<{ n: number }[]>`select count(*)::int as n from ledger_entries where account like 'factory:%'`;
+    expect(stored!.n).toBe(0);
   });
 });

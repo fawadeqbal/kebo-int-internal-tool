@@ -6,11 +6,8 @@ import { isMobileApp, newName, withBareOldNamesToo, withNewNames, withOldNamesTo
  */
 
 /** A history row as it was saved: its before and after snapshots read with the new names. */
-export const savedHistory = <T extends { oldValues?: unknown; newValues?: unknown; entityType?: string; action?: string }>(row: T): T => ({
+export const savedHistory = <T extends { oldValues?: unknown; newValues?: unknown }>(row: T): T => ({
   ...row,
-  // A row classified before R3 of the rename ("factory_quote", "flow.factory_order") reads as today's.
-  ...(typeof row.entityType === "string" ? { entityType: STORED.entityType.read(row.entityType) } : {}),
-  ...(typeof row.action === "string" ? { action: STORED.auditAction.read(row.action) } : {}),
   ...("oldValues" in row ? { oldValues: withNewNames(row.oldValues) } : {}),
   ...("newValues" in row ? { newValues: withNewNames(row.newValues) } : {}),
 });

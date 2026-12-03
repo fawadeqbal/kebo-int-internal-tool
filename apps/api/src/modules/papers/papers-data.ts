@@ -1,6 +1,45 @@
 import { asSupplierPayment, purchasesWithEntry, asPayment, decimalToMinor, fromDbDate, fromDbDateOrNull, livePartsWithEntry, type Prisma, routeOf } from "@kebo/database";
 import { documentTotals, supplierUnitCostMinor, formatMinor, fromMinor, multiplyMinor, spreadPayments, toMinor } from "@kebo/money";
-import { DELIVERY_CONDITION_LABEL, deliveryConditionOf, LINE_CONDITION_LABEL, ORDER_DOCUMENT_LABEL, PAYMENT_KIND_LABEL, PAYMENT_METHOD_LABEL, PAYMENT_ROUTE_SHORT, paperDateText, paperMoneyText, paperNumber, paperWordsText, countText, orderPaymentSentence, planStatus, SUPPLIER_DUE_RULE_LABEL, type SupplierDueRule, documentDone, documentsInUse, packingListNo, portsOf as portsOfOrder, shipByVsLc, SAT_RESULT_LABEL, SHIP_MODE_LABEL, leadWords, warrantyLine, type OrderDocumentKind, type PaperCell, type PaperCheck, type PaperColumn, type PaperDoc, type PaperFixField, type PaperKind, type PaperOptions, type LineCondition, type Settings, paperDetailsOf, hsFor, hsMismatch, STORED } from "@kebo/shared";
+import {
+  DELIVERY_CONDITION_LABEL,
+  deliveryConditionOf,
+  LINE_CONDITION_LABEL,
+  ORDER_DOCUMENT_LABEL,
+  PAYMENT_KIND_LABEL,
+  PAYMENT_METHOD_LABEL,
+  PAYMENT_ROUTE_SHORT,
+  paperDateText,
+  paperMoneyText,
+  paperNumber,
+  paperWordsText,
+  countText,
+  orderPaymentSentence,
+  planStatus,
+  SUPPLIER_DUE_RULE_LABEL,
+  type SupplierDueRule,
+  documentDone,
+  documentsInUse,
+  packingListNo,
+  portsOf as portsOfOrder,
+  shipByVsLc,
+  SAT_RESULT_LABEL,
+  SHIP_MODE_LABEL,
+  leadWords,
+  warrantyLine,
+  type OrderDocumentKind,
+  type PaperCell,
+  type PaperCheck,
+  type PaperColumn,
+  type PaperDoc,
+  type PaperFixField,
+  type PaperKind,
+  type PaperOptions,
+  type LineCondition,
+  type Settings,
+  paperDetailsOf,
+  hsFor,
+  hsMismatch,
+} from "@kebo/shared";
 import type { ISODate } from "@kebo/utils";
 import { orderLineNumbers } from "../orders/orders.service";
 import { supplierPositionOf, fxOf, positionOf as orderPositionOf } from "../billing/api";
@@ -48,7 +87,7 @@ export const paperOrderInclude = {
   payables: { orderBy: { sortOrder: "asc" } },
   // Charged to the customer (added to what they owe) or borne by a supplier (taken off what we owe it).
   expenses: {
-    where: { voidedAt: null, borneBy: { in: ["customer", ...STORED.bearer.forms("supplier")] } },
+    where: { voidedAt: null, borneBy: { in: ["customer", "supplier"] } },
     orderBy: [{ spentOn: "asc" }, { createdAt: "asc" }],
     select: { id: true, amount: true, currency: true, rate: true, borneBy: true, voidedAt: true, supplierId: true, description: true, spentOn: true },
   },
@@ -610,7 +649,7 @@ function purchaseOrder(c: PaperCtx): Built {
   const paid = c.o.supplierPaid.map(asSupplierPayment).filter((p) => f && p.supplierId === f.id);
   // Where we stand with this supplier, as on the order's money (supplierPosition): paid, what it bears, still to pay.
   const position = f && currency ? (supplierPositionOf(c.o, fxOf(c.settings, has(c, "expenses"))).find((r) => r.key === `${f.id}:${currency}`) ?? null) : null;
-  const borne = c.o.expenses.filter((e) => f && STORED.bearer.read(e.borneBy) === "supplier" && e.supplierId === f.id);
+  const borne = c.o.expenses.filter((e) => f && e.borneBy === "supplier" && e.supplierId === f.id);
   const terms = f && currency ? poPaymentTerms(c, f.id, currency, tax.owedMinor) : null;
   const offer = poOffer(c, f?.id ?? null, mine, readyOn);
   const poNumber = (f && c.o.purchaseOrders.find((p) => p.supplierId === f.id)?.number) || null;

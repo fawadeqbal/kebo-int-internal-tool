@@ -1,7 +1,20 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { liveFile, livePurchase, nextCount, livePart, decimalToMinor, fromDbDate, Prisma, isCustomer, isSupplier } from "@kebo/database";
 import { fromMinor, payInstalments, type Minor } from "@kebo/money";
-import { AGEING_BUCKETS, AGEING_BUCKET_LABEL, ageingBucket, LEDGER_ACCOUNT_GROUP, LEDGER_ENTRY_TYPE_LABEL, ledgerAccountLabel, parseLedgerAccount, planStatus, type AgeingBucket, type LedgerEntryType, type LedgerPartyKind, STORED } from "@kebo/shared";
+import {
+  AGEING_BUCKETS,
+  AGEING_BUCKET_LABEL,
+  ageingBucket,
+  LEDGER_ACCOUNT_GROUP,
+  LEDGER_ENTRY_TYPE_LABEL,
+  ledgerAccountLabel,
+  parseLedgerAccount,
+  planStatus,
+  type AgeingBucket,
+  type LedgerEntryType,
+  type LedgerPartyKind,
+  STORED,
+} from "@kebo/shared";
 import { addDays, DomainError, NotFoundError, todayIn, type ISODate } from "@kebo/utils";
 import { PrismaService } from "../../database/prisma.service";
 import { LimitsService } from "../../common/company/limits.service";
@@ -58,10 +71,7 @@ const money = (m: Minor) => fromMinor(m);
 
 /** The sign of a party's balance: what a customer owes us (debit − credit); what we owe a supplier or a person (credit − debit). */
 const partySign = (kind: LedgerPartyKind) => (kind === "customer" ? 1 : -1);
-/** An account as SQL reads it today: a supplier's stored before R3 of the rename (`factory:<id>`) as `supplier:<id>`. */
-const STORED_ACCOUNT = Prisma.sql`regexp_replace(account, '^factory:', 'supplier:')`;
-/** Every way a party's account may be stored (a supplier's said `factory:<id>` before R3 of the rename). */
-const partyAccounts = (kind: LedgerPartyKind, id: string) => STORED.ledgerAccount.forms(`${kind}:${id}`);
+const partyAccount = (kind: LedgerPartyKind, id: string) => `${kind}:${id}`;
 /**
  * A statement counter's key keeps the kind it was first given: "factory" for a supplier (its numbers were issued).
  * Never renamed.
@@ -147,9 +157,9 @@ export class LedgerService {
     if (q.to) c.push(Prisma.sql`l.date <= ${q.to}::date`);
     if (q.type) c.push(Prisma.sql`l.type = ${q.type}`);
     if (q.account) {
-      // An account asked for the old way or the new finds its rows stored either way (R3 of the rename).
-      const forms = STORED.ledgerAccount.forms(q.account);
-      c.push(q.account.endsWith(":") ? Prisma.sql`(${Prisma.join(forms.map((f) => Prisma.sql`l.account like ${`${f}%`}`), " or ")})` : Prisma.sql`l.account = any(${forms}::text[])`);
+      // An account kept in an address from before R3 of the rename (`factory:<id>`) asks for today's.
+      const account = STORED.ledgerAccount.read(q.account);
+      c.push(account.endsWith(":") ? Prisma.sql`l.account like ${`${account}%`}` : Prisma.sql`l.account = ${account}`);
     }
     if (q.customerId) c.push(Prisma.sql`l.customer_id = ${q.customerId}::uuid`);
     if (q.supplierId) c.push(Prisma.sql`l.supplier_id = ${q.supplierId}::uuid`);
@@ -448,7 +458,7 @@ export class LedgerService {
       const settles =
         e.borneBy === "customer" && e.order
           ? `Charged to the customer on ${e.order.refNo}`
-          : STORED.bearer.read(e.borneBy) === "supplier" && e.supplier
+          : e.borneBy === "supplier" && e.supplier
             ? `Taken off what we owe ${e.supplier.name}`
             : e.ownMoney && e.paidBy
               ? e.repaidOn
@@ -473,7 +483,7 @@ export class LedgerService {
         removed: e.voidedAt ? { at: e.voidedAt, reason: e.voidReason } : null,
       };
     }
-    if (type === "order" || type === "fx_order" || type === "purchase_order" || STORED.ledgerSource.read(type) === "fx_supplier") {
+    if (type === "order" || type === "fx_order" || type === "purchase_order" || type === "fx_supplier") {
       const [orderId, supplierId] = sourceId.split(":") as [string, string | undefined];
       const o = await db.order.findUnique({
         where: { id: orderId },
@@ -578,7 +588,7 @@ export class LedgerService {
           ? await db.party.findFirst({ where: { ...isSupplier, id }, select: { id: true, name: true } })
           : await db.user.findFirst({ where: { id }, select: { id: true, name: true } });
     if (!party) throw new NotFoundError(kind === "customer" ? "Customer" : kind === "supplier" ? "Supplier" : "Person");
-    const accounts = partyAccounts(kind, id);
+    const account = partyAccount(kind, id);
     const sign = partySign(kind);
     const today = this.clock.today();
     const to = q.to ?? today;
@@ -591,7 +601,7 @@ export class LedgerService {
       ? new Set(
           (
             await db.$queryRaw<{ orderId: string }[]>`
-              select l.order_id as "orderId" from ledger_entries l where l.account = any(${accounts}::text[]) and l.order_id is not null and l.date <= ${to}::date
+              select l.order_id as "orderId" from ledger_entries l where l.account = ${account} and l.order_id is not null and l.date <= ${to}::date
                group by l.order_id, l.currency having sum(l.debit - l.credit) = 0`
           ).map((r) => r.orderId),
         )
@@ -599,9 +609,9 @@ export class LedgerService {
     const [openingRows, rows] = await Promise.all([
       db.$queryRaw<{ currency: string; minor: string; base: string }[]>`
         select l.currency::text, sum(l.debit - l.credit)::text as minor, sum(l.debit_base - l.credit_base)::text as base
-          from ledger_entries l where l.account = any(${accounts}::text[]) and l.date < ${from}::date ${pairs} group by 1`,
+          from ledger_entries l where l.account = ${account} and l.date < ${from}::date ${pairs} group by 1`,
       db.$queryRaw<{ id: string }[]>`
-        select l.id from ledger_entries l where l.account = any(${accounts}::text[]) and l.date >= ${from}::date and l.date <= ${to}::date ${pairs}
+        select l.id from ledger_entries l where l.account = ${account} and l.date >= ${from}::date and l.date <= ${to}::date ${pairs}
          order by l.date, l.entry_no, l.line`,
     ]);
     const list = (await db.ledgerEntry.findMany({ where: { id: { in: rows.map((r) => r.id) } } })).sort((a, b) =>
@@ -613,7 +623,7 @@ export class LedgerService {
       ),
     );
     // The other side of each row (a payment: the bank or cash account it went to), as on the entries list.
-    const groupLines = await db.ledgerEntry.findMany({ where: { groupId: { in: [...new Set(list.map((r) => r.groupId))] }, account: { notIn: accounts } } });
+    const groupLines = await db.ledgerEntry.findMany({ where: { groupId: { in: [...new Set(list.map((r) => r.groupId))] }, account: { not: account } } });
     const n = await this.names([...list, ...groupLines]);
     const counterOf = (r: (typeof list)[number]) => {
       const debit = minor(r.debit) > 0 || minor(r.debitBase) > 0;
@@ -649,7 +659,7 @@ export class LedgerService {
         : [];
     return {
       party: { kind, id: party.id, name: party.name, country: "country" in party ? party.country : null },
-      account: accounts[0],
+      account,
       from,
       to,
       mainCurrency: (await this.settings.get()).sales.currency,
@@ -1034,9 +1044,9 @@ export class LedgerService {
   async balances() {
     await this.posting.ensureBuilt();
     const rows = await this.prisma.db.$queryRaw<{ account: string; currency: string; debit: string; credit: string }[]>`
-      select ${STORED_ACCOUNT} as account, currency::text, sum(debit)::text as debit, sum(credit)::text as credit
+      select account, currency::text, sum(debit)::text as debit, sum(credit)::text as credit
         from ledger_entries
-       where account like 'customer:%' or account like 'supplier:%' or account like 'factory:%' or account like 'money:%' or account like 'staff:%'
+       where account like 'customer:%' or account like 'supplier:%' or account like 'money:%' or account like 'staff:%'
        group by 1, 2 order by 1, 2`;
     const n = await this.names(rows.map((r) => ({ account: r.account, customerId: null, supplierId: null, userId: null, orderId: null, moneyAccountId: null })));
     const KIND = { customer: "customer", supplier: "supplier", money: "account", staff: "person" } as const;
@@ -1066,7 +1076,7 @@ export class LedgerService {
     const rows = await db.$queryRaw<
       { account: string; currency: string; minor: string; base: string; debit: string; credit: string; n: number }[]
     >`
-      select ${STORED_ACCOUNT} as account, currency::text, sum(debit - credit)::text as minor, sum(debit_base - credit_base)::text as base,
+      select account, currency::text, sum(debit - credit)::text as minor, sum(debit_base - credit_base)::text as base,
              sum(debit_base)::text as debit, sum(credit_base)::text as credit, count(*)::int as n
         from ledger_entries ${q.to ? Prisma.sql`where date <= ${q.to}::date` : Prisma.empty}
        group by 1, 2 order by 1, 2`;

@@ -1,6 +1,6 @@
 import { Global, Injectable, Module } from "@nestjs/common";
 import { DomainError, ForbiddenError } from "@kebo/utils";
-import { PLAN_FEATURE_KEYS, planFeatureName, type PlanFeature, STORED } from "@kebo/shared";
+import { PLAN_FEATURE_KEYS, planFeatureName, type PlanFeature } from "@kebo/shared";
 import { PrismaService } from "../../database/prisma.service";
 import { CompaniesService } from "./companies.service";
 import { CompanyContext, type CompanyInfo } from "./company-context";
@@ -62,7 +62,7 @@ export class LimitsService {
             name: plan.name,
             maxUsers: plan.maxUsers,
             maxStorageMb: plan.maxStorageMb,
-            features: plan.features.map((f) => STORED.feature.read(f)),
+            features: plan.features,
             priceMinor: plan.priceMinor,
             currency: plan.currency,
             period: plan.period,

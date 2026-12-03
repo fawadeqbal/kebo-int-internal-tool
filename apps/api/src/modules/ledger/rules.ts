@@ -1,5 +1,13 @@
 import { divideMinor, expenseIn, supplierPosition, type Minor, type Rates } from "@kebo/money";
-import { EXPENSE_CATEGORY_LABEL, ledgerAccount as acc, PAYMENT_KIND_LABEL, type ExpenseCategory, type LedgerEntryType, type LedgerSource, type PaymentKind, STORED } from "@kebo/shared";
+import {
+  EXPENSE_CATEGORY_LABEL,
+  ledgerAccount as acc,
+  PAYMENT_KIND_LABEL,
+  type ExpenseCategory,
+  type LedgerEntryType,
+  type LedgerSource,
+  type PaymentKind,
+} from "@kebo/shared";
 import type { ISODate } from "@kebo/utils";
 
 /**
@@ -508,7 +516,7 @@ export function expensePlan(e: ExpenseDoc, ctx: RuleCtx): DocPlan {
     !e.ownMoney &&
     !e.payLater &&
     e.borneBy === "us" &&
-    STORED.step.read(e.step) === "supplier"
+    e.step === "supplier"
   );
   const bill = e.payLater && !staff;
   const from: Line = staff
@@ -534,7 +542,7 @@ export function expensePlan(e: ExpenseDoc, ctx: RuleCtx): DocPlan {
       memo += " (charged to the customer)";
     }
   }
-  if (ctx.expensesOn && o && !o.cancelled && STORED.bearer.read(e.borneBy) === "supplier" && e.supplierId) {
+  if (ctx.expensesOn && o && !o.cancelled && e.borneBy === "supplier" && e.supplierId) {
     // Its currency when the supplier is owed in it, else the supplier's first currency (A→Z), as supplierPosition.
     const owedIn = [...(o.supplierCurrencies.get(e.supplierId) ?? [])].sort();
     const target = owedIn.includes(e.currency) ? e.currency : owedIn[0];
