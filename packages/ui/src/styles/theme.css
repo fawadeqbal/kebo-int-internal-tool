@@ -911,6 +911,16 @@
   }
 }
 
+/* Something under way whose size is not known yet (a PDF being made): a short piece of the line slides across it. */
+@keyframes busy-bar {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+
 /* The welcome splash on the sign-in page: its thin bar fills while it shows. */
 @keyframes splash-bar {
   from {
