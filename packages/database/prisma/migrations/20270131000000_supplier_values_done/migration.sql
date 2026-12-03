@@ -5,11 +5,13 @@
 -- by none of the old ones. History's saved JSON and money submissions' saved bodies stay as they were written (read
 -- through a translation).
 --
--- The tables whose columns or checks change are locked outright (a column's type and a check need it; they are
--- small, so reads wait a moment); the others only against writes. Business tables first, then the ones most requests
--- write last (ledger, facts, history, the bell). If a lock is not had within 15 s, or a request and the migration
--- wait on each other and Postgres stops the migration (it may stop the request instead, which then fails once), the
--- migration stops and changes nothing; run the deploy again
+-- The tables whose columns or checks change are locked outright (a column's type and a check need it: their reads
+-- wait until this commits, while the four tables with a lost reason or a claim status are rewritten and the ledger is
+-- read through once); the others only against writes. Business tables first, then the ones most requests write last
+-- (ledger, facts, history, the bell). An outright lock also waits for long reads (an export; Insights' rebuild and the
+-- ledger's check, on the worker's first tick of the day). If any of the three LOCK statements waits more than 15 s, or
+-- a request and the migration wait on each other and Postgres stops the migration (it may stop the request instead,
+-- which then fails once), the migration stops and changes nothing; run the deploy again
 -- (after `prisma migrate resolve --rolled-back 20270131000000_supplier_values_done`).
 SET LOCAL lock_timeout = '10s';
 SET LOCAL statement_timeout = '15s';
@@ -68,20 +70,26 @@ ALTER TABLE "order_claims" ALTER COLUMN "status" TYPE "ClaimStatus" USING "statu
 ALTER TABLE "order_claims" ALTER COLUMN "status" SET DEFAULT 'open';
 DROP TYPE "ClaimStatus_old";
 
--- 3. The checks allow only today's values, checked against every row.
-ALTER TABLE "attachments" DROP CONSTRAINT "attachments_kind_check",
-  ADD CONSTRAINT "attachments_kind_check" CHECK ("kind" IN ('urs', 'drawing', 'photo', 'specification', 'supplier_quote', 'other'));
-ALTER TABLE "attachments" DROP CONSTRAINT "attachments_step_check",
-  ADD CONSTRAINT "attachments_step_check" CHECK ("step" IS NULL OR "step" IN ('payment', 'supplier', 'production', 'shipping', 'documents', 'delivery'));
-ALTER TABLE "expenses" DROP CONSTRAINT "expenses_step_check",
-  ADD CONSTRAINT "expenses_step_check" CHECK ("step" IS NULL OR "step" IN ('payment', 'supplier', 'production', 'shipping', 'documents', 'delivery'));
-ALTER TABLE "expenses" DROP CONSTRAINT "expenses_borne_by_check",
-  ADD CONSTRAINT "expenses_borne_by_check" CHECK ("borne_by" IN ('us', 'customer', 'supplier'));
--- Borne by the supplier: which one.
-ALTER TABLE "expenses" DROP CONSTRAINT "expenses_borne_by_factory_check",
+-- 3. The checks allow only today's values, checked against every row (one pass per table).
+ALTER TABLE "attachments"
+  DROP CONSTRAINT "attachments_kind_check",
+  ADD CONSTRAINT "attachments_kind_check" CHECK ("kind" IN ('urs', 'drawing', 'photo', 'specification', 'supplier_quote', 'other')),
+  DROP CONSTRAINT "attachments_step_check",
+  ADD CONSTRAINT "attachments_step_check"
+    CHECK ("step" IS NULL OR "step" IN ('payment', 'supplier', 'production', 'shipping', 'documents', 'delivery'));
+ALTER TABLE "expenses"
+  DROP CONSTRAINT "expenses_step_check",
+  ADD CONSTRAINT "expenses_step_check"
+    CHECK ("step" IS NULL OR "step" IN ('payment', 'supplier', 'production', 'shipping', 'documents', 'delivery')),
+  DROP CONSTRAINT "expenses_borne_by_check",
+  ADD CONSTRAINT "expenses_borne_by_check" CHECK ("borne_by" IN ('us', 'customer', 'supplier')),
+  -- Borne by the supplier: which one.
+  DROP CONSTRAINT "expenses_borne_by_factory_check",
   ADD CONSTRAINT "expenses_borne_by_supplier_check" CHECK ("borne_by" <> 'supplier' OR "supplier_id" IS NOT NULL);
-ALTER TABLE "ledger_entries" DROP CONSTRAINT "ledger_entries_source_type_check",
-  ADD CONSTRAINT "ledger_entries_source_type_check" CHECK ("source_type" IN ('order', 'purchase_order', 'movement', 'allocation', 'expense', 'account', 'fx_order', 'fx_supplier'));
+ALTER TABLE "ledger_entries"
+  DROP CONSTRAINT "ledger_entries_source_type_check",
+  ADD CONSTRAINT "ledger_entries_source_type_check"
+    CHECK ("source_type" IN ('order', 'purchase_order', 'movement', 'allocation', 'expense', 'account', 'fx_order', 'fx_supplier'));
 
 ALTER TABLE "expenses" ENABLE TRIGGER "facts_mark";
 ALTER TABLE "inquiries" ENABLE TRIGGER "facts_mark";

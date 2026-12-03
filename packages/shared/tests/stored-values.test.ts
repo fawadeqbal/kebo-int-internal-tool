@@ -18,9 +18,10 @@ import {
   PLAN_FEATURE_KEYS,
 } from "../src";
 
-/** R3b of the rename: the code says supplier and writes it; what is stored may still say factory (R3a wrote it). */
-describe("stored values: read both, write today's (R3b)", () => {
-  it("is R3b: what is written is today's value", () => {
+/** R3c of the rename: the code says supplier and writes it, and that is all that is stored; old words still come
+ *  from old phones and from history's saved JSON, so they are still read. */
+describe("stored values: read both, write today's (R3b and later)", () => {
+  it("is R3b or later: what is written is today's value", () => {
     expect(WRITES_NEW).toBe(true);
   });
 

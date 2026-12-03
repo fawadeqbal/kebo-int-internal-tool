@@ -6,9 +6,9 @@ import { PrismaService } from "../src/database/prisma.service";
 import { withOldStoredValues } from "../src/common/names/old-names";
 
 /**
- * R3b of the rename (stored values): what the API writes is stored the new way ("supplier…"); what it reads may still
- * be stored the old way (R3a wrote it during this deploy, until R3c converts it). Old phone apps send and read the
- * old values.
+ * R3c of the rename (stored values): what the API writes is stored the new way ("supplier…"), and the database holds
+ * and takes only that. Old phone apps still send and read the old values (translated on the way in and out); history's
+ * saved JSON is read through a translation.
  */
 describe("stored values: written the new way, and only those are stored (R3c)", () => {
   let app: INestApplication;
@@ -58,7 +58,9 @@ describe("stored values: written the new way, and only those are stored (R3c)", 
     expect(changes.map((c) => c.lostReason)).toEqual(["supplier_cannot_supply"]);
 
     // The database no longer takes the old value (R3c).
-    await expect(db().inquiry.update({ where: { id: today }, data: { lostReason: "factory_cannot_supply" as never } })).rejects.toThrow();
+    await expect(db().$executeRaw`update inquiries set lost_reason = 'factory_cannot_supply' where id = ${today}::uuid`).rejects.toThrow(
+      /invalid input value for enum/,
+    );
     // A phone app (beta.7 sends no x-names, beta.8 supplier.2) and the web of the day before get the old value.
     const asOldPhone = (await api(app, sana).get(`/inquiries/${today}`).set("user-agent", "Dart/3.9 (dart:io)").expect(200)).body;
     expect(asOldPhone.lostReason).toBe("factory_cannot_supply");
