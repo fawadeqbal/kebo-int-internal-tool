@@ -3,7 +3,7 @@ import type { FlowStep } from "@kebo/shared";
 import { requireUser } from "@/lib/session";
 import { orderDefaultsOf, orderFilesOf, orderFlowOf, orderOf, orderSectionsOf } from "@/features/orders/data";
 import { optional } from "@/components/print/data";
-import { today } from "@/features/orders/components/today";
+import { today } from "@/lib/today";
 
 /**
  * What every rebuilt tab of an order reads (the order without checklists): the order, its flow, where

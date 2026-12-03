@@ -8,13 +8,13 @@ import { orderCustomerContactsOf, orderFilesOf, orderFlowOf, orderMoneyOf, order
 import { optional } from "@/components/print/data";
 import { date } from "@/lib/format";
 import { orderName } from "@/lib/titles";
-import { today } from "@/features/orders/components/today";
+import { today } from "@/lib/today";
 import { MoreMenu, type MenuEntry } from "@/components/common/more-menu";
 import { RecordFrame } from "@/components/records/record-frame";
 import { RecordTop } from "@/components/records/record-page";
 import { OrderSide } from "@/features/orders/sections/order-side";
 import { OrderTabs } from "@/features/orders/sections/order-tabs";
-import { orderCostsSetup } from "@/features/orders/components/costs-data";
+import { orderCostsSetup } from "@/features/orders/costs-data";
 import { orderStepFacts } from "@/features/orders/components/order-facts";
 import { FileToolsProvider } from "@/components/files/file-tools";
 import { OrderDrop } from "@/components/files/order-drop";

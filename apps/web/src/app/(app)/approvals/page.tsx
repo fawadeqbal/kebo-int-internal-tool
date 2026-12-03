@@ -10,7 +10,7 @@ import { date, dateTime, money, timeAgo, whole } from "@/lib/format";
 import type { Submission, SubmissionList, SubmissionStatus } from "@/lib/types-approvals";
 import { ApproveButtons, VerifyChosen, WithdrawButton } from "@/components/money/approval-actions";
 import { approveAction, approveManyAction, sendBackAction, withdrawAction } from "./actions";
-import { today } from "@/features/orders/components/today";
+import { today } from "@/lib/today";
 
 export const metadata = { title: "To verify" };
 

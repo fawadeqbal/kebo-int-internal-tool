@@ -10,7 +10,7 @@ import type { PaperChecks } from "@/lib/types-papers";
 import { backTo, optional } from "@/components/print/data";
 import { OrderDocWindow, type OrderDocItem } from "@/features/orders/components/make-paper";
 import type { Recipient } from "@/components/send/send";
-import { today } from "@/features/orders/components/today";
+import { today } from "@/lib/today";
 import { byStep, docStateOf, orderWindowHref, outOf, rowWindowHref } from "@/lib/doc-links";
 import { UUID } from "@/lib/ids";
 import { titled } from "@/lib/titles";

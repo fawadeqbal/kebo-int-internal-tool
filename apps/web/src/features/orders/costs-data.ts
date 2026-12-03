@@ -5,7 +5,7 @@ import { requireUser } from "@/lib/session";
 import { orderCostsOf, orderMoneyOf, orderOf, orderPeopleOf } from "@/features/orders/data";
 import { optional } from "@/components/print/data";
 import type { CostSetup } from "@/components/money/cost-window";
-import { today } from "./today";
+import { today } from "@/lib/today";
 import { getSettings } from "@/lib/loaders";
 
 /**

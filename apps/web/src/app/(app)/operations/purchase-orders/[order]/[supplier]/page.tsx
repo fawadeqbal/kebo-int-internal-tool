@@ -15,7 +15,7 @@ import { EmptySection, Section } from "@/features/orders/sections/section";
 import { SectionFiles } from "@/features/orders/sections/section-files";
 import { PaySupplierWindow } from "@/features/orders/sections/supplier-windows";
 import { OrderLinesView } from "@/features/orders/components/order-lines";
-import { SidePanelCard, SideSection } from "@/features/orders/components/side-panel-parts";
+import { SidePanelCard, SideSection } from "@/components/records/side-panel-parts";
 import { CustomerMoneyLine, SupplierPlanTable, supplierPlanWords } from "@/features/orders/sections/supplier-plan";
 import { PaymentsList } from "@/features/orders/sections/payments-list";
 import { ROW_LINK } from "@/features/orders/sections/section-window";

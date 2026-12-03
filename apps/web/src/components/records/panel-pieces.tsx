@@ -2,8 +2,8 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { cn, linkClass } from "@kebo/ui";
 import { SideSheet } from "@/components/common/side-sheet";
-import { SideSection } from "@/features/orders/components/side-panel-parts";
-import { SidePanelCard } from "@/features/orders/components/side-panel-parts";
+import { SideSection } from "@/components/records/side-panel-parts";
+import { SidePanelCard } from "@/components/records/side-panel-parts";
 
 /**
  * The record panel's pieces (canvas board "One side panel for every record"): every record's panel is made of the

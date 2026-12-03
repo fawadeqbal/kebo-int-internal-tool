@@ -323,7 +323,7 @@ describe("one of each", () => {
   it("a row that stands for a record opens from a click anywhere on it (Tr href), never only from a link in one cell", () => {
     // A row (<tr>/<Tr>) whose first cells hold a link to a page, with no href on the row itself. Kept: rows whose
     // link opens a file in a new tab (a receipt, an inquiry's files), and the approvals queue (no page of its own).
-    const KEPT = ["orders/cost-sheet.tsx", "deals/inquiry-files.tsx", "inquiries/[id]/files/page.tsx", "approvals/page.tsx"];
+    const KEPT = ["orders/components/cost-sheet.tsx", "deals/inquiry-files.tsx", "inquiries/[id]/files/page.tsx", "approvals/page.tsx"];
     const bad = SOURCES.filter(({ file }) => !KEPT.some((k) => file.replaceAll("\\", "/").includes(k))).flatMap(({ file, text }) => {
       const lines = text.split("\n");
       return lines.flatMap((line, i) => {

@@ -8,7 +8,7 @@ import { EmptySection, Section } from "@/features/orders/sections/section";
 import { SectionFiles } from "@/features/orders/sections/section-files";
 import { ROW_LINK } from "@/features/orders/sections/section-window";
 import { PayCostWindow, RepayWindow } from "@/features/orders/sections/costs-windows";
-import { orderCostsSetup } from "@/features/orders/components/costs-data";
+import { orderCostsSetup } from "@/features/orders/costs-data";
 import { AddCost, ChangeCost } from "@/components/money/cost-window";
 import { costForOf, costKind } from "@/components/money/cost-kinds";
 import { CostSheetTable, OwedBack, paidHow } from "@/features/orders/components/cost-sheet";

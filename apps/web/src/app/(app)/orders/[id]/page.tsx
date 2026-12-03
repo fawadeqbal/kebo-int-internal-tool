@@ -9,7 +9,7 @@ import { orderFilesOf, orderFlowOf, orderMoneyOf, orderOf } from "@/features/ord
 import { orderName } from "@/lib/titles";
 import { date, dayMonth, money, qty } from "@/lib/format";
 import { optional } from "@/components/print/data";
-import { today } from "@/features/orders/components/today";
+import { today } from "@/lib/today";
 import { keyDates } from "@/features/orders/components/order-facts";
 import { BoxFacts, RecordBox } from "@/components/common/record-box";
 import { ItemsBox, type ItemsPhoneRow } from "@/components/records/items-box";

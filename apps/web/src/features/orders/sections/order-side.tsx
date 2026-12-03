@@ -5,7 +5,7 @@ import { orderFlowOf, orderMoneyOf, orderNotesOf, orderOf, orderOpenFollowUpsOf,
 import { optional } from "@/components/print/data";
 import { date, money } from "@/lib/format";
 import { dueText } from "@/components/notes/kinds";
-import { today } from "@/features/orders/components/today";
+import { today } from "@/lib/today";
 import { keyDates, orderPeople } from "@/features/orders/components/order-facts";
 import { PanelCard, PanelFacts, PanelLink, PanelNotes, PanelWho } from "@/components/records/panel-pieces";
 import { QuickNote } from "@/components/notes/note-forms";
