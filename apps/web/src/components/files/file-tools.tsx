@@ -29,7 +29,7 @@ import type { AttachTarget, OrderFile } from "@/lib/types-files";
 import { useFileViewer, type ViewFile } from "@/components/files/viewer";
 import { EmailPanel, ShareNow, type Outgoing, type Recipient } from "@/components/send/send";
 import { emailOutAction, noteSentAction, noteSharedAction } from "@/app/(app)/send-actions";
-import { fileAttachAction, fileRemoveAction, fileUpdateAction } from "@/features/orders/files-actions";
+import { fileAttachAction, fileRemoveAction, fileUpdateAction } from "@/lib/file-actions";
 import { bodyOf } from "@/lib/quiet";
 
 /* ---------------------------------------------------------------- helpers */

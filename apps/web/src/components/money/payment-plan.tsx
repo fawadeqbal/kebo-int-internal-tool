@@ -10,8 +10,8 @@ import type { OrderMoney } from "@/lib/types-money";
 import { requestPrintHref, requestWords } from "@/lib/requests";
 import { SendDialog } from "@/components/money/requests";
 import { RecordPaymentWindow } from "./payment-windows";
-import { ROW_LINK, useOpenFromLink } from "./section-window";
-import { PlanTotals } from "./plan-totals";
+import { ROW_LINK, useOpenFromLink } from "@/components/sections/section-window";
+import { PlanTotals } from "@/components/sections/plan-totals";
 
 type Action = (prev: ActionState, form: FormData) => Promise<ActionState>;
 type Send = (ref: string, prev: ActionState, form: FormData) => Promise<ActionState>;

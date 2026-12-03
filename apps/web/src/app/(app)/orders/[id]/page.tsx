@@ -17,7 +17,7 @@ import { PaperFacts, PaperLayout } from "@/components/records/paper-boxes";
 import { SheetFact, SheetPart } from "@/components/records/phone-items";
 import { Totals } from "@/components/records/totals";
 import type { LineColumn, LineRow } from "@/components/lines/line-table";
-import { SectionFiles } from "@/features/orders/sections/section-files";
+import { SectionFiles } from "@/components/sections/section-files";
 import { AgreedWindow, OrderWindow } from "@/features/orders/sections/overview-windows";
 import { shipByNote } from "@/features/orders/sections/agreed";
 import type { OrderLineView, OrderView } from "@/lib/types-orders";

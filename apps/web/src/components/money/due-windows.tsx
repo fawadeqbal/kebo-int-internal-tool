@@ -2,8 +2,8 @@
 
 import { useCallback } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { PaymentPlanTable } from "@/features/orders/sections/payment-plan";
-import { PaySupplierWindow } from "@/features/orders/sections/supplier-windows";
+import { PaymentPlanTable } from "@/components/money/payment-plan";
+import { PaySupplierWindow } from "@/components/money/supplier-windows";
 
 /**
  * Finance › Receivables & payables: a row's button is a link that names the window to open (?do=pay, ?pay=…);

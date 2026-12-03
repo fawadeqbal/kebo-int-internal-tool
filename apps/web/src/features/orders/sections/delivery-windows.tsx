@@ -7,8 +7,8 @@ import type { ClaimView } from "@/lib/types-flow";
 import { money } from "@/lib/format";
 import { useTime } from "@/lib/time-client";
 import { ClaimForm, ClaimUpdateForm } from "@/features/orders/components/flow-forms";
-import { FormWindow } from "./form-window";
-import { FieldRow, SectionWindow } from "./section-window";
+import { FormWindow } from "@/components/sections/form-window";
+import { FieldRow, SectionWindow } from "@/components/sections/section-window";
 
 type Action = (prev: ActionState, form: FormData) => Promise<ActionState>;
 

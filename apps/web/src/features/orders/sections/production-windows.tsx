@@ -5,7 +5,7 @@ import { daysBetween } from "@kebo/utils";
 import { Field, Input } from "@kebo/ui";
 import type { ActionState } from "@/lib/actions";
 import { useTime } from "@/lib/time-client";
-import { FieldRow, SectionWindow } from "./section-window";
+import { FieldRow, SectionWindow } from "@/components/sections/section-window";
 
 type Action = (prev: ActionState, form: FormData) => Promise<ActionState>;
 

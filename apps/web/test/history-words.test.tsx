@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readableHistory } from "@/components/insights/readable-dates";
+import { readableHistory } from "@/components/common/readable-dates";
 
 const style = { zone: "Asia/Karachi", dateFormat: "dd MMM yyyy", clock: "24h" } as never;
 

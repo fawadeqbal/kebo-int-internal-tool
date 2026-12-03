@@ -119,3 +119,18 @@ describe("guards: the counts only go down", () => {
     expect(known.longFiles.filter((f) => !long.includes(f))).toEqual([]);
   });
 });
+
+describe("guards: shared code stays shared", () => {
+  // What more than one area uses lives in components/ and lib/, so it never reaches into one area's folder.
+  // lib/titles and lib/exports gather every area's records and sheets, so they read the areas' data on purpose.
+  const AREA_IMPORT = /(?:from\s*|import\s*\(?\s*)["'`](?:@\/|(?:\.\.\/)+)features\//;
+  const GATHERS_AREAS = ["lib/titles.ts", "lib/exports.ts"];
+
+  it("components/ and lib/ import nothing from features/", () => {
+    const reaching = files.filter((f) => /^(components|lib)\//.test(f.name) && AREA_IMPORT.test(f.source)).map((f) => f.name);
+    expect(
+      reaching.filter((f) => !GATHERS_AREAS.includes(f)),
+      "Move the piece both areas use into components/ (or lib/), or the shared file into the area",
+    ).toEqual([]);
+  });
+});

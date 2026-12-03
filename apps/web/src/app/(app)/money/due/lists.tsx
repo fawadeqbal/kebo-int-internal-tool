@@ -37,7 +37,7 @@ import type { Receivables } from "@/lib/types-insights";
 import type { OpenBills, ToPayList } from "@/lib/types-money";
 import { optional } from "@/components/print/data";
 import { FilterCard } from "@/components/common/filter-card";
-import { PayCostWindow, RepayWindow } from "@/features/orders/sections/costs-windows";
+import { PayCostWindow, RepayWindow } from "@/components/money/costs-windows";
 import { PaySupplierInList, PlanInList } from "@/components/money/due-windows";
 import { supplierPaymentAction, sendRequestAction } from "../actions";
 import { paymentAction, submitPaymentAction } from "@/features/orders/actions";

@@ -7,7 +7,7 @@ import { bigMoney, change, monthShortOf, percent } from "@/lib/insights-period";
 import type { HomeFigures, HomeStage, Receivables, Reminders } from "@/lib/types-insights";
 import { Delta } from "@/components/insights/frame";
 import { SalesProfitChart } from "@/components/insights/facts-charts";
-import { readableDates } from "@/components/insights/readable-dates";
+import { readableDates } from "@/components/common/readable-dates";
 import { homeSpan, how } from "@/lib/figures";
 
 /*

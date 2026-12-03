@@ -10,8 +10,8 @@ import type { SupplierOwed, SupplierPaymentView } from "@/lib/types-money";
 import type { Person } from "@/lib/types";
 import { SupplierPaymentForm, VoidForm } from "@/components/money/forms";
 import { AttachedFile } from "@/components/money/attachment";
-import { FormWindow } from "./form-window";
-import { FieldRow, SectionWindow } from "./section-window";
+import { FormWindow } from "@/components/sections/form-window";
+import { FieldRow, SectionWindow } from "@/components/sections/section-window";
 
 type Action = (prev: ActionState, form: FormData) => Promise<ActionState>;
 type Fx = Parameters<typeof SupplierPaymentForm>[0]["fx"];

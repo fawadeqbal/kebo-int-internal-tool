@@ -4,7 +4,7 @@ import { Fragment, type ReactNode } from "react";
 import { ArrowRight, ChevronRight, Download, Eye, Lock, Send } from "lucide-react";
 import { BASIS_STEP_LABEL, can, PAPER, RECORD_KIND, RECORD_TITLE, REVISION_STATUS_LABEL, routeFromTerms, SENT_VIA_TEXT, unpricedItems, type BasisStep, type TermsCheck } from "@kebo/shared";
 import { ButtonLink, cn, RULES, Notice } from "@kebo/ui";
-import { PanelButton } from "@/features/orders/components/step-view";
+import { PanelButton } from "@/components/sections/step-view";
 import { BoxFacts, RecordBox } from "@/components/common/record-box";
 import { recordActions } from "@/components/records/actions";
 import { ItemsBox } from "@/components/records/items-box";

@@ -7,7 +7,7 @@ import { dealOf } from "@/features/deals/data";
 import { getPeople } from "@/lib/loaders";
 import type { FollowUpList } from "@/lib/types-notes";
 import { dueText } from "@/components/notes/kinds";
-import { PanelButton } from "@/features/orders/components/step-view";
+import { PanelButton } from "@/components/sections/step-view";
 import { PanelCard, PanelNotes, PanelWho } from "@/components/records/panel-pieces";
 import { assignAction, noteAction } from "@/features/deals/actions";
 import { AssignForm, AssignSelect, NoteForm } from "./panels";

@@ -11,7 +11,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: 
 
 const { sideBySide, shipByNote } = await import("@/features/orders/sections/agreed");
 const { AgreedWindow } = await import("@/features/orders/sections/overview-windows");
-const { SupplierAgreedWindow } = await import("@/features/orders/sections/supplier-windows");
+const { SupplierAgreedWindow } = await import("@/components/money/supplier-windows");
 
 const agreed = (a: Partial<NonNullable<OrderView["agreed"]>> = {}): NonNullable<OrderView["agreed"]> => ({
   copied: true,
