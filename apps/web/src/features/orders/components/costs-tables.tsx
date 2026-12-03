@@ -9,7 +9,7 @@ import type { LineColumn, LineRow } from "@/components/lines/line-table";
 import { lineExport } from "@/components/sheets/line-sheets";
 import { downloadSheet } from "@/components/sheets/excel-menu";
 import type { OrderCosts } from "@/lib/types-money";
-import { COST_FROM, costState } from "./cost-words";
+import { COST_FROM, costState } from "@/components/money/cost-words";
 
 const n2 = (v: string | null) => (v === null ? "" : Number(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 

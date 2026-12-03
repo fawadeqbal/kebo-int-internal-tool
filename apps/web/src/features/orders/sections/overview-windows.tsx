@@ -6,7 +6,7 @@ import { ButtonLink, Field, Input, Textarea } from "@kebo/ui";
 import { PanelSection } from "@/components/common/panel";
 import { LeadField, WarrantyFields } from "@/components/deals/terms-fields";
 import type { ActionState } from "@/lib/actions";
-import { FieldRow, SectionWindow } from "./section-window";
+import { FieldRow, SectionWindow } from "@/components/sections/section-window";
 
 type Action = (prev: ActionState, form: FormData) => Promise<ActionState>;
 

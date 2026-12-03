@@ -5,7 +5,7 @@ import { api } from "@/lib/api";
 import { hasFeature, requireUser } from "@/lib/session";
 import { getPeople, getSettings } from "@/lib/loaders";
 import type { CustomerAccount, ExpenseList } from "@/lib/types-money";
-import { CustomerSpending, WhereMoneyWent } from "@/components/money/customer-spending";
+import { CustomerSpending, WhereMoneyWent } from "@/features/customers/components/customer-spending";
 import { customerOf, customerPaymentsOf } from "@/lib/party-data";
 import { date, companyToday } from "@/lib/format";
 import type { LedgerParty } from "@/lib/types-ledger";

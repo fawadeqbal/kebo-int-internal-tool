@@ -5,14 +5,14 @@ import { optional } from "@/components/print/data";
 import { date } from "@/lib/format";
 import { editsOf } from "@/lib/edit-data";
 import { OrderPage } from "@/features/orders/sections/order-side";
-import { EmptySection, Section } from "@/features/orders/sections/section";
-import { SectionFiles } from "@/features/orders/sections/section-files";
+import { EmptySection, Section } from "@/components/sections/section";
+import { SectionFiles } from "@/components/sections/section-files";
 import { FieldsWindow } from "@/features/orders/sections/fields-window";
 import { AllReceivedWindow } from "@/features/orders/sections/production-windows";
 import { OrderLinesEditor, OrderLinesView } from "@/features/orders/components/order-lines";
-import { PanelButton } from "@/features/orders/components/step-view";
+import { PanelButton } from "@/components/sections/step-view";
 import { supplierTestAction, goodsReceivedAction, readyDateAction } from "@/features/orders/section-actions";
-import { stageData } from "../stage-data";
+import { stageData } from "@/features/orders/stage-data";
 import { orderTitle } from "@/lib/titles";
 
 export const generateMetadata = orderTitle("Production");

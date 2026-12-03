@@ -59,7 +59,7 @@ describe("the email sending page", () => {
 });
 
 describe("Platform settings › where its emails go", async () => {
-  const { InboxCard } = await import("@/components/platform/inbox-card");
+  const { InboxCard } = await import("@/features/platform/components/inbox-card");
   const base = { provider: null, fromName: "", fromEmail: "", host: "", port: null, username: "", hasSecret: false, serverDefault: false, enabled: false } as const;
 
   it("shows the addresses set here, one a line, and where they go now", () => {

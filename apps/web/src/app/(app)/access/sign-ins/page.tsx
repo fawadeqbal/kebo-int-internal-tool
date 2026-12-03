@@ -5,7 +5,7 @@ import { crumbsFor } from "@/lib/nav";
 import { api } from "@/lib/api";
 import type { Paged } from "@/lib/types";
 import type { SignInRow } from "@/lib/types-people";
-import { SignInList } from "@/components/security/sign-in-list";
+import { SignInList } from "@/features/access/components/sign-in-list";
 import { getPeople } from "@/lib/loaders";
 import { FilterCard } from "@/components/common/filter-card";
 

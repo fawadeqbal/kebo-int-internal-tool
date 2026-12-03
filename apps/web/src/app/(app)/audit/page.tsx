@@ -5,7 +5,7 @@ import { DataTable } from "@/components/common/data-table";
 import { FilterCard } from "@/components/common/filter-card";
 import { RowMenu, type MenuEntry } from "@/components/common/more-menu";
 import { api } from "@/lib/api";
-import { readableHistory } from "@/components/insights/readable-dates";
+import { readableHistory } from "@/components/common/readable-dates";
 import { ExportCsv } from "@/components/sheets/export-link";
 import { cardSentences, fieldLabel, hiddenChange, isCardEdit, valueText } from "@/components/common/history-words";
 import { MessageSquareQuote } from "lucide-react";

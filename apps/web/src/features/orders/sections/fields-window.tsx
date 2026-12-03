@@ -4,10 +4,10 @@ import { useState, type ReactNode } from "react";
 import type { OrderSection } from "@kebo/shared";
 import { cn, RULES } from "@kebo/ui";
 import { SidePanel, WhatHappens } from "@/components/common/panel";
-import { FieldsForm, type DetailField } from "@/features/orders/components/step-view";
+import { FieldsForm, type DetailField } from "@/components/sections/step-view";
 import type { ActionState } from "@/lib/actions";
-import { useOpenFromLink, WindowOpener, type WindowButton } from "./section-window";
-import { WindowFiles } from "./section-files";
+import { useOpenFromLink, WindowOpener, type WindowButton } from "@/components/sections/section-window";
+import { WindowFiles } from "@/components/sections/section-files";
 
 type Action = (prev: ActionState, form: FormData) => Promise<ActionState>;
 

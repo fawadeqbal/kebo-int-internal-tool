@@ -1,6 +1,6 @@
 import { CHANNEL_LABEL } from "@kebo/shared";
 import { apiFetch } from "@/lib/api";
-import { excelRefusal } from "@/app/sheets/guard";
+import { excelRefusal } from "@/lib/sheets-guard";
 import type { ReportView } from "@/lib/types-deals";
 import { PROFIT_LABEL } from "@kebo/money";
 import { bodyOf } from "@/lib/quiet";

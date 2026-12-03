@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
-import { MoneyHero } from "@/components/money/money-hero";
+import { MoneyHero } from "@/features/money/components/money-hero";
 
 // Every payment page opens with its amount: signed by which way the money went, and in the main currency too when foreign.
 describe("the amount on a payment page", () => {

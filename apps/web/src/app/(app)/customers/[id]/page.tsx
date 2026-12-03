@@ -15,10 +15,10 @@ import { OpenPanelButton } from "@/components/common/panel";
 import { DetailsCard } from "@/components/common/record";
 import { RecordLanding } from "@/components/common/record-nav";
 import { getSettings } from "@/lib/loaders";
-import { saveCustomerAction } from "../actions";
+import { saveCustomerAction } from "@/features/customers/actions";
 
-import { CustomerPanel } from "../customer-panel";
-import { currenciesFrom } from "../currencies";
+import { CustomerPanel } from "@/features/customers/components/customer-panel";
+import { currenciesFrom } from "@/features/customers/currencies";
 import { customerTitle } from "@/lib/titles";
 import { BoxNote } from "@/components/common/record-box";
 import { dataOf, failedWhat, part } from "@/lib/part";

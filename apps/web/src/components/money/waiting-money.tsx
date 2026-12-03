@@ -5,7 +5,7 @@ import { api } from "@/lib/api";
 import { date, dateTime, money } from "@/lib/format";
 import type { Submission, SubmissionList } from "@/lib/types-approvals";
 import { ApproveButtons, WithdrawButton } from "@/components/money/approval-actions";
-import { approveAction, sendBackAction, withdrawAction } from "@/app/(app)/approvals/actions";
+import { approveAction, sendBackAction, withdrawAction } from "@/lib/approval-actions";
 import { isFailed, part } from "@/lib/part";
 import { CouldNotLoad } from "@/components/common/could-not-load";
 

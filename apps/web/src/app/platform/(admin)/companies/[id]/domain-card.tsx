@@ -4,7 +4,7 @@ import { DiagnosisList, DiagnosisVerdict } from "@/components/domains/diagnosis"
 import { platformApi } from "@/lib/api";
 import { date, timeAgo } from "@/lib/format";
 import { CopyText, PlatformCheckDomain, PlatformConnectDomain, PlatformRemoveDomain } from "./domain-forms";
-import type { PlatformDomainView } from "./domain-types";
+import type { PlatformDomainView } from "@/features/platform/domain-types";
 import { isFailed, part } from "@/lib/part";
 import { CouldNotLoad } from "@/components/common/could-not-load";
 

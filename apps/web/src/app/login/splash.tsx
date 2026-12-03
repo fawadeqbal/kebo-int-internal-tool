@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { WELCOMED_COOKIE } from "@/lib/welcome";
+import { WELCOMED_COOKIE } from "@/features/login/welcome";
 
 const SHOW_MS = 1200;
 const FADE_MS = 400;

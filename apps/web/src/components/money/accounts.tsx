@@ -4,7 +4,7 @@ import { createContext, useContext, useState, useSyncExternalStore, useTransitio
 import { useRouter } from "next/navigation";
 import { MONEY_ACCOUNT_KIND_LABEL, MONEY_ACCOUNT_KINDS, PAYMENT_METHOD_LABEL, type MoneyAccountKind, type PaymentMethod } from "@kebo/shared";
 import { Button, Field, Input, Select } from "@kebo/ui";
-import { quickAccountAction } from "@/app/(app)/money/actions";
+import { quickAccountAction } from "@/lib/money-actions";
 
 /** One of our accounts, as offered when money is recorded. */
 export interface AccountOption {

@@ -31,17 +31,17 @@ import { api } from "@/lib/api";
 import { date, money, num2 as n2 } from "@/lib/format";
 
 import { getPeople, getSettings } from "@/lib/loaders";
-import { orderMoneyAloneOf, orderAloneOf, orderPaymentsOf } from "@/features/orders/data";
+import { orderMoneyAloneOf, orderAloneOf, orderPaymentsOf } from "@/lib/order-reads";
 import { hasFeature, type Me } from "@/lib/session";
 import type { Receivables } from "@/lib/types-insights";
 import type { OpenBills, ToPayList } from "@/lib/types-money";
 import { optional } from "@/components/print/data";
 import { FilterCard } from "@/components/common/filter-card";
-import { PayCostWindow, RepayWindow } from "@/features/orders/sections/costs-windows";
-import { PaySupplierInList, PlanInList } from "@/components/money/due-windows";
-import { supplierPaymentAction, sendRequestAction } from "../actions";
-import { paymentAction, submitPaymentAction } from "@/features/orders/actions";
-import { moneyTile } from "@/lib/money-tile";
+import { PayCostWindow, RepayWindow } from "@/components/money/costs-windows";
+import { PaySupplierInList, PlanInList } from "@/features/money/components/due-windows";
+import { supplierPaymentAction, sendRequestAction } from "@/lib/money-actions";
+import { paymentAction, submitPaymentAction } from "@/lib/payment-actions";
+import { moneyTile } from "@/features/money/money-tile";
 
 const HERE = "/money/due";
 /** Payables: its own page since 22 Nov 2026 (it was a side of this one). */

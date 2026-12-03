@@ -12,7 +12,7 @@ import { useExcelAllowed } from "@/components/common/features";
 import { FloatingMenu } from "@/components/common/floating";
 import { ReasonDialog } from "@/components/edits/edits";
 import { SelectBar, useSelection } from "@/components/lists/selection";
-import { manyInquiriesAction, type ManyInquiries } from "../actions";
+import { manyInquiriesAction, type ManyInquiries } from "@/features/deals/actions";
 
 /** What the bar needs to know of each row on the page. */
 export interface BarRow {

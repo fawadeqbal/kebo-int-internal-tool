@@ -5,9 +5,9 @@ import { PageHeader, RULES } from "@kebo/ui";
 import { api } from "@/lib/api";
 import { crumbsFor, labelFor } from "@/lib/nav";
 import { requirePermission } from "@/lib/session";
-import { saveSettingsAction } from "./actions";
+import { saveSettingsAction } from "@/features/settings/actions";
 import { SettingsCards } from "./cards";
-import { SETTING_GROUPS } from "./groups";
+import { SETTING_GROUPS } from "@/features/settings/groups";
 import { getSettings } from "@/lib/loaders";
 
 /**

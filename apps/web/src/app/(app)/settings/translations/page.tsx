@@ -5,7 +5,7 @@ import { crumbsFor, labelFor } from "@/lib/nav";
 import { requirePermission, requireUser } from "@/lib/session";
 import { getSettings } from "@/lib/loaders";
 import { SettingsCards } from "../cards";
-import { saveSettingsAction } from "../actions";
+import { saveSettingsAction } from "@/features/settings/actions";
 import { TranslationList } from "./list";
 import { SettingsCardsFrame } from "../section";
 

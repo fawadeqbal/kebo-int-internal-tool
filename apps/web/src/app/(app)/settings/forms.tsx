@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { restateRates } from "@kebo/money";
 import { brandMarkOf, CURRENCIES, CURRENCY_LABEL } from "@kebo/shared";
 import { Checkbox, cn, Field, Input, Select, Textarea } from "@kebo/ui";
-import type { SettingField } from "./groups";
+import type { SettingField } from "@/features/settings/groups";
 import { useTime } from "@/lib/time-client";
 
 /** A picture made at most `max` pixels wide and high (keeps its shape), as a PNG data URL. */

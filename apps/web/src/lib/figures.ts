@@ -78,7 +78,7 @@ export const how = {
       `${TODAY_RATE(c)} Each currency's own total is shown too.`,
     ].join("\n"),
 
-  /* -------------------------------------------- Reports › Profit (lib/insights-data.ts loadProfit) */
+  /* -------------------------------------------- Reports › Profit (features/reports/data.ts loadProfit) */
 
   costsOfOrders: (s: Span, c: string) =>
     [
@@ -115,7 +115,7 @@ export const how = {
 
   net: (s: Span) => `Came in less went out, ${s.days}. Money moved between our own accounts is in neither.`,
 
-  /* -------------------------------------------- Reports › Customers (lib/insights-data.ts loadCustomers) */
+  /* -------------------------------------------- Reports › Customers (features/reports/data.ts loadCustomers) */
 
   customersWhoOrdered: (s: Span) =>
     [
@@ -202,7 +202,7 @@ export const how = {
   toPaySoon:
     "What we owe suppliers with a part late or due in the next 7 days, and every bill and person to pay back that waits now, each in its own currency. The most days late first.",
 
-  /** Reports › Overview: orders of the period still open, margin under 10 (lib/insights-data.ts loadOverview). */
+  /** Reports › Overview: orders of the period still open, margin under 10 (features/reports/data.ts loadOverview). */
   thinOfPeriod: (s: Span) =>
     `The orders dated ${s.days} that are still open, whose profit now is under 10% of what was sold on items with a cost, the lowest first. Profit now: what the order was sold for, less what it costs as known today (as on its Costs tab).`,
 

@@ -6,7 +6,7 @@ import { Camera, Plus } from "lucide-react";
 import { insidePackage, itemPacked, tooBigForContainer, type CaseRow } from "@kebo/shared";
 import { Badge, Button, cn, Dash, RULES } from "@kebo/ui";
 import { uploadToOrder, useFileTools } from "@/components/files/file-tools";
-import { useSectionFiles } from "@/features/orders/sections/section-files";
+import { useSectionFiles } from "@/components/sections/section-files";
 import type { LineColumn, LineRow } from "@/components/lines/line-table";
 import { ItemsBody, type ItemsPhoneRow } from "@/components/records/items-box";
 import type { LineCase, OrderLineView } from "@/lib/types-orders";

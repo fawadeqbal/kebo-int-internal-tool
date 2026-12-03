@@ -1,6 +1,6 @@
-import { AuthShell } from "@/app/login/auth-shell";
+import { AuthShell } from "@/components/auth/auth-shell";
 import { FindCompanyForm } from "./form";
-import { sitePath } from "../links";
+import { sitePath } from "@/features/site/links";
 
 export const metadata = { title: "Sign in" };
 

@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { api } from "@/lib/api";
 import { attempt, formValues, reasonOf, type ActionState } from "@/lib/actions";
 import type { OrderView } from "@/lib/types-orders";
-import { paymentAction } from "./actions";
+import { paymentAction } from "@/lib/payment-actions";
 
 /**
  * What the windows of an order's sections send (the order without checklists) where no action existed:

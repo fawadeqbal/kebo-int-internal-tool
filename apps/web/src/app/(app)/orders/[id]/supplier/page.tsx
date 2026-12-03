@@ -8,27 +8,27 @@ import { orderMoneyOf, orderPeopleOf, orderPurchaseOrdersOf } from "@/features/o
 import { optional } from "@/components/print/data";
 import { date, dayMonth, money, plural } from "@/lib/format";
 import { OrderPage } from "@/features/orders/sections/order-side";
-import { EmptySection, Section } from "@/features/orders/sections/section";
-import { SectionFiles } from "@/features/orders/sections/section-files";
+import { EmptySection, Section } from "@/components/sections/section";
+import { SectionFiles } from "@/components/sections/section-files";
 import {
   ChangeSupplierPaymentWindow,
   SupplierAgreedWindow,
   SupplierOrderWindow,
   PaySupplierWindow,
-} from "@/features/orders/sections/supplier-windows";
+} from "@/components/money/supplier-windows";
 import { BoxFacts } from "@/components/common/record-box";
 import { SendForm, type PurchaseOrderView } from "@/features/orders/components/purchase-order-card";
 import { OrderLinesView } from "@/features/orders/components/order-lines";
-import { PanelButton } from "@/features/orders/components/step-view";
-import { SupplierPlanWindow } from "@/components/money/plan-editor";
-import { CustomerMoneyLine, SupplierPlanTable, supplierPlanWords, theirInvoices } from "@/features/orders/sections/supplier-plan";
+import { PanelButton } from "@/components/sections/step-view";
+import { SupplierPlanWindow } from "@/features/orders/components/plan-editor";
+import { CustomerMoneyLine, SupplierPlanTable, supplierPlanWords, theirInvoices } from "@/components/money/supplier-plan";
 import { PaymentsList } from "@/features/orders/sections/payments-list";
-import { ROW_LINK } from "@/features/orders/sections/section-window";
-import { supplierPaymentAction, supplierPlanAction, removePaymentFileAction, voidSupplierPaymentAction } from "../../../money/actions";
+import { ROW_LINK } from "@/components/sections/section-window";
+import { supplierPaymentAction, supplierPlanAction, removePaymentFileAction, voidSupplierPaymentAction } from "@/lib/money-actions";
 import { sendPurchaseOrderAction } from "@/features/orders/flow-actions";
 import { supplierTermsAction } from "@/features/orders/actions";
 import { fieldsAction } from "@/features/orders/light-actions";
-import { stageData } from "../stage-data";
+import { stageData } from "@/features/orders/stage-data";
 import { orderTitle } from "@/lib/titles";
 import { BoxNote } from "@/components/common/record-box";
 

@@ -6,7 +6,7 @@ import { Field, Input, Select, Textarea, Notice } from "@kebo/ui";
 import { SubmitButton } from "@kebo/ui/client";
 import type { LeadOrigin } from "@kebo/shared";
 import { OriginFields } from "@/components/site/origin-fields";
-import { requestDemoAction } from "./actions";
+import { requestDemoAction } from "@/features/site/demo-actions";
 
 export function RequestDemoForm({ origin }: { origin: LeadOrigin }) {
   const [state, action] = useActionState(requestDemoAction, {});

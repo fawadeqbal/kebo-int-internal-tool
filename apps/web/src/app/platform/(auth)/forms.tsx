@@ -3,9 +3,9 @@
 import { useActionState } from "react";
 import { Field, Input, Notice } from "@kebo/ui";
 import { SubmitButton } from "@kebo/ui/client";
-import { platformLoginAction, platformTwoStepAction } from "../actions";
+import { platformLoginAction, platformTwoStepAction } from "@/features/platform/actions";
 import { PasswordInput } from "@/components/common/password-input";
-import { TwoStepForm } from "@/app/login/forms";
+import { TwoStepForm } from "@/components/auth/sign-in-forms";
 
 export function PlatformLoginForm() {
   const [state, action] = useActionState(platformLoginAction, {});

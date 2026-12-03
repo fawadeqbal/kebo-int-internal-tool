@@ -10,13 +10,13 @@ import { requirePermission } from "@/lib/session";
 import type { ExpenseList, RepeatingCosts } from "@/lib/types-money";
 import { PlanOff } from "@/components/common/plan-off";
 import { ExportCsv } from "@/components/sheets/export-link";
-import { Section } from "@/features/orders/sections/section";
-import { ExpenseList as Costs } from "@/components/money/expense-list";
-import { RepeatingRow } from "@/components/money/company-costs";
+import { Section } from "@/components/sections/section";
+import { ExpenseList as Costs } from "@/features/money/components/expense-list";
+import { RepeatingRow } from "@/features/money/components/company-costs";
 import { AddCost, type CostSetup } from "@/components/money/cost-window";
 import { COMPANY } from "@/components/money/cost-kinds";
-import { companyKind } from "@/components/money/company-kinds";
-import { moneyAccess } from "../../finance/sections";
+import { companyKind } from "@/features/money/components/company-kinds";
+import { moneyAccess } from "@/features/money/components/treasury";
 import { FilterCard } from "@/components/common/filter-card";
 
 export const metadata = { title: "Expenses" };

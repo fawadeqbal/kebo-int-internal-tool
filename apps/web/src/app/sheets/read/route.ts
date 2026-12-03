@@ -1,6 +1,6 @@
 import { readSheet, SheetError } from "@/lib/sheets";
 import { SHEET_LIMITS } from "@/lib/sheet-spec";
-import { sheetGuard } from "../guard";
+import { sheetGuard } from "@/lib/sheets-guard";
 
 /**
  * Reads an uploaded Excel or CSV file and returns its headings and rows as

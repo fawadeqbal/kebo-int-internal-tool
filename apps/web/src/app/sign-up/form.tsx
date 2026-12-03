@@ -6,7 +6,7 @@ import { useActionState, useRef, useState } from "react";
 import { MailCheck } from "lucide-react";
 import { Field, Input, Notice } from "@kebo/ui";
 import { SubmitButton } from "@kebo/ui/client";
-import { signUpAction, slugCheckAction } from "./actions";
+import { signUpAction, slugCheckAction } from "@/features/site/sign-up-actions";
 import { PasswordInput } from "@/components/common/password-input";
 
 export function SignUpForm({ trialDays, origin }: { trialDays: number; origin: LeadOrigin }) {

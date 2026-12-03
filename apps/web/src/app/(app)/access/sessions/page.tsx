@@ -7,8 +7,8 @@ import type { SessionRow } from "@/lib/types-people";
 import type { Paged } from "@/lib/types";
 import { FilterCard } from "@/components/common/filter-card";
 import { ConfirmAction } from "@/components/people/confirm-action";
-import { SessionList } from "@/components/security/session-list";
-import { endSessionAction, signOutEverywhereAction } from "../actions";
+import { SessionList } from "@/features/access/components/session-list";
+import { endSessionAction, signOutEverywhereAction } from "@/features/access/actions";
 import { getPeople } from "@/lib/loaders";
 
 export const metadata = { title: "Active sessions" };

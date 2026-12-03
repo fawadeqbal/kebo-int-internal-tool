@@ -24,12 +24,12 @@ import {
   type WindowItem,
 } from "@/components/window/doc-window";
 import { EmailButton, ShareButton, type Outgoing, type Recipient } from "@/components/send/send";
-import { emailOutAction, noteSentAction, noteSharedAction, type Going } from "@/app/(app)/send-actions";
+import { emailOutAction, noteSentAction, noteSharedAction, type Going } from "@/lib/send-actions";
 import { orderWindowHref } from "@/lib/doc-links";
 import type { ActionState } from "@/lib/actions";
 import type { HsLine, PaperChecks } from "@/lib/types-papers";
 import type { PaperOp } from "@/features/orders/papers-actions";
-import { ownDocumentAction, paperDeleteDraftAction } from "@/features/orders/files-actions";
+import { ownDocumentAction, paperDeleteDraftAction } from "@/lib/file-actions";
 import { useTime } from "@/lib/time-client";
 import type { PaperLineRow } from "./papers-table";
 import { RecordForm } from "./papers-card";

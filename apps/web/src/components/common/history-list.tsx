@@ -2,7 +2,7 @@ import { MessageSquareQuote } from "lucide-react";
 import { cn, Table, Td, Th, THead, Tr, RULES } from "@kebo/ui";
 import type { HistoryEntry } from "@/lib/types";
 import { dateTime } from "@/lib/format";
-import { readableHistory } from "@/components/insights/readable-dates";
+import { readableHistory } from "@/components/common/readable-dates";
 import { fieldLabel, hiddenChange, shown } from "@/components/common/history-words";
 
 const AREA: Record<string, string> = {
