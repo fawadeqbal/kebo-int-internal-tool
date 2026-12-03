@@ -41,7 +41,7 @@ import { PayCostWindow, RepayWindow } from "@/components/money/costs-windows";
 import { PaySupplierInList, PlanInList } from "@/features/money/components/due-windows";
 import { supplierPaymentAction, sendRequestAction } from "@/lib/money-actions";
 import { paymentAction, submitPaymentAction } from "@/lib/payment-actions";
-import { moneyTile } from "@/lib/money-tile";
+import { moneyTile } from "@/features/money/money-tile";
 
 const HERE = "/money/due";
 /** Payables: its own page since 22 Nov 2026 (it was a side of this one). */

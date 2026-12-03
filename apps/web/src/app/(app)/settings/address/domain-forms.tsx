@@ -8,7 +8,7 @@ import { SubmitButton, toast } from "@kebo/ui/client";
 import { ActionForm } from "@/components/common/action-form";
 import { ConfirmDialog } from "@/components/common/dialog";
 import { PANEL_FORM, PanelBody, PanelKeys, SidePanel, useSidePanel, WhatHappens, WindowFooter } from "@/components/common/panel";
-import { checkDomainAction, connectDomainAction, removeDomainAction } from "./actions";
+import { checkDomainAction, connectDomainAction, removeDomainAction } from "@/features/settings/address-actions";
 
 /** "+ Connect a domain" in the card's header, and the window it opens (?panel=own-domain). */
 export function ConnectDomain({ ours }: { ours: string }) {

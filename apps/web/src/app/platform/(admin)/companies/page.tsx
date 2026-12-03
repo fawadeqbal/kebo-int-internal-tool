@@ -9,7 +9,7 @@ import { date, dateTime, timeAgo } from "@/lib/format";
 import type { CompanyRow } from "@/lib/types-platform";
 import { DataTable } from "@/components/common/data-table";
 import { RowMenu, type MenuEntry } from "@/components/common/more-menu";
-import { BillingBadge, CompanyStatusBadge, KindBadge } from "@/components/platform/badges";
+import { BillingBadge, CompanyStatusBadge, KindBadge } from "@/features/platform/components/badges";
 
 export const metadata = { title: "Companies & demos" };
 

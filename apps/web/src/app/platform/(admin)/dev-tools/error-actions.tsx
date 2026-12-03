@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { Check, Copy, RotateCcw } from "lucide-react";
 import type { DevError } from "@kebo/shared";
 import { Button } from "@kebo/ui";
-import { markErrorAction } from "./actions";
+import { markErrorAction } from "@/features/platform/dev-tools-actions";
 
 /** The error as one block of text to paste to Claude: what, where, how often, and the stack. */
 export function CopyForClaude({ error: e }: { error: DevError }) {

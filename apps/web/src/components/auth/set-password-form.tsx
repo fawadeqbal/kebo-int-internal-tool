@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import { Field, Input, Notice } from "@kebo/ui";
 import { SubmitButton } from "@kebo/ui/client";
-import { setPasswordAction } from "./actions";
+import { setPasswordAction } from "@/lib/password-actions";
 import { PasswordInput } from "@/components/common/password-input";
 
 export function SetPasswordForm({ token, email, platform = false }: { token: string; email: string; platform?: boolean }) {

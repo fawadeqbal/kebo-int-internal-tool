@@ -1,5 +1,5 @@
-import { AuthShell } from "@/app/login/auth-shell";
-import { SetPasswordForm } from "@/app/set-password/form";
+import { AuthShell } from "@/components/auth/auth-shell";
+import { SetPasswordForm } from "@/components/auth/set-password-form";
 
 export const metadata = { title: "Set your password" };
 

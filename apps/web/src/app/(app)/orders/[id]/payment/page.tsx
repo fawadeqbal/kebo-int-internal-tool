@@ -17,7 +17,7 @@ import { bankContractAction, routeAction } from "@/features/orders/flow-actions"
 import { useCreditAction } from "@/features/orders/actions";
 import { paymentAction, submitPaymentAction } from "@/lib/payment-actions";
 import { WaitingToVerify } from "@/components/money/waiting-money";
-import { stageData } from "../stage-data";
+import { stageData } from "@/features/orders/stage-data";
 import { orderTitle } from "@/lib/titles";
 import { BoxNote } from "@/components/common/record-box";
 import { RULES, cn } from "@kebo/ui";

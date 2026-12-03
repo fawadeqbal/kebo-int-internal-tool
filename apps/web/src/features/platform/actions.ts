@@ -4,9 +4,9 @@ import QRCode from "qrcode";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { api, apiFetch, platformApi, PLATFORM_COOKIE, SESSION_COOKIE } from "@/lib/api";
-import { attempt, formValues, newPasswordProblems, type ActionState } from "@/lib/actions";
-import { FLASH_COOKIE } from "@/lib/platform";
+import { apiFetch, platformApi, PLATFORM_COOKIE, SESSION_COOKIE } from "@/lib/api";
+import { attempt, formValues, newPasswordProblems, withoutValues, type ActionState } from "@/lib/actions";
+import { FLASH_COOKIE } from "@/features/platform/admin";
 import { bestEffort, bodyOf, type Refusal } from "@/lib/quiet";
 
 const cookieOptions = (maxAge: number) => ({
@@ -16,8 +16,6 @@ const cookieOptions = (maxAge: number) => ({
   path: "/",
   maxAge,
 });
-/** Passwords are never sent back to the browser. */
-const forget = (r: ActionState): ActionState => ({ ...r, values: undefined });
 const num = (v: string | undefined) => (v === undefined || v.trim() === "" ? null : Number(v));
 const bool = (v: string | undefined) => v === "on" || v === "true" || v === "1";
 
@@ -67,7 +65,7 @@ export async function platformStartTwoStepAction(_prev: ActionState, _form: Form
 }
 
 export async function platformConfirmTwoStepAction(_prev: ActionState, form: FormData): Promise<ActionState> {
-  return forget(
+  return withoutValues(
     await attempt(form, () => platformApi.post("/auth/two-step/confirm", { code: formValues(form).code }), "Two-step sign-in is on."),
   );
 }
@@ -81,7 +79,7 @@ export async function platformPasswordAction(_prev: ActionState, form: FormData)
   const v = formValues(form);
   const problems = newPasswordProblems(v);
   if (problems) return problems;
-  return forget(
+  return withoutValues(
     await attempt(
       form,
       () => platformApi.post("/auth/password", { current: v.current, next: v.next }),
@@ -99,15 +97,6 @@ export async function openCompanyAction(id: string) {
   if (r.enterUrl) redirect(r.enterUrl);
   (await cookies()).set(SESSION_COOKIE, r.token, cookieOptions(r.expiresInSeconds));
   redirect("/dashboard");
-}
-
-/** Leave the company the platform admin opened: back to the platform, on that company's page. */
-export async function leaveCompanyAction(slug?: string) {
-  await bestEffort("signing out of the company at the API (the cookie is cleared anyway)", api.post("/auth/logout"));
-  (await cookies()).set(SESSION_COOKIE, "", cookieOptions(0));
-  const base = process.env.BASE_DOMAIN;
-  const list = `/platform/companies${slug && /^[a-z0-9-]{1,63}$/.test(slug) ? `?from=${slug}` : ""}`;
-  redirect(base ? `https://admin.${base}${list}` : list);
 }
 
 /* ---------------------------------------------------------------- companies */

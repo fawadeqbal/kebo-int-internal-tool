@@ -14,7 +14,7 @@ import { costForOf, costKind } from "@/components/money/cost-kinds";
 import { CostSheetTable, OwedBack, paidHow } from "@/components/money/cost-sheet";
 import { CostsExcel } from "@/features/orders/components/costs-tables";
 import { costState } from "@/components/money/cost-words";
-import { stageData } from "../stage-data";
+import { stageData } from "@/features/orders/stage-data";
 import { orderTitle } from "@/lib/titles";
 import { RecordBox } from "@/components/common/record-box";
 

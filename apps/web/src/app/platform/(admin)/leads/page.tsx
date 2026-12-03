@@ -8,7 +8,7 @@ import { date, timeAgo } from "@/lib/format";
 import type { LeadRow } from "@/lib/types-platform";
 import { DataTable } from "@/components/common/data-table";
 import { RowMenu, type MenuEntry } from "@/components/common/more-menu";
-import { CompanyStatusBadge, LeadStatusBadge } from "@/components/platform/badges";
+import { CompanyStatusBadge, LeadStatusBadge } from "@/features/platform/components/badges";
 
 export const metadata = { title: "Client inquiries" };
 

@@ -9,9 +9,9 @@ import { api } from "@/lib/api";
 import { requirePermission } from "@/lib/session";
 import { timeAgo, countOf } from "@/lib/format";
 import type { RoleRow, UserRow } from "@/lib/types-people";
-import { RoleBadge } from "@/components/people/role-badge";
-import { TwoStepRemind } from "@/components/people/two-step-remind";
-import { createUserAction, remindTwoStepAction, setActiveAction } from "../actions";
+import { RoleBadge } from "@/features/users/components/role-badge";
+import { TwoStepRemind } from "@/features/users/components/two-step-remind";
+import { createUserAction, remindTwoStepAction, setActiveAction } from "@/features/users/actions";
 import { NewUserPanel } from "../forms";
 import { crumbsFor } from "@/lib/nav";
 

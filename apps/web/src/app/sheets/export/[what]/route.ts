@@ -3,7 +3,7 @@ import { ExportNotFound, EXPORTS, type ExportKind } from "@/lib/exports";
 import { writeSheet } from "@/lib/sheets";
 import { withCompanyTime } from "@/lib/route-time";
 import type { SheetSpec } from "@/lib/sheet-spec";
-import { excelRefusal } from "../../guard";
+import { excelRefusal } from "@/lib/sheets-guard";
 
 /**
  * A list as an Excel file, with the filters on screen (?q=…&stage=…): every

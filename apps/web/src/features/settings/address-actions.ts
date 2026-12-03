@@ -7,7 +7,7 @@ import type { OwnDomainView } from "@kebo/shared";
 import { api, ApiError } from "@/lib/api";
 import { attempt, formValues, type ActionState } from "@/lib/actions";
 import { dataOf, part } from "@/lib/part";
-import type { AddressView } from "./types";
+import type { AddressView } from "@/features/settings/address-types";
 
 /** Whether a short name is free (the live check while typing). */
 export async function checkAddressAction(slug: string): Promise<AddressView["check"]> {

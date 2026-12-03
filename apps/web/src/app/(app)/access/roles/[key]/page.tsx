@@ -11,7 +11,7 @@ import { timeAgo } from "@/lib/format";
 import type { RoleDetail, RoleRow } from "@/lib/types-people";
 import { MoreMenu } from "@/components/common/more-menu";
 import { OpenPanelButton } from "@/components/common/panel";
-import { deleteRoleAction, updateRoleAction } from "../../actions";
+import { deleteRoleAction, updateRoleAction } from "@/features/access/actions";
 import { RolePanel } from "../../role-form";
 
 export async function generateMetadata({ params }: { params: Promise<{ key: string }> }) {

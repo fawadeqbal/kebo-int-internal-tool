@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { Notice, linkClass, cn } from "@kebo/ui";
 import { apiFetch } from "@/lib/api";
-import { AuthShell } from "@/app/login/auth-shell";
-import { SetPasswordForm } from "./form";
+import { AuthShell } from "@/components/auth/auth-shell";
+import { SetPasswordForm } from "@/components/auth/set-password-form";
 
 export const metadata = { title: "Set your password" };
 

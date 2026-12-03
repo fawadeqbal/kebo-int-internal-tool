@@ -4,7 +4,7 @@ import { Field, Input, Select, Textarea } from "@kebo/ui";
 import { SubmitButton } from "@kebo/ui/client";
 import { ActionForm } from "@/components/common/action-form";
 import { FormButtons } from "@/components/common/route-window";
-import { createLeadAction } from "@/app/platform/actions";
+import { createLeadAction } from "@/features/platform/actions";
 
 export function NewLeadForm() {
   return (

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-export { GroupCard, type GroupValue } from "@/components/platform/group-card";
+export { GroupCard, type GroupValue } from "@/features/platform/components/group-card";
 import { useRouter } from "next/navigation";
 import { MODULE_PRESETS, ORDER_FLOW_FEATURES, PLAN_FEATURE_KEYS, PLAN_FEATURES, planFeatureName, withPreset } from "@kebo/shared";
 import { Badge, Button, cn } from "@kebo/ui";

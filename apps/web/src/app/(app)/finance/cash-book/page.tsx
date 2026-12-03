@@ -3,7 +3,7 @@ import { PageHeader, linkClass, cn, Stack } from "@kebo/ui";
 import { PlanOff } from "@/components/common/plan-off";
 import { crumbsFor, labelFor } from "@/lib/nav";
 import { requirePermission } from "@/lib/session";
-import { CashBody, moneyAccess, VaultOverview, type Search } from "../sections";
+import { CashBody, moneyAccess, VaultOverview, type Search } from "@/features/money/components/treasury";
 import { companyToday } from "@/lib/format";
 import Link from "next/link";
 

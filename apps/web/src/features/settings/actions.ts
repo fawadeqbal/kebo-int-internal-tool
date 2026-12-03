@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { CURRENCIES, type Settings, type SettingsKey } from "@kebo/shared";
 import { api } from "@/lib/api";
 import { attempt, formValues, reasonOf, type ActionState } from "@/lib/actions";
-import { SETTING_GROUPS } from "./groups";
+import { SETTING_GROUPS } from "@/features/settings/groups";
 
 const lines = (v: string | undefined, splitCommas = false) =>
   (v ?? "")

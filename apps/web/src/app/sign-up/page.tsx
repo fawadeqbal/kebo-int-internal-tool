@@ -2,11 +2,11 @@ import Link from "next/link";
 import { LIFECYCLE } from "@kebo/shared";
 import { Notice, linkClass, cn } from "@kebo/ui";
 import { headers } from "next/headers";
-import { AuthShell } from "@/app/login/auth-shell";
+import { AuthShell } from "@/components/auth/auth-shell";
 import { originOf } from "@/lib/origin";
-import { sitePath } from "@/app/site/links";
+import { sitePath } from "@/features/site/links";
 import { SignUpForm } from "./form";
-import { signUpOpen } from "./open";
+import { signUpOpen } from "@/features/site/sign-up-open";
 
 export const metadata = { title: "Start a trial" };
 

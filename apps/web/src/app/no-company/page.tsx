@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AuthShell } from "@/app/login/auth-shell";
+import { AuthShell } from "@/components/auth/auth-shell";
 import { linkClass, cn } from "@kebo/ui";
 
 export const metadata = { title: "No company here" };

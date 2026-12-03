@@ -21,7 +21,7 @@ import { addDocumentAction, updateDocumentAction } from "@/features/orders/flow-
 import { papersPrintAction } from "@/features/orders/actions";
 import { bankPaidAction } from "@/features/orders/section-actions";
 import { paperRowsOf } from "../shared";
-import { stageData } from "../stage-data";
+import { stageData } from "@/features/orders/stage-data";
 import { orderTitle } from "@/lib/titles";
 
 export const generateMetadata = orderTitle("Documents");

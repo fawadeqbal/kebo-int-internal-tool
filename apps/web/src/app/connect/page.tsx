@@ -1,5 +1,5 @@
 import { cn, subTitleClass } from "@kebo/ui";
-import { AuthShell } from "@/app/login/auth-shell";
+import { AuthShell } from "@/components/auth/auth-shell";
 import { checkPath, CheckForm, RecordTable, target } from "./parts";
 
 export const metadata = { title: "Connect your domain" };

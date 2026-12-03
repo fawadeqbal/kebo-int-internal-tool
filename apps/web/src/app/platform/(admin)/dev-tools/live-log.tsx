@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Copy, Pause, Play } from "lucide-react";
 import type { DevLogLine } from "@kebo/shared";
 import { Button, Card, CardHeader, cn, Select } from "@kebo/ui";
-import { readLogAction } from "./actions";
+import { readLogAction } from "@/features/platform/dev-tools-actions";
 
 const KEEP = 1000;
 const EVERY_MS = 2000;

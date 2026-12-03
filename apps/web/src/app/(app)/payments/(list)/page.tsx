@@ -14,7 +14,7 @@ import { FilterCard } from "@/components/common/filter-card";
 import { periodOf } from "@/components/common/period";
 import { DUE, paymentsTabTarget } from "@/lib/old-addresses";
 import { opensPayments, paymentHref } from "@/features/money/payments";
-import { moneyTile } from "@/lib/money-tile";
+import { moneyTile } from "@/features/money/money-tile";
 import { getSettings } from "@/lib/loaders";
 import { dataOf, isFailed, part } from "@/lib/part";
 import { CouldNotLoad } from "@/components/common/could-not-load";

@@ -126,8 +126,6 @@ describe("guards: shared code stays shared", () => {
   // lib/titles and lib/exports gather every area's records and sheets, so they read the areas' data on purpose.
   const reach = (into: string) => new RegExp(`(?:from\\s*|import\\s*\\(?\\s*)["'\`](?:@\\/|(?:\\.\\.\\/)+)${into}\\/`);
   const GATHERS_AREAS = ["lib/titles.ts", "lib/exports.ts"];
-  /** Waiting for the platform's own folder (features/platform): its shell and site numbers use its route's actions. */
-  const PLATFORM_FOR_NOW = ["components/platform/shell.tsx", "components/platform/site-numbers.tsx"];
   const shared = files.filter((f) => /^(components|lib)\//.test(f.name));
 
   it("components/ and lib/ import nothing from features/", () => {
@@ -138,11 +136,51 @@ describe("guards: shared code stays shared", () => {
   });
 
   it("components/, lib/ and features/ import nothing from a route's folder (app/)", () => {
-    const reaching = files.filter((f) => /^(components|lib|features)\//.test(f.name) && reach("app").test(f.source)).map((f) => f.name);
     expect(
-      reaching.filter((f) => !PLATFORM_FOR_NOW.includes(f)),
+      files.filter((f) => /^(components|lib|features)\//.test(f.name) && reach("app").test(f.source)).map((f) => f.name),
       "Move what the route shares (its actions, its types) into the area's folder or lib/",
     ).toEqual([]);
+  });
+
+  // A route's area is the first folder under app/ (or app/(app)/), except where an area's pages sit under another
+  // name; files at those roots (the layouts) belong to no area.
+  const ROUTE_AREAS: [RegExp, string][] = [
+    [/^app\/(?:\(app\)\/finance|print)\/ledger\//, "ledger"],
+    [/^app\/\(app\)\/(?:payments|finance|@window\/\(\.\)payments)\//, "money"],
+    [/^app\/\(app\)\/inquiries\//, "deals"],
+    [/^app\/\(app\)\/operations\/purchase-orders\//, "orders"],
+    [/^app\/(?:site|sign-up|request-a-demo)\//, "site"],
+  ];
+  const areaOf = (name: string) =>
+    ROUTE_AREAS.find(([where]) => where.test(name))?.[1] ?? /^app\/(?:\(app\)\/)?([^/()]+)\//.exec(name)?.[1];
+  /** Where each import of a file points, from src/ (aliases and relative paths alike). */
+  const targets = (f: { name: string; source: string }) =>
+    [...f.source.matchAll(/(?:from\s*|import\s*\(?\s*)["'`]((?:@\/|\.\.?\/)[^"'`]+)["'`]/g)].map((m) =>
+      m[1]!.startsWith("@/") ? m[1]!.slice(2) : join(dirname(f.name), m[1]!).replace(/\\/g, "/"),
+    );
+
+  it("a route imports from features/ only its own area's folder", () => {
+    const crossing = files.flatMap((f) => {
+      if (!f.name.startsWith("app/")) return [];
+      const area = areaOf(f.name);
+      return targets(f).flatMap((to) => {
+        const other = /^features\/([^/]+)\//.exec(to)?.[1];
+        return other && other !== area ? [`${f.name} → ${to}`] : [];
+      });
+    });
+    expect(crossing, "Move what both areas use into components/ or lib/, or name the route's area in ROUTE_AREAS").toEqual([]);
+  });
+
+  it("a route imports nothing from another area's routes (what two areas' pages use is shared)", () => {
+    const crossing = files.flatMap((f) => {
+      const area = areaOf(f.name);
+      if (!area) return [];
+      return targets(f).flatMap((to) => {
+        const other = to.startsWith("app/") ? areaOf(to) : undefined;
+        return other && other !== area ? [`${f.name} → ${to}`] : [];
+      });
+    });
+    expect(crossing, "Move what both areas' pages use into components/, lib/ or the area's features/ folder").toEqual([]);
   });
 
   it("an area imports nothing from another area (what two areas use is shared)", () => {
@@ -159,9 +197,5 @@ describe("guards: shared code stays shared", () => {
       return others.filter((o) => o !== area).map((o) => `${f.name} → features/${o}`);
     });
     expect(crossing, "Move what both areas use into components/ or lib/").toEqual([]);
-  });
-
-  it("keeps the platform's wait true: a file that stopped reaching into app/ is taken off the list", () => {
-    expect(PLATFORM_FOR_NOW.filter((f) => !files.some((g) => g.name === f && reach("app").test(g.source)))).toEqual([]);
   });
 });

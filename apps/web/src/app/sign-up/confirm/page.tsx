@@ -4,7 +4,7 @@ import { buttonClass, Notice, linkClass, cn } from "@kebo/ui";
 import { companyOrigin } from "@kebo/shared";
 import { apiFetch } from "@/lib/api";
 import { bodyOf, ignore } from "@/lib/quiet";
-import { AuthShell } from "@/app/login/auth-shell";
+import { AuthShell } from "@/components/auth/auth-shell";
 
 export const metadata = { title: "Start your trial" };
 

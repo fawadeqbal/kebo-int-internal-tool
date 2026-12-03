@@ -28,6 +28,9 @@ export type ActionState = {
 /** Something an Undo can take back, as plain data. */
 export type UndoWhat = { type: "inquiry-lost"; id: string };
 
+/** Passwords are never sent back to the browser, not even after an error: the answer keeps none of the typed values. */
+export const withoutValues = (r: ActionState): ActionState => ({ ...r, values: undefined });
+
 /** FormData → plain strings (the API's schemas accept form strings). Fields named `payload` hold JSON for complex forms. */
 export function formValues(form: FormData): Record<string, string> {
   const out: Record<string, string> = {};

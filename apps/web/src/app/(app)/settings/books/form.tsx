@@ -6,7 +6,7 @@ import { Lock, LockOpen } from "lucide-react";
 import { Button, Field, Input, Select } from "@kebo/ui";
 import { ActionForm } from "@/components/common/action-form";
 import { SubmitButton } from "@kebo/ui/client";
-import { closeBooksAction } from "./actions";
+import { closeBooksAction } from "@/features/settings/books-actions";
 
 export type BooksView = { closedThrough: string | null; closedBy: string | null; closedAt: string | null; reason: string | null; latest: string };
 

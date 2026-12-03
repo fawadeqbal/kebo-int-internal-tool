@@ -2,9 +2,14 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ApiError, platformApi } from "@/lib/api";
 import type { PlatformAdmin } from "@/lib/types-platform";
-import { AuthShell } from "@/app/login/auth-shell";
-import { TwoStepPanel } from "@/app/(app)/account/forms";
-import { platformConfirmTwoStepAction, platformLogoutAction, platformNoopAction, platformStartTwoStepAction } from "../../actions";
+import { AuthShell } from "@/components/auth/auth-shell";
+import { TwoStepPanel } from "@/components/auth/two-step-panel";
+import {
+  platformConfirmTwoStepAction,
+  platformLogoutAction,
+  platformNoopAction,
+  platformStartTwoStepAction,
+} from "@/features/platform/actions";
 import { linkClass, cn } from "@kebo/ui";
 
 export const metadata = { title: "Set up two-step sign-in" };

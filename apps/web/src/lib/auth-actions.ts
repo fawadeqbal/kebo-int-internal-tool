@@ -2,7 +2,7 @@
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { addressCompany, apiFetch, SESSION_COOKIE } from "@/lib/api";
+import { addressCompany, api, apiFetch, SESSION_COOKIE } from "@/lib/api";
 import type { ActionState } from "@/lib/actions";
 import { localPath } from "@/lib/paths";
 import { bestEffort, bodyOf, type Refusal } from "@/lib/quiet";
@@ -82,4 +82,13 @@ export async function logoutAction() {
   await bestEffort("signing out at the API (the cookie is cleared anyway)", apiFetch("/auth/logout", { method: "POST", body: "{}" }));
   (await cookies()).set(SESSION_COOKIE, "", cookieOptions(0));
   redirect("/login");
+}
+
+/** Leave the company the platform admin opened: back to the platform, on that company's page. */
+export async function leaveCompanyAction(slug?: string) {
+  await bestEffort("signing out of the company at the API (the cookie is cleared anyway)", api.post("/auth/logout"));
+  (await cookies()).set(SESSION_COOKIE, "", cookieOptions(0));
+  const base = process.env.BASE_DOMAIN;
+  const list = `/platform/companies${slug && /^[a-z0-9-]{1,63}$/.test(slug) ? `?from=${slug}` : ""}`;
+  redirect(base ? `https://admin.${base}${list}` : list);
 }
