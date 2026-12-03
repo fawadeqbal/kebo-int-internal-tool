@@ -1,10 +1,11 @@
 -- Rename R2b: what R2a (20270126000000_supplier_names) kept for the version before it is dropped: the views under
 -- the old table names, the shadow columns under the old column names and the triggers that kept them the same, and
 -- the old type name. The version running when this migrates (R2a's) uses none of them, nor does its fallback.
--- Every table this changes, locked first and in one order (as R2a). If one is busy for more than 10 s the migration
--- stops and changes nothing; run the deploy again (after `prisma migrate resolve --rolled-back <this migration>`).
+-- Every table this changes (the ten with shadow columns; dropping a view locks only the view), locked first and in
+-- one order (as R2a). If one is busy for more than 10 s the migration stops and changes nothing; run the deploy
+-- again (after `prisma migrate resolve --rolled-back <this migration>`).
 SET LOCAL lock_timeout = '10s';
-LOCK TABLE "attachments", "expenses", "follow_ups", "ledger_entries", "notes", "order_cancellations", "order_lines", "order_suppliers", "orders", "quotation_options", "quote_lines", "supplier_order_facts", "supplier_quote_lines", "supplier_quotes", "supplier_requests" IN ACCESS EXCLUSIVE MODE;
+LOCK TABLE "attachments", "expenses", "follow_ups", "ledger_entries", "notes", "order_cancellations", "order_lines", "orders", "quotation_options", "quote_lines" IN ACCESS EXCLUSIVE MODE;
 
 -- 1. The views and the old type name.
 DROP VIEW "factory_quotes";
