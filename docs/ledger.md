@@ -117,6 +117,11 @@ Every night the worker first posts anything a save did not post (a missing hook,
 hand), logging `ledger_catch_up` in the platform log when it had to, then runs the check; a difference is logged as
 `ledger_mismatch` (Platform › Platform log) with the first 20 differences.
 
+When a money account differs, `docs/ledger/money-account-diff.sql` (read only) lists the documents behind it: the
+account's two totals, then for each document what the cash book counts on that account against what the ledger
+posted there, then any document posted on both sides of the account's opening day (one dated before it and removed
+after leaves the opening line short). Its head says how to run it.
+
 ## The API (read only, `ledger.view`)
 
 `ledger.view` is held by the Manager and Super Admin roles and every role that records payments or manages
