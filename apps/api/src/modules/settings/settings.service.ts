@@ -45,11 +45,14 @@ export class SettingsService {
   async get(): Promise<Settings> {
     const c = CompanyContext.require();
     const hit = this.cache.get(c.id);
+    // Inside a transaction, read through it: the company's other connection may be held (PrismaService.openTx).
+    // What it reads is not kept for others: the transaction may still be undone.
+    const tx = this.prisma.openTx();
     const value =
       hit && Date.now() - hit.at < CACHE_MS
         ? hit.value
-        : readSettings(Object.fromEntries((await this.prisma.db.setting.findMany()).map((r) => [r.key, r.value])));
-    if (!hit || hit.value !== value) this.cache.set(c.id, { at: Date.now(), value });
+        : readSettings(Object.fromEntries((await (tx ?? this.prisma.db).setting.findMany()).map((r) => [r.key, r.value])));
+    if (!tx && (!hit || hit.value !== value)) this.cache.set(c.id, { at: Date.now(), value });
     // Time and dates live on the company itself (every request knows them): shown here as they are now.
     return { ...value, company: { ...value.company, timeZone: c.timeZone ?? this.env.APP_TIME_ZONE, dateFormat: c.dateFormat, timeFormat: c.timeFormat } };
   }
