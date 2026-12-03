@@ -54,7 +54,7 @@ docs as (
     from expenses e, acct where e.account_id = acct.id and e.voided_at is null
   union all
   select 'expense', e.id::text, -e.amount, e.repaid_on
-    from expenses e, acct where e.repaid_account_id = acct.id and e.voided_at is null
+    from expenses e, acct where e.repaid_account_id = acct.id and e.voided_at is null and e.repaid_on is not null
 ),
 book as (
   -- The opening line as the ledger posts it: the opening balance less what is dated before the opening day.
