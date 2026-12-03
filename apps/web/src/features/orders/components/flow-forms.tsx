@@ -18,7 +18,7 @@ import { ConfirmSubmit } from "@/components/common/dialog";
 import { ActionForm } from "@/components/common/action-form";
 import type { ActionState } from "@/lib/actions";
 import type { ClaimView, SatCheckView } from "@/lib/types-flow";
-import { Actions, framed } from "@/components/money/payment-route-forms";
+import { Actions, framed } from "@/components/common/form-actions";
 
 type Action = (prev: ActionState, form: FormData) => Promise<ActionState>;
 

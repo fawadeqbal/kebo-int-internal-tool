@@ -17,29 +17,12 @@ import { ChoiceChips } from "@/components/common/choice-chips";
 import { MoneyInput } from "@/components/common/money-input";
 import type { ActionState } from "@/lib/actions";
 import type { BankContract } from "@/lib/types-flow";
+import { Actions, framed } from "@/components/common/form-actions";
 
 /* How the customer pays an order (its route and its terms) and the bank contract or LC behind it: the order's
-   Payment tab and the money lists' payment plan use them; the order's other forms share the frame and the buttons. */
+   Payment tab and the money lists' payment plan use them. */
 
 type Action = (prev: ActionState, form: FormData) => Promise<ActionState>;
-
-export const framed = "flex flex-col gap-3 rounded-lg border border-line bg-surface-2/60 p-3";
-
-export function Actions({ save, pending, onCancel }: { save: string; pending: string; onCancel?: () => void }) {
-  return (
-    // Cancel, then the save, at the right (review 24 Nov, O-31: Save came first).
-    <div className="flex flex-wrap justify-end gap-2">
-      {onCancel && (
-        <Button type="button" size="sm" variant="ghost" onClick={onCancel}>
-          Cancel
-        </Button>
-      )}
-      <SubmitButton size="sm" pendingText={pending}>
-        {save}
-      </SubmitButton>
-    </div>
-  );
-}
 
 /* ---------------------------------------------------------------- payment route */
 

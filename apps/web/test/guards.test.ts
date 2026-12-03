@@ -123,7 +123,7 @@ describe("guards: the counts only go down", () => {
 describe("guards: shared code stays shared", () => {
   // What more than one area uses lives in components/ and lib/, so it never reaches into one area's folder.
   // lib/titles and lib/exports gather every area's records and sheets, so they read the areas' data on purpose.
-  const AREA_IMPORT = /(?:from\s*|import\(\s*)["'](?:@\/|(?:\.\.\/)+)features\//;
+  const AREA_IMPORT = /(?:from\s*|import\s*\(?\s*)["'`](?:@\/|(?:\.\.\/)+)features\//;
   const GATHERS_AREAS = ["lib/titles.ts", "lib/exports.ts"];
 
   it("components/ and lib/ import nothing from features/", () => {
