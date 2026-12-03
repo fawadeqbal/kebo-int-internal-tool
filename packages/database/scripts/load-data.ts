@@ -149,7 +149,7 @@ const PRODUCTS: [string, string, number, number][] = [
   ["Cotton yarn 30s", "ton", 21_000, 25],
   ["Steel rebar 12mm", "ton", 3_900, 300],
 ];
-const LOST = ["price_too_high", "price_too_high", "no_reply", "factory_cannot_supply", "bought_elsewhere", "other"] as const;
+const LOST = ["price_too_high", "price_too_high", "no_reply", "supplier_cannot_supply", "bought_elsewhere", "other"] as const;
 const EXPENSE_ON_CUSTOMER = ["travel", "hotel", "meals", "samples", "gifts"] as const;
 
 async function main() {

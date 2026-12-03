@@ -6,11 +6,11 @@ import { PrismaService } from "../src/database/prisma.service";
 import { withOldStoredValues } from "../src/common/names/old-names";
 
 /**
- * R3b of the rename (stored values): what the API writes is stored the new way ("supplier…"); what it reads may still
- * be stored the old way (R3a wrote it during this deploy, until R3c converts it). Old phone apps send and read the
- * old values.
+ * R3c of the rename (stored values): what the API writes is stored the new way ("supplier…"), and the database holds
+ * and takes only that. Old phone apps still send and read the old values (translated on the way in and out); history's
+ * saved JSON is read through a translation.
  */
-describe("stored values: written the new way, read either way (R3b)", () => {
+describe("stored values: written the new way, and only those are stored (R3c)", () => {
   let app: INestApplication;
   let prisma: PrismaService;
   let sana: string;
@@ -26,7 +26,7 @@ describe("stored values: written the new way, read either way (R3b)", () => {
   });
   afterAll(async () => app.close());
 
-  it("a deal lost because no supplier can supply it: stored new, an old phone reads the old value, today's web either", async () => {
+  it("a deal lost because no supplier can supply it: stored new, an old phone reads the old value, today's web the new", async () => {
     const me = (await api(app, sana).get("/auth/me")).body.id as string;
     const customer = (
       await api(app, sana)
@@ -57,18 +57,20 @@ describe("stored values: written the new way, read either way (R3b)", () => {
     const changes = await db().inquiryStageChange.findMany({ where: { inquiryId: today, toStage: "lost" }, select: { lostReason: true } });
     expect(changes.map((c) => c.lostReason)).toEqual(["supplier_cannot_supply"]);
 
-    // As R3a stored it (written during this deploy by the version before).
-    await db().inquiry.update({ where: { id: today }, data: { lostReason: "factory_cannot_supply" } });
+    // The database no longer takes the old value (R3c).
+    await expect(db().$executeRaw`update inquiries set lost_reason = 'factory_cannot_supply' where id = ${today}::uuid`).rejects.toThrow(
+      /invalid input value for enum/,
+    );
     // A phone app (beta.7 sends no x-names, beta.8 supplier.2) and the web of the day before get the old value.
     const asOldPhone = (await api(app, sana).get(`/inquiries/${today}`).set("user-agent", "Dart/3.9 (dart:io)").expect(200)).body;
     expect(asOldPhone.lostReason).toBe("factory_cannot_supply");
     expect((await api(app, sana).get(`/inquiries/${today}`).set("x-names", "supplier.2").expect(200)).body.lostReason).toBe(
       "factory_cannot_supply",
     );
-    // Today's web gets it as stored, and reads either value (its labels know both).
+    // Today's web gets today's value.
     const asWeb = (await api(app, sana).get(`/inquiries/${today}`).set("x-names", "supplier.3").expect(200)).body;
-    expect(asWeb.lostReason).toBe("factory_cannot_supply");
-    // Reports count the two as one reason.
+    expect(asWeb.lostReason).toBe("supplier_cannot_supply");
+    // Reports say today's reason.
     const funnel = (await api(app, manager).get("/insights/facts/funnel").query({ period: "all" }).set("x-names", "supplier.3").expect(200))
       .body as {
       lostReasons: { reason: string; count: number }[];

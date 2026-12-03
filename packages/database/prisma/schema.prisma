@@ -62,8 +62,6 @@ enum Priority {
 enum LostReason {
   price_too_high
   no_reply
-  /// Stored until R3c of the rename; supplier_cannot_supply is written from R3b.
-  factory_cannot_supply
   supplier_cannot_supply
   bought_elsewhere
   customer_cancelled
@@ -262,8 +260,6 @@ enum SatResult {
 
 enum ClaimStatus {
   open
-  /// Stored until R3c of the rename; with_supplier is written from R3b.
-  with_factory
   with_supplier
   resolved
   rejected
@@ -850,7 +846,7 @@ model Attachment {
   mimeType        String           @map("mime_type") @db.VarChar(150)
   size            Int
   storageKey      String           @map("storage_key")
-  /// urs | drawing | photo | specification | supplier_quote | other (factory_quote until R3c of the rename)
+  /// urs | drawing | photo | specification | supplier_quote | other
   kind            String           @default("other") @db.VarChar(20)
   note            String?          @db.VarChar(300)
   uploadedById    String           @map("uploaded_by") @db.Uuid
@@ -860,7 +856,7 @@ model Attachment {
   /// Added on an order (Documents v3: uploaded or dropped on a step): the order and the step it belongs to.
   orderId         String?          @map("order_id") @db.Uuid
   order           Order?           @relation(fields: [orderId], references: [id], onDelete: SetNull)
-  /// payment | supplier | production | shipping | documents | delivery (factory until R3c of the rename)
+  /// payment | supplier | production | shipping | documents | delivery
   step            String?          @db.VarChar(20)
   /// The section of the order's page the file belongs to (see @kebo/shared ORDER_SECTIONS): booking, vessel, fat…
   section         String?          @db.VarChar(30)

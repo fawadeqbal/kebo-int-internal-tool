@@ -18,9 +18,10 @@ import {
   PLAN_FEATURE_KEYS,
 } from "../src";
 
-/** R3b of the rename: the code says supplier and writes it; what is stored may still say factory (R3a wrote it). */
-describe("stored values: read both, write today's (R3b)", () => {
-  it("is R3b: what is written is today's value", () => {
+/** R3c of the rename: the code says supplier and writes it, and that is all that is stored; old words still come
+ *  from old phones and from history's saved JSON, so they are still read. */
+describe("stored values: read both, write today's (R3b and later)", () => {
+  it("is R3b or later: what is written is today's value", () => {
     expect(WRITES_NEW).toBe(true);
   });
 
@@ -108,8 +109,10 @@ describe("stored values: read both, write today's (R3b)", () => {
     expect(PLAN_FEATURES["factory_requests" as keyof typeof PLAN_FEATURES]).toBe(PLAN_FEATURES.supplier_requests);
   });
 
-  it("the database's enums keep the old value until R3c", () => {
-    expect(ENUMS.LostReason).toEqual(expect.arrayContaining(["supplier_cannot_supply", "factory_cannot_supply"]));
-    expect(ENUMS.ClaimStatus).toEqual(expect.arrayContaining(["with_supplier", "with_factory"]));
+  it("the database's enums hold today's values only (R3c)", () => {
+    expect(ENUMS.LostReason).toContain("supplier_cannot_supply");
+    expect(ENUMS.LostReason).not.toContain("factory_cannot_supply");
+    expect(ENUMS.ClaimStatus).toContain("with_supplier");
+    expect(ENUMS.ClaimStatus).not.toContain("with_factory");
   });
 });
