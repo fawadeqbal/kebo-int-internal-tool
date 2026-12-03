@@ -48,7 +48,8 @@ export class SettingsService {
     const value =
       hit && Date.now() - hit.at < CACHE_MS
         ? hit.value
-        : readSettings(Object.fromEntries((await this.prisma.db.setting.findMany()).map((r) => [r.key, r.value])));
+        : // Inside a transaction, through it: the company's other connection may be held (PrismaService.openTx).
+          readSettings(Object.fromEntries((await (this.prisma.openTx() ?? this.prisma.db).setting.findMany()).map((r) => [r.key, r.value])));
     if (!hit || hit.value !== value) this.cache.set(c.id, { at: Date.now(), value });
     // Time and dates live on the company itself (every request knows them): shown here as they are now.
     return { ...value, company: { ...value.company, timeZone: c.timeZone ?? this.env.APP_TIME_ZONE, dateFormat: c.dateFormat, timeFormat: c.timeFormat } };
