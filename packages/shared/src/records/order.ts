@@ -54,9 +54,9 @@ export interface OrderStanding {
 /**
  * Where an order stands, beside its one word (the order's header; design "the order, final"): until the goods
  * leave, the next two dates (ready, ship by) and red once ship-by has passed; after that only whether it is paid.
- * A closed or cancelled order says nothing more.
+ * A closed or cancelled order says nothing more. `dates`: how the company writes a day (its settings); the usual
+ * way when not given.
  */
-/** `dates`: how the company writes a day (its settings); the usual way when not given. */
 export function orderStanding(f: OrderStandingFacts, today: ISODate, dates: DateFormat = DEFAULT_DATE_FORMAT): OrderStanding {
   const open = f.status === "open";
   const left = f.word !== "Confirmed" && f.word !== "In production";
