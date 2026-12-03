@@ -3,10 +3,10 @@ import { can } from "@kebo/shared";
 import { buttonClass, Card, CardBody, CardHeader, Table, Td, Th, THead, Tr, EmptyLine, linkClass, cn } from "@kebo/ui";
 import { requireUser } from "@/lib/session";
 import { date, fileSize, VIEWABLE } from "@/lib/format";
-import { dealOf, sourcingOf } from "@/lib/deal-data";
+import { dealOf, sourcingOf } from "@/features/deals/data";
 import { optional } from "@/components/print/data";
-import { AddFilesCard, FilesTable } from "@/components/deals/inquiry-files";
-import { describeFileAction, removeFileAction } from "../../actions";
+import { AddFilesCard, FilesTable } from "@/features/deals/components/inquiry-files";
+import { describeFileAction, removeFileAction } from "@/features/deals/actions";
 import { inquiryTitle } from "@/lib/titles";
 
 export const generateMetadata = inquiryTitle("Files");

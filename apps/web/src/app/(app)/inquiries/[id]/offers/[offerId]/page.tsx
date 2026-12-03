@@ -6,15 +6,15 @@ import { ButtonLink, RevisionBadge } from "@kebo/ui";
 import { recordActions } from "@/components/records/actions";
 import { requirePermission } from "@/lib/session";
 import { companyToday, date } from "@/lib/format";
-import { dealOf, quotationOf, sourcingOf } from "@/lib/deal-data";
+import { dealOf, quotationOf, sourcingOf } from "@/features/deals/data";
 import { optional } from "@/components/print/data";
 import { coverOf, coverText } from "@/components/deals/offer-facts";
-import { OfferBoxes, OfferUrlWindow, type OfferKit } from "@/components/deals/offer-work";
+import { OfferBoxes, OfferUrlWindow, type OfferKit } from "@/features/deals/components/offer-work";
 import { RecordPage } from "@/components/records/record-page";
 import { getSettings } from "@/lib/loaders";
 import { editsOf } from "@/lib/edit-data";
 import { inquiryTitle } from "@/lib/titles";
-import { removeFileAction } from "../../../actions";
+import { removeFileAction } from "@/features/deals/actions";
 import { requestsOf } from "../../facts";
 import {
   addOfferLinesAction,
@@ -25,7 +25,7 @@ import {
   removeOfferLineAction,
   saveSupplierQuoteAction,
   searchSuppliersAction,
-} from "../../sourcing/actions";
+} from "@/features/deals/sourcing-actions";
 import { dataOf, isFailed } from "@/lib/part";
 import { CouldNotLoad } from "@/components/common/could-not-load";
 

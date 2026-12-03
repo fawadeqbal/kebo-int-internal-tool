@@ -323,7 +323,7 @@ describe("one of each", () => {
   it("a row that stands for a record opens from a click anywhere on it (Tr href), never only from a link in one cell", () => {
     // A row (<tr>/<Tr>) whose first cells hold a link to a page, with no href on the row itself. Kept: rows whose
     // link opens a file in a new tab (a receipt, an inquiry's files), and the approvals queue (no page of its own).
-    const KEPT = ["orders/components/cost-sheet.tsx", "deals/inquiry-files.tsx", "inquiries/[id]/files/page.tsx", "approvals/page.tsx"];
+    const KEPT = ["orders/components/cost-sheet.tsx", "deals/components/inquiry-files.tsx", "inquiries/[id]/files/page.tsx", "approvals/page.tsx"];
     const bad = SOURCES.filter(({ file }) => !KEPT.some((k) => file.replaceAll("\\", "/").includes(k))).flatMap(({ file, text }) => {
       const lines = text.split("\n");
       return lines.flatMap((line, i) => {
@@ -410,7 +410,7 @@ describe("one of each", () => {
 
   it("a list on a phone is PhoneList and PhoneRow: two compact lines a row, no list drawn by hand", () => {
     // Rows that hold their own controls to edit (prices, a plan's parts) are forms, not lists.
-    const FORMS = ["components/deals/price-editor.tsx", "features/orders/sections/payment-plan.tsx", "features/orders/sections/supplier-plan.tsx", "components/common/skeletons.tsx", "packages/ui/src/primitives.tsx"];
+    const FORMS = ["features/deals/components/price-editor.tsx", "features/orders/sections/payment-plan.tsx", "features/orders/sections/supplier-plan.tsx", "components/common/skeletons.tsx", "packages/ui/src/primitives.tsx"];
     const hand = SOURCES.filter(({ file }) => !FORMS.some((f) => file.endsWith(f))).flatMap(({ file, text }) =>
       [...text.matchAll(/<ul\b[^>]*\bsm:hidden\b[^>]*>/g)].map((m) => `${file}: ${m[0].slice(0, 80)}`),
     );

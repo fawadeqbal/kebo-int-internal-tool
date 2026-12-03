@@ -1,9 +1,9 @@
 import "server-only";
 import { cache } from "react";
-import { api } from "./api";
-import { load } from "./session";
-import type { DealDetail, HistoryEntry } from "./types";
-import type { QuotationView, SourcingView } from "./types-deals";
+import { api } from "@/lib/api";
+import { load } from "@/lib/session";
+import type { DealDetail, HistoryEntry } from "@/lib/types";
+import type { QuotationView, SourcingView } from "@/lib/types-deals";
 
 /**
  * An inquiry's data, fetched once per request: the inquiry layout (its steps

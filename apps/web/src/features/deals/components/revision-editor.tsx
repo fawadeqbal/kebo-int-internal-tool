@@ -48,7 +48,7 @@ import { CurrencySelect } from "@/components/common/currency-select";
 import { PANEL_FORM, PanelSection, useReportDirty, WindowFooter } from "@/components/common/panel";
 import { StepsFooter, StepsFrame, type StepInfo } from "@/components/common/steps-frame";
 import { PriceSheet, PriceTotals } from "./price-editor";
-import { shortName } from "./offer-facts";
+import { shortName } from "@/components/deals/offer-facts";
 import { failedWhenRejected, isFailed, type Failed } from "@/lib/failed";
 import {
   CheckNote,
@@ -64,7 +64,7 @@ import {
   wholeOrNull,
   type PartRow,
   type PartsPreset,
-} from "./terms-fields";
+} from "@/components/deals/terms-fields";
 
 type Action = (prev: ActionState, form: FormData) => Promise<ActionState>;
 

@@ -29,7 +29,7 @@ import { countryName } from "@/lib/countries";
 import { date } from "@/lib/format";
 import type { ActionState } from "@/lib/actions";
 import type { ContactOption, CustomerOption, DealFormValues, PersonWithRole } from "@/lib/types-deals";
-import type { QuickCustomer, QuickCustomerResult } from "@/app/(app)/inquiries/actions";
+import type { QuickCustomer, QuickCustomerResult } from "@/features/deals/actions";
 import { CustomerPicker } from "./customer-picker";
 import { ChoiceChips } from "@/components/common/choice-chips";
 import { send, type Staged } from "@/components/files/upload";

@@ -3,7 +3,7 @@ import { api } from "@/lib/api";
 import { historyPage, whoOptions } from "@/lib/history";
 import { requireUser } from "@/lib/session";
 import { getPeople } from "@/lib/loaders";
-import { dealOf } from "@/lib/deal-data";
+import { dealOf } from "@/features/deals/data";
 import type { FollowUpList } from "@/lib/types-notes";
 import { FilterCard } from "@/components/common/filter-card";
 import { HistoryTable } from "@/components/common/history-list";

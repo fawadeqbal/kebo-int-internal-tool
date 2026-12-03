@@ -6,7 +6,7 @@ import { RULES } from "@kebo/ui";
 import { numberOnSave } from "@/lib/format";
 import { toast } from "@kebo/ui/client";
 import { SidePanel, useSidePanel } from "@/components/common/panel";
-import { DealForm, type RequestStep } from "@/components/deals/deal-form";
+import { DealForm, type RequestStep } from "@/features/deals/components/deal-form";
 import { CouldNotLoad } from "@/components/common/could-not-load";
 
 type FormProps = Omit<ComponentProps<typeof DealForm>, "onSaved" | "onAllSteps">;

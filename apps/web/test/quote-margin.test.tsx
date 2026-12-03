@@ -6,7 +6,7 @@ import type { QuoteOffers, RevisionDraft } from "@/lib/types-deals";
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }), usePathname: () => "/", useSearchParams: () => new URLSearchParams() }));
 
-const { fromDraft, marginOf, optionTotals, pricedAll, startMargin } = await import("@/components/deals/revision-editor");
+const { fromDraft, marginOf, optionTotals, pricedAll, startMargin } = await import("@/features/deals/components/revision-editor");
 
 const line = (id: string, quantity: string, unitCost: string | null) => ({ id, no: id, parentId: null, requestedItemId: null, answersNo: null, description: `Item ${id}`, model: null, quantity, unit: "pcs", unitCost });
 const offer = (supplierQuoteId: string, lines: ReturnType<typeof line>[], basis: "FOB" | "EXW" = "FOB") => ({

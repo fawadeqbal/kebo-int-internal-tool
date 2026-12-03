@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseList } from "../src/components/deals/paste-list";
+import { parseList } from "@/components/lines/paste-list";
 
 describe("Paste items", () => {
   it("reads a target price, by its header or as the second number (review 24 Nov: it was dropped)", () => {

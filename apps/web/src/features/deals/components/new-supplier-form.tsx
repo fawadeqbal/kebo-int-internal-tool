@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { ChevronRight } from "lucide-react";
 import { Button, capsClass, cn, Field, Input, Notice, Textarea, linkClass } from "@kebo/ui";
 import type { SupplierOption } from "@/lib/types-deals";
-import type { QuickSupplier, QuickSupplierResult } from "@/app/(app)/inquiries/[id]/sourcing/actions";
+import type { QuickSupplier, QuickSupplierResult } from "@/features/deals/sourcing-actions";
 import { failedWhenRejected, isFailed, type Failed } from "@/lib/failed";
 
 /** Enter in these small inputs must not save the whole offer. */
