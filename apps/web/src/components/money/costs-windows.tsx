@@ -3,7 +3,7 @@
 import { Field, Input } from "@kebo/ui";
 import { AccountSelect, RecordedBy } from "@/components/money/accounts";
 import { repayAction } from "@/app/(app)/money/actions";
-import { FieldRow, SectionWindow } from "./section-window";
+import { FieldRow, SectionWindow } from "@/components/sections/section-window";
 
 /**
  * "Pay" on a cost that waits: the bill is paid on a day, from one of our accounts. The transfer slip is kept

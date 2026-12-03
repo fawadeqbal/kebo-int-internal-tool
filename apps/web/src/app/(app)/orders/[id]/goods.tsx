@@ -24,7 +24,7 @@ import {
   type CaseDraft,
   type CaseField,
 } from "@/features/orders/components/cases-editor";
-import { FieldsForm } from "@/features/orders/components/step-view";
+import { FieldsForm } from "@/components/sections/step-view";
 import type { EditCard, EditRef, EditsView } from "@/lib/types-edits";
 import { headerKey, sheetNumber, type ReadSheet, type SheetSpec } from "@/lib/sheet-spec";
 

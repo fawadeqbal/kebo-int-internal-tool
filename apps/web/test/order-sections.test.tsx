@@ -9,7 +9,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 const { OrderTabs } = await import("@/features/orders/sections/order-tabs");
-const { EmptySection, Section } = await import("@/features/orders/sections/section");
+const { EmptySection, Section } = await import("@/components/sections/section");
 
 const TABS = [
   { key: "overview" as const },

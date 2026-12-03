@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { THead, Th, Card, cn, Scroll, EmptyLine, CardHeader, PhoneList, PhoneRow } from "@kebo/ui";
 import { costKind } from "@/components/money/cost-kinds";
-import { RepayWindow } from "@/features/orders/sections/costs-windows";
+import { RepayWindow } from "@/components/money/costs-windows";
 import { date, money, dayMonth, num0 as n0 } from "@/lib/format";
 import type { PersonCost, PersonSpendFor, PersonSpending } from "@/lib/types-money";
 

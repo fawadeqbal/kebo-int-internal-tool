@@ -10,7 +10,7 @@ import type { NotificationItem } from "@/lib/types-people";
 import { ConfirmAction } from "@/components/people/confirm-action";
 import { FilterCard } from "@/components/common/filter-card";
 import { markAllReadAction } from "./actions";
-import { readableDates } from "@/components/insights/readable-dates";
+import { readableDates } from "@/components/common/readable-dates";
 
 export const metadata = { title: "Alerts" };
 

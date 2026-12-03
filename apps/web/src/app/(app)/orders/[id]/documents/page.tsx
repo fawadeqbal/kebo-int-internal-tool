@@ -6,13 +6,13 @@ import { orderMoneyOf, orderPapersOf, orderPaymentsOf } from "@/features/orders/
 import { optional } from "@/components/print/data";
 import { date } from "@/lib/format";
 import { OrderPage } from "@/features/orders/sections/order-side";
-import { EmptySection, Section } from "@/features/orders/sections/section";
-import { SectionFiles } from "@/features/orders/sections/section-files";
+import { EmptySection, Section } from "@/components/sections/section";
+import { SectionFiles } from "@/components/sections/section-files";
 import { FieldsWindow } from "@/features/orders/sections/fields-window";
-import { RecordPaymentWindow } from "@/features/orders/sections/payment-windows";
+import { RecordPaymentWindow } from "@/components/money/payment-windows";
 import { PapersTable, type PaperLineRow, type PapersTab } from "@/features/orders/components/papers-table";
 import { OrderLinesEditor, OrderLinesView } from "@/features/orders/components/order-lines";
-import { PanelButton } from "@/features/orders/components/step-view";
+import { PanelButton } from "@/components/sections/step-view";
 import { editsOf } from "@/lib/edit-data";
 import type { BankStepView } from "@/lib/types-flow";
 import { lightAction } from "@/features/orders/light-actions";

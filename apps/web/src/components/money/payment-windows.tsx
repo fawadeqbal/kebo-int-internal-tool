@@ -6,12 +6,12 @@ import type { PaymentRoute } from "@kebo/shared";
 import { Notice, linkClass } from "@kebo/ui";
 import type { ActionState } from "@/lib/actions";
 import type { BankContract } from "@/lib/types-flow";
-import { BankContractForm, RouteForm, type RouteTermsValue } from "@/features/orders/components/flow-forms";
+import { BankContractForm, RouteForm, type RouteTermsValue } from "./payment-route-forms";
 import { EditCustomerPayment, VoidForm } from "@/components/money/forms";
 import { AttachedFile } from "@/components/money/attachment";
 import { ReceivedFields } from "@/components/money/money-v2";
-import { FormWindow } from "./form-window";
-import { WindowFiles } from "./section-files";
+import { FormWindow } from "@/components/sections/form-window";
+import { WindowFiles } from "@/components/sections/section-files";
 
 type Action = (prev: ActionState, form: FormData) => Promise<ActionState>;
 type Fx = Parameters<typeof ReceivedFields>[0]["fx"];

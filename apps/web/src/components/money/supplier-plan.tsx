@@ -4,8 +4,8 @@ import { PAYMENT_METHOD_LABEL, type CustomerMoneyState, type SupplierDueRule, ty
 import { Badge, cn, Table, Td, Th, THead, Tr, EmptyLine, RULES, PhoneList, PhoneRow } from "@kebo/ui";
 import { date, dayMonth, dueText, money, num2 as grouped } from "@/lib/format";
 import type { SupplierPaymentView, SupplierPlanView } from "@/lib/types-money";
-import { ROW_LINK } from "./section-window";
-import { PlanTotals } from "./plan-totals";
+import { ROW_LINK } from "@/components/sections/section-window";
+import { PlanTotals } from "@/components/sections/plan-totals";
 import { BoxNote } from "@/components/common/record-box";
 
 type Row = SupplierPlanView["rows"][number];

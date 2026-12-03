@@ -13,7 +13,7 @@ import type { ActionState } from "@/lib/actions";
 import { formatDate, type TimeStyle } from "@kebo/utils";
 import { timeStyle } from "@/lib/format";
 
-import { useOpenFromLink } from "@/features/orders/sections/section-window";
+import { useOpenFromLink } from "@/components/sections/section-window";
 
 type Action = (prev: ActionState, form: FormData) => Promise<ActionState>;
 
