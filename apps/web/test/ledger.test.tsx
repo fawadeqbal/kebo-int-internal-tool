@@ -300,7 +300,7 @@ describe("the statement", () => {
   it("is given its number and answers where it prints, downloads and what to say; bad input makes none", async () => {
     api.post.mockResolvedValueOnce({ no: 12, number: "ST-F-2026-0012" });
     api.get.mockResolvedValueOnce({ share: { fileName: "Statement ST-F-2026-0012 Henan Pack", message: "Dear Henan Pack…" } });
-    const { issueStatementAction } = await import("@/app/(app)/finance/ledger/actions");
+    const { issueStatementAction } = await import("@/features/ledger/actions");
     const id = "0b6c7a8e-1c2d-4e5f-8a9b-0c1d2e3f4a5b";
     const s = await issueStatementAction("supplier", id, {
       from: "2026-10-01",
