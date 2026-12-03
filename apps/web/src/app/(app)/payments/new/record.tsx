@@ -39,10 +39,10 @@ const KINDS: { kind: Kind; label: string }[] = [
  * and out are always on an order, chosen next. Every "Record payment" button opens this page,
  * with the kind and the order filled in (?kind=in&order=…).
  */
-export type Search = { kind?: string; order?: string; customer?: string; factory?: string; amount?: string; part?: string; back?: string };
+export type Search = { kind?: string; order?: string; customer?: string; supplier?: string; factory?: string; amount?: string; part?: string; back?: string };
 
-/** Where "Back" goes: a record page of ours, never another site. */
-const BACK = /^\/(orders|customers|factories|inquiries)\/[0-9a-f-]{36}(\/[a-z-]+)?$/i;
+/** Where "Back" goes: a record page of ours, never another site (`/factories/…`: a link from before the rename). */
+export const BACK = /^\/(orders|customers|suppliers|factories|inquiries)\/[0-9a-f-]{36}(\/[a-z-]+)?$/i;
 
 /** What the page and the window both show: the kind tabs, the form, and beside it (in the window: under it) the order's money. */
 export async function RecordPayment({ sp, inWindow = false }: { sp: Search; inWindow?: boolean }) {
@@ -57,9 +57,11 @@ export async function RecordPayment({ sp, inWindow = false }: { sp: Search; inWi
   const today = companyToday();
   const back = BACK.test(sp.back ?? "") ? sp.back : undefined;
   const href = (k: Kind) => buildHref("/payments/new", {}, { kind: k, order: k === "in" || k === "out" ? orderId : undefined, back });
+  // ?factory=: a link from before step C of the rename.
+  const supplierId = sp.supplier ?? sp.factory;
   const prefill =
-    kind === "out" && UUID.test(sp.factory ?? "") && /^\d+(\.\d{1,2})?$/.test(sp.amount ?? "")
-      ? { supplierId: sp.factory!, amount: sp.amount!, kind: sp.part === "deposit" ? ("deposit" as const) : ("balance" as const) }
+    kind === "out" && UUID.test(supplierId ?? "") && /^\d+(\.\d{1,2})?$/.test(sp.amount ?? "")
+      ? { supplierId: supplierId!, amount: sp.amount!, kind: sp.part === "deposit" ? ("deposit" as const) : ("balance" as const) }
       : undefined;
 
   const ICON: Record<Kind, ReactNode> = {

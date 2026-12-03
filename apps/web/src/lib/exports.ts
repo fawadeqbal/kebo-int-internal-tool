@@ -774,6 +774,8 @@ export const EXPORTS = {
   inquiries: deals,
   orders,
   customers,
+  suppliers,
+  /** The same, from a link of before step C of the rename. */
   factories: suppliers,
   receivables,
   payables,
@@ -784,6 +786,8 @@ export const EXPORTS = {
   report,
   insights: insightsSheets,
   quotation,
+  "supplier-list": supplierList,
+  /** The same, from a link of before step C of the rename. */
   "factory-list": supplierList,
   ledger,
   "ledger-party": ledgerParty,

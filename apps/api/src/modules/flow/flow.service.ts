@@ -408,7 +408,7 @@ export class FlowService {
               }
             : null,
       },
-      factory: {
+      supplier: {
         orderedOn: fromDbDateOrNull(o.supplierOrderedOn),
         orderNo: o.supplierOrderNo,
         readyOn: readyOnOf(o),

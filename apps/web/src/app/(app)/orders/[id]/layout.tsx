@@ -52,7 +52,7 @@ export default async function OrderLayout({ children, params }: { children: Reac
     {
       status: o.status,
       word: o.word,
-      readyOn: flow?.factory.readyOn ?? o.readyOn,
+      readyOn: flow?.supplier.readyOn ?? o.readyOn,
       shipBy: o.shipBy,
       // Every item in from the supplier (Production "received"): no longer "In production · ready …" but ready to ship.
       goodsIn: sections?.tabs.production === "received",

@@ -171,7 +171,7 @@ export default async function OrderOverview({ params }: { params: Promise<{ id: 
   const a = o.agreed ?? null;
   const q = o.quotation;
   const from = q ? `${q.refNo} R${q.number}` : null;
-  const poSent = !!flow?.factory.orderedOn || o.word !== "Confirmed";
+  const poSent = !!flow?.supplier.orderedOn || o.word !== "Confirmed";
   const route = m?.route.route ?? flow?.payment.route ?? null;
   const payLine = m
     ? [route ? PAYMENT_ROUTE_LABEL[route] : "How they pay: not decided yet", ...m.plan.items.map((i) => `${i.label}${i.status === "paid" ? ", paid" : ""}`)].join(" · ")

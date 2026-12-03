@@ -71,9 +71,9 @@ async function client(): Promise<Record<string, string>> {
 export async function apiFetch(path: string, init: RequestInit & { query?: Query; auth?: boolean; platform?: boolean } = {}): Promise<Response> {
   const headers = new Headers(init.headers);
   for (const [k, v] of Object.entries(await client())) if (!headers.has(k) && !(init.platform && k === "x-company")) headers.set(k, v);
-  // This web reads the API's new names ("factory" became "supplier", compound and bare) and the stored values (R3:
-  // "supplier_cannot_supply"): no old name beside them, no old value.
-  headers.set("x-names", "supplier.3");
+  // This web reads the API's new names ("factory" became "supplier", compound and bare, steps B and C) and the stored
+  // values (R3: "supplier_cannot_supply"): no old name beside them, no old value.
+  headers.set("x-names", "supplier.4");
   const t = init.auth === false ? undefined : await token(init.platform);
   if (t) headers.set("authorization", `Bearer ${t}`);
   if (init.body && typeof init.body === "string") headers.set("content-type", "application/json");

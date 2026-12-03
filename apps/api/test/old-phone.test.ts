@@ -174,7 +174,7 @@ describe("a phone app from before the rename keeps working", () => {
       expect(newPath(from), from).toBe(to);
   });
 
-  it("the bare word (step B): its old twin for everyone but the web that says it reads it (supplier.2)", async () => {
+  it("the bare word (steps B and C): its old twin for everyone but the web that says it reads it (supplier.4)", async () => {
     const quoteOf = async (names: string | null) => {
       const req = request(app.getHttpServer())
         .get(`/api/inquiries/${inquiryId}/sourcing`)
@@ -183,14 +183,15 @@ describe("a phone app from before the rename keeps working", () => {
       const res = await (names ? req.set("x-names", names) : req).expect(200);
       return (res.body.quotes as Record<string, unknown>[])[0]!;
     };
-    // An old phone, and the web of the day before (during a deploy): `factory` beside `supplier`, the same value.
-    for (const names of [null, "supplier"]) {
+    // An old phone (beta.7 sends none, beta.8 supplier.2), and the web of the day before (during a deploy): `factory`
+    // beside `supplier`, the same value.
+    for (const names of [null, "supplier", "supplier.2", "supplier.3"]) {
       const q = await quoteOf(names);
       expect(q.supplier).toEqual(expect.objectContaining({ id: expect.any(String), name: expect.any(String) }));
       expect(q.factory).toEqual(q.supplier);
     }
     // Today's web: the new names alone.
-    const q = await quoteOf("supplier.2");
+    const q = await quoteOf("supplier.4");
     expect(q.supplier).toEqual(expect.objectContaining({ id: expect.any(String) }));
     expect("factory" in q).toBe(false);
     expect("factoryTotal" in q).toBe(false);
@@ -295,9 +296,14 @@ describe("a phone app from before the rename keeps working", () => {
       sent: { supplierId: "f1" },
     });
     // The bare word (step B) is an answer's twin only: never read in a body (Terms' sides and who bears a cost are
-    // tables keyed by the stored "factory"), and left alone for the web that says it reads it (supplier.2).
+    // tables keyed by the stored "factory"), and left alone for the web that says it reads it (supplier.4).
     const answer = { supplier: { id: "f1" }, rows: [{ suppliers: [] }], borneBy: { customer: "a", factory: "b" } };
-    const beforeBare: Record<string, string>[] = [{ "user-agent": DART }, { "user-agent": "Mozilla/5.0", "x-names": "supplier" }];
+    const beforeBare: Record<string, string>[] = [
+      { "user-agent": DART },
+      { "user-agent": "Mozilla/5.0", "x-names": "supplier" },
+      { "user-agent": "Mozilla/5.0", "x-names": "supplier.2" },
+      { "user-agent": "Mozilla/5.0", "x-names": "supplier.3" },
+    ];
     for (const headers of beforeBare) {
       let sent: unknown;
       const res = { json: (b: unknown) => (sent = b) };
@@ -319,7 +325,7 @@ describe("a phone app from before the rename keeps working", () => {
     {
       let sent: unknown;
       const res = { json: (b: unknown) => (sent = b) };
-      oldNames()({ headers: { "user-agent": "Mozilla/5.0", "x-names": "supplier.2" }, url: "/api/x" }, res, () => undefined);
+      oldNames()({ headers: { "user-agent": "Mozilla/5.0", "x-names": "supplier.4" }, url: "/api/x" }, res, () => undefined);
       res.json(answer);
       expect(sent).toEqual(answer);
     }

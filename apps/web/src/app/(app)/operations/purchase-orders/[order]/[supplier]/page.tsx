@@ -249,7 +249,7 @@ export default async function PurchaseOrderPage({ params }: { params: Promise<{ 
                   </>
                 ),
               },
-              { label: "Their order no.", value: po.supplierRef ?? flow?.factory.orderNo ?? null },
+              { label: "Their order no.", value: po.supplierRef ?? flow?.supplier.orderNo ?? null },
               { label: "Incoterm", value: basis },
               { label: "Currency", value: po.currency },
               { label: "Tax", value: taxes.length ? taxes.join(", ") : null },

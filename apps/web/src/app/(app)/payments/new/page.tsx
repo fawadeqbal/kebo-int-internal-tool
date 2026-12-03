@@ -1,11 +1,8 @@
 import { ButtonLink, PageHeader } from "@kebo/ui";
 import { crumbsFor } from "@/lib/nav";
-import { numberHint, RecordPayment, type Search } from "./record";
+import { BACK, numberHint, RecordPayment, type Search } from "./record";
 
 export const metadata = { title: "Record payment" };
-
-/** Where "Back" goes: a record page of ours, never another site. */
-const BACK = /^\/(orders|customers|factories|inquiries)\/[0-9a-f-]{36}(\/[a-z-]+)?$/i;
 
 /**
  * Record payment, opened as its own page (a new tab or a reload). From a button in the app it opens as a

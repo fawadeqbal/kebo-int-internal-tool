@@ -14,7 +14,7 @@ export const paths = {
   quotation: (id: string) => `/inquiries/${id}/quotation`,
   order: (id: string) => `/orders/${id}`,
   orderMoney: (id: string) => `/orders/${id}/payment`,
-  factory: (id: string) => `/orders/${id}/supplier`,
+  supplierTab: (id: string) => `/orders/${id}/supplier`,
   production: (id: string) => `/orders/${id}/production`,
   shipping: (id: string) => `/orders/${id}/shipping`,
 };
@@ -190,17 +190,17 @@ export function paymentIn(o: OrderFacts, amount: string, by: string | null, paid
 
 export function purchaseOrderSent(
   o: OrderFacts,
-  po: { number: string; factory: string; contact: string | null; amount: string | null; advance: string | null; by: string | null; early: string | null },
+  po: { number: string; supplier: string; contact: string | null; amount: string | null; advance: string | null; by: string | null; early: string | null },
 ): Message {
   return {
     kind: "order.purchaseOrderSent",
     group: "orders",
     tag: "Purchase order",
-    subject: `Purchase order ${po.number} sent to ${po.factory}${po.amount ? ` — ${po.amount}` : ""}`,
-    sentence: `${po.by ?? "Someone"} sent purchase order ${po.number} to ${po.factory} for ${o.refNo} (${o.customerName}).${po.early ? `\nSent before the customer's deposit was verified: “${po.early}”` : ""}`,
+    subject: `Purchase order ${po.number} sent to ${po.supplier}${po.amount ? ` — ${po.amount}` : ""}`,
+    sentence: `${po.by ?? "Someone"} sent purchase order ${po.number} to ${po.supplier} for ${o.refNo} (${o.customerName}).${po.early ? `\nSent before the customer's deposit was verified: “${po.early}”` : ""}`,
     where: { ref: po.number, title: `for ${o.refNo} · ${o.customerName} · ${o.title}` },
     people: rowsOf([
-      ["Supplier", [po.factory, po.contact].filter(Boolean).join(" · ")],
+      ["Supplier", [po.supplier, po.contact].filter(Boolean).join(" · ")],
       ["Customer", o.customer],
       ["Sent by", po.by],
     ]),
@@ -211,7 +211,7 @@ export function purchaseOrderSent(
     ]),
     next: "Pay the supplier's deposit and ask them for the ready date.",
     button: "Open the purchase order",
-    link: paths.factory(o.id),
+    link: paths.supplierTab(o.id),
   };
 }
 
@@ -347,7 +347,7 @@ export function orderWaiting(o: OrderFacts, need: { title: string; due: string; 
     people: rowsOf([
       ["Customer", o.customer],
       ["Contact", o.contact],
-      ["Supplier", o.factories.join(", ") || null],
+      ["Supplier", o.supplierNames.join(", ") || null],
       ["Responsible person", o.handler],
     ]),
     money: rowsOf([
@@ -429,7 +429,7 @@ export function paymentDue(o: OrderFacts, part: { label: string; openMinor: numb
 /** What we owe a supplier falls due today or soon, or is late. */
 export function supplierPayment(
   o: OrderFacts,
-  f: { factory: string; contact: string | null; currency: string; owed: string; paid: string },
+  f: { supplier: string; contact: string | null; currency: string; owed: string; paid: string },
   row: { label: string; open: string; due: string | null; lateBy: number | null },
 ): Message {
   const amount = money(toMinorText(row.open), f.currency);
@@ -439,11 +439,11 @@ export function supplierPayment(
     kind: row.lateBy !== null ? "reminder.supplierLate" : "reminder.supplierDue",
     group: "orders",
     tag: "Pay the supplier",
-    subject: `Pay ${f.factory}: ${amount} ${what} (${o.refNo}) — ${when}`,
-    sentence: `The ${what} we owe ${f.factory} for ${o.refNo} (${o.customerName}) is ${row.lateBy !== null ? `${late(row.lateBy)}` : `due on ${day(row.due)}`} and not paid yet.`,
+    subject: `Pay ${f.supplier}: ${amount} ${what} (${o.refNo}) — ${when}`,
+    sentence: `The ${what} we owe ${f.supplier} for ${o.refNo} (${o.customerName}) is ${row.lateBy !== null ? `${late(row.lateBy)}` : `due on ${day(row.due)}`} and not paid yet.`,
     where: orderWhere(o),
     people: rowsOf([
-      ["Supplier", [f.factory, f.contact].filter(Boolean).join(" · ")],
+      ["Supplier", [f.supplier, f.contact].filter(Boolean).join(" · ")],
       ["Customer", o.customer],
       ["Responsible person", o.handler],
     ]),
@@ -454,7 +454,7 @@ export function supplierPayment(
     ]),
     next: "Pay the supplier, or record the payment if it is already made.",
     button: "Pay the supplier",
-    link: paths.factory(o.id),
+    link: paths.supplierTab(o.id),
     urgent: row.lateBy !== null,
   };
 }

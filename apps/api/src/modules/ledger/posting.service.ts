@@ -370,7 +370,7 @@ export class LedgerPosting {
                 ref: `FP-${po.refNo.replace(/^[A-Za-z]+-/, "")}-${rank.get(p.id) ?? 1}`,
                 kind: p.kind as PaymentKind,
                 order: orderOf(po),
-                factory: m.party!,
+                supplier: m.party!,
                 amountMinor: decimalToMinor(m.amount),
                 currency: m.currency,
                 rate: Number(m.rate),

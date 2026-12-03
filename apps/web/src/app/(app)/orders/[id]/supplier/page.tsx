@@ -55,8 +55,8 @@ export default async function OrderSupplier({ params }: { params: Promise<{ id: 
   const fx = { main: settings.sales.currency, rates: settings.sales.exchangeRates };
   const owing = m.suppliers?.rows.filter((r) => Number(r.toPay) > 0) ?? [];
   const canPay = !!m.suppliers?.canRecord && owing.length > 0 && o.status !== "cancelled";
-  const orderedOn = flow?.factory.orderedOn ?? null;
-  const orderNo = flow?.factory.orderNo ?? null;
+  const orderedOn = flow?.supplier.orderedOn ?? null;
+  const orderNo = flow?.supplier.orderNo ?? null;
   const basis = defaults.priceBasis
     ? `${defaults.priceBasis.basis}${defaults.priceBasis.place ? ` ${defaults.priceBasis.place}` : ""}`
     : null;
@@ -87,7 +87,7 @@ export default async function OrderSupplier({ params }: { params: Promise<{ id: 
     for (const x of xs) by.set(x.currency, (by.get(x.currency) ?? 0) + Number(x.amount));
     return by.size ? [...by].map(([cur, v]) => money(v.toFixed(2), cur)).join(" + ") : money(0, plans[0]?.currency ?? o.currency);
   };
-  const sub = `${o.refNo} · ${(flow?.factory.suppliers ?? []).map((f) => f.name).join(", ") || "the supplier"}`;
+  const sub = `${o.refNo} · ${(flow?.supplier.suppliers ?? []).map((f) => f.name).join(", ") || "the supplier"}`;
   const pay = (
     label: string,
     main: boolean,
@@ -162,7 +162,7 @@ export default async function OrderSupplier({ params }: { params: Promise<{ id: 
     return (
       <Section
         key={`agreed-${po.id}`}
-        id={many ? undefined : "factory-agreed"}
+        id={many ? undefined : "supplier-agreed"}
         title={many ? `Agreed with the supplier · ${po.supplier.name}` : "Agreed with the supplier"}
         actions={
           <>

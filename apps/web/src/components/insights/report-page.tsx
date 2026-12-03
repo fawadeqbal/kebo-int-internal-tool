@@ -34,13 +34,13 @@ export type ReportSearch = {
 };
 
 /** The tabs of Reports (each has its own address, so a link or a bookmark opens the tab it means). */
-export type ReportKind = "overview" | "profit" | "customers" | "factories" | "cash" | "people" | "targets" | "funnel" | "spending";
+export type ReportKind = "overview" | "profit" | "customers" | "suppliers" | "cash" | "people" | "targets" | "funnel" | "spending";
 
 const SECTION_OF: Record<ReportKind, Section> = {
   overview: "overview",
   profit: "money",
   customers: "customers",
-  factories: "factories",
+  suppliers: "suppliers",
   cash: "cash",
   people: "people",
   targets: "people",
@@ -51,7 +51,7 @@ const PATH_OF: Record<ReportKind, string> = {
   overview: "/reports",
   profit: "/reports/profit",
   customers: "/reports/customers",
-  factories: "/reports/suppliers",
+  suppliers: "/reports/suppliers",
   cash: "/reports/cash",
   people: "/reports/people",
   targets: "/reports/people/targets",
@@ -245,7 +245,7 @@ async function Body({
         </>
       );
     }
-    case "factories":
+    case "suppliers":
       return <SuppliersSection d={await loadSuppliers(p)} p={p} page={page} base={path} params={keep} />;
     case "people": {
       const [d, sPart] = await Promise.all([loadPeople(p, today), seeMoney ? spendingOf(p) : null]);

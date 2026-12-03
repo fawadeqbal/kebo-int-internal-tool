@@ -40,7 +40,7 @@ export interface OrderFlow {
     depositIn: boolean;
     bankContract: BankContract | null;
   };
-  factory: {
+  supplier: {
     orderedOn: string | null;
     orderNo?: string | null;
     /** The order's ready date: the latest of its suppliers' (known once each has given one). */
@@ -160,7 +160,7 @@ export interface ClaimView {
   openedOn: string;
   resolvedOn: string | null;
   resolution: string | null;
-  /** What it is worth, and who bears it: factory (the supplier) | us | customer. */
+  /** What it is worth, and who bears it: supplier | us | customer. */
   amount?: string | null;
   currency?: string | null;
   bearer?: string | null;
