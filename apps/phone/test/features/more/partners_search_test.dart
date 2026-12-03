@@ -100,6 +100,8 @@ void main() {
     expect(appPathFor('/customers/$_c'), '/partners/customer/$_c');
     expect(appPathFor('/orders/$_c?tab=money'), '/orders/order/$_c');
     expect(appPathFor('/inquiries/$_c'), '/sales/inquiry/$_c');
+    // A reminder opens a deal's tab on the web (a supplier that hasn't answered: its Sourcing): the app opens the deal.
+    expect(appPathFor('/inquiries/$_c/sourcing'), '/sales/inquiry/$_c');
     expect(appPathFor('/settings/company'), isNull);
   });
 }
