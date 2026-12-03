@@ -48,7 +48,9 @@ export async function fetchWithProgress(x: Outgoing, signal: AbortSignal, on: (s
     );
   const type = res.headers.get("content-type") ?? "application/pdf";
   const said = Number(res.headers.get("content-length"));
-  const total = Number.isFinite(said) && said > 0 ? said : null;
+  // A compressed transfer's size is not the file's (the body read here is the file): then no size is said at all.
+  const packed = !!res.headers.get("content-encoding") && res.headers.get("content-encoding") !== "identity";
+  const total = Number.isFinite(said) && said > 0 && !packed ? said : null;
   if (!res.body) return new File([await res.blob()], x.name, { type });
   const reader = res.body.getReader();
   const parts: Uint8Array<ArrayBuffer>[] = [];
@@ -59,7 +61,7 @@ export async function fetchWithProgress(x: Outgoing, signal: AbortSignal, on: (s
     if (done) break;
     parts.push(value as Uint8Array<ArrayBuffer>);
     got += value.byteLength;
-    // A size that the body outgrows (a compressed transfer) is no size at all: say how much came, not a wrong share.
+    // A size that the body outgrows is no size at all: say how much came, not a wrong share.
     on({ step: "loading", got, total: total && got <= total ? total : null });
   }
   return new File(parts, x.name, { type });
@@ -68,6 +70,9 @@ export async function fetchWithProgress(x: Outgoing, signal: AbortSignal, on: (s
 /** Why a file did not come, in words: the server's answer, or no connection. */
 const whyNot = (e: unknown) =>
   e instanceof TypeError ? "No connection: check it and try again." : e instanceof Error ? e.message : "It could not be downloaded.";
+
+/** The phone's share sheet refused the files themselves (Chrome's limits on how many and how large). */
+const REFUSED = "It may be too many files, or too large. Download them, then attach them in the app you send them with.";
 
 type Phase = "getting" | "opening" | "ready" | "failed" | "cannot";
 interface Sheet {
@@ -86,20 +91,35 @@ export function useShareSheet({ items, message, onShared }: { items: Outgoing[];
   const stop = useRef<AbortController | null>(null);
   // What has come so far, for Try again (only what failed is fetched again) and for Share.
   const files = useRef<(File | null)[]>([]);
-  useEffect(() => () => stop.current?.abort(), []);
+  // Leaving the page stops the download. Only a real leaving: React's dev check unmounts and mounts each new
+  // component once more, which must not stop a share a ⋯ menu started on mount (ShareNow).
+  const alive = useRef(false);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+      const going = stop.current;
+      setTimeout(() => {
+        if (!alive.current) going?.abort();
+      });
+    };
+  }, []);
 
   const update = (s: Partial<Sheet>) => setSheet((x) => x && { ...x, ...s });
   const close = () => {
     stop.current?.abort();
     stop.current = null;
+    files.current = [];
     setSheet(null);
   };
 
-  const share = async () => {
+  /** `tapped`: from the Share button (a fresh tap), not opened by itself after the download. */
+  const share = async (tapped: boolean) => {
     const ready = files.current.filter((f): f is File => !!f);
     update({ phase: "opening", note: undefined });
     try {
       await navigator.share({ files: ready, text: message });
+      files.current = [];
       setSheet(null);
       toast({
         message: ready.length === 1 ? `${ready[0]!.name} shared` : `${ready.length} files shared`,
@@ -110,9 +130,12 @@ export function useShareSheet({ items, message, onShared }: { items: Outgoing[];
       const name = e instanceof DOMException ? e.name : "";
       // The share sheet was closed without an app: still ready, to choose again or to close.
       if (name === "AbortError") return update({ phase: "ready", note: "Not shared: no app was chosen." });
-      // The tap that started it is too long ago for the phone (the PDF took a while): one more tap opens the sheet.
-      if (name === "NotAllowedError") return update({ phase: "ready", note: undefined });
-      update({ phase: "failed", note: e instanceof Error ? e.message : "The share sheet did not open." });
+      // Opened by itself: the tap that started it is too long ago for the phone (the PDF took a while), so one more
+      // tap opens the sheet. From a fresh tap the phone refuses these files themselves (too many or too large).
+      if (name === "NotAllowedError") return update(tapped ? { phase: "cannot", note: REFUSED } : { phase: "ready", note: undefined });
+      // Anything else: the browser's own words, said as they are (a DOMException is not an Error everywhere).
+      const words = e && typeof e === "object" && "message" in e && typeof e.message === "string" ? e.message : "";
+      update({ phase: "failed", note: words ? `The browser said: ${words}` : "Nothing was shared. Try again." });
     }
   };
 
@@ -143,7 +166,7 @@ export function useShareSheet({ items, message, onShared }: { items: Outgoing[];
     if (ready.length < items.length) return update({ phase: "failed", note: undefined });
     if (!canShareFiles(ready)) return update({ phase: "cannot", note: undefined });
     // Still within the tap that started it: the share sheet opens by itself. Otherwise Share waits for one more tap.
-    if (navigator.userActivation?.isActive ?? true) return void share();
+    if (navigator.userActivation?.isActive ?? true) return void share(false);
     update({ phase: "ready", note: undefined });
   };
 
@@ -171,7 +194,7 @@ export function useShareSheet({ items, message, onShared }: { items: Outgoing[];
     <ShareWindow
       items={items}
       sheet={sheet}
-      onShare={() => void share()}
+      onShare={() => void share(true)}
       onRetry={() => void get()}
       onDownload={download}
       onClose={close}
@@ -213,8 +236,12 @@ function ShareWindow({
     getting: one ? "Getting it ready to share" : `Getting ${items.length} files ready to share`,
     opening: "Opening the share sheet…",
     ready: "Ready to share",
-    failed: one || failed === items.length ? "Could not get it ready" : `${failed} of ${items.length} could not be got ready`,
-    cannot: "This browser cannot share files",
+    failed: !failed
+      ? "The share sheet did not open"
+      : one || failed === items.length
+        ? "Could not get it ready"
+        : `${failed} of ${items.length} could not be got ready`,
+    cannot: sheet.note === REFUSED ? "The phone would not share these" : "This browser cannot share files",
   }[phase];
   const line =
     sheet.note ??
@@ -250,7 +277,7 @@ function ShareWindow({
             </Button>
           )}
           {phase === "failed" && (
-            <Button ref={next} type="button" variant="primary" onClick={onRetry}>
+            <Button ref={next} type="button" variant="primary" onClick={failed ? onRetry : onShare}>
               <RotateCw aria-hidden /> Try again
             </Button>
           )}
@@ -316,7 +343,10 @@ function StepRow({ item, step }: { item: Outgoing; step: FileStep }) {
             <span className="block h-1 bg-primary-solid transition-[width]" style={{ width: `${pct}%` }} />
           ) : (
             <span
-              className={cn("block h-1 w-2/5 rounded-full bg-primary-solid", "motion-safe:animate-[busy-bar_1.2s_ease-in-out_infinite]")}
+              className={cn(
+                "block h-1 w-2/5 rounded-full bg-primary-solid",
+                "motion-safe:animate-[busy-bar_1.2s_ease-in-out_infinite] motion-reduce:w-full motion-reduce:opacity-40",
+              )}
             />
           )}
         </span>

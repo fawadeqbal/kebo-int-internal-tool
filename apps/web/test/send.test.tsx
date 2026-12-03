@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi, beforeEach } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { EmailPanel, ShareButton, type Outgoing } from "@/components/send/send";
+import { StrictMode } from "react";
+import { EmailPanel, ShareButton, ShareNow, type Outgoing } from "@/components/send/send";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }), usePathname: () => "/", useSearchParams: () => new URLSearchParams() }));
 
@@ -207,6 +208,44 @@ describe("Share on a phone", () => {
     expect((click.mock.instances[0] as unknown as HTMLAnchorElement).download).toBe(ci.name);
     expect(screen.queryByRole("dialog")).toBeNull();
     click.mockRestore();
+  });
+
+  it("a share started from a ⋯ menu (on mount) still comes through React's dev double mount", async () => {
+    vi.stubGlobal("fetch", whole());
+    render(
+      <StrictMode>
+        <ShareNow share={{ items: [ci], message: "Hi" }} at={() => document.body} />
+      </StrictMode>,
+    );
+    await vi.waitFor(() => expect(share).toHaveBeenCalledTimes(1));
+  });
+
+  it("Share tapped, and the phone refuses the files themselves: it says so and offers Download", async () => {
+    vi.stubGlobal("fetch", whole());
+    set("userActivation", { isActive: false, hasBeenActive: true });
+    share.mockImplementation(async () => {
+      throw new DOMException("Permission denied", "NotAllowedError");
+    });
+    render(<ShareButton items={[ci]} message="Hi" />);
+    tapShare();
+    fireEvent.click(within(await screen.findByRole("dialog", { name: "Ready to share" })).getByRole("button", { name: /Share/ }));
+    const w = await screen.findByRole("dialog", { name: "The phone would not share these" });
+    expect(within(w).getByRole("button", { name: /Download/ })).toBeTruthy();
+  });
+
+  it("every file came but the share sheet did not open: it says so, and Try again opens it, not a new download", async () => {
+    const fetch = whole();
+    vi.stubGlobal("fetch", fetch);
+    share.mockImplementationOnce(async () => {
+      throw new DOMException("Share failed", "DataError");
+    });
+    render(<ShareButton items={[ci]} message="Hi" />);
+    tapShare();
+    const w = await screen.findByRole("dialog", { name: "The share sheet did not open" });
+    expect(within(w).getByText("The browser said: Share failed")).toBeTruthy();
+    fireEvent.click(within(w).getByRole("button", { name: /Try again/ }));
+    await vi.waitFor(() => expect(share).toHaveBeenCalledTimes(2));
+    expect(fetch).toHaveBeenCalledTimes(1);
   });
 
   it("Stop while it is being made stops the download and closes", async () => {
