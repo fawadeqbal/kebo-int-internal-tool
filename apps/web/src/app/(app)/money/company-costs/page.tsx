@@ -82,6 +82,11 @@ export default async function CompanyCostsPage({ searchParams }: { searchParams:
   const foundCount = list.byCategory.reduce((t, k) => t + k.count, 0);
   const change = Number(before.total) > 0 ? Math.round(((monthTotal - Number(before.total)) / Number(before.total)) * 100) : null;
   const biggest = month0.byCategory[0];
+  // Every kind the company uses has its tab and its number, 0 in a month without one ("every tab shows its number"),
+  // so the tabs stay put from month to month and on a month's first days: this month's kinds by what they cost,
+  // then the year's and last month's (and the one asked for in the address).
+  const counts = new Map(list.byCategory.map((k) => [k.category, k.count]));
+  const kinds = [...new Set([...list.byCategory, ...year.byCategory, ...before.byCategory].map((k) => k.category).concat(category ?? []))];
 
   return (
     <Stack>
@@ -133,11 +138,11 @@ export default async function CompanyCostsPage({ searchParams }: { searchParams:
           label="Which kind"
           tabs={[
             { href: href({ kind: undefined, removed: undefined }), label: "All", count: foundCount, active: !category && !removed },
-            ...list.byCategory.map((k) => ({
-              href: href({ kind: k.category, removed: undefined }),
-              label: companyKind(k.category),
-              count: k.count,
-              active: category === k.category,
+            ...kinds.map((k) => ({
+              href: href({ kind: k, removed: undefined }),
+              label: companyKind(k),
+              count: counts.get(k) ?? 0,
+              active: category === k,
             })),
             ...(list.removed > 0 || removed ? [{ href: href({ kind: undefined, removed: "1" }), label: "Removed", count: list.removed, active: removed }] : []),
           ]}
