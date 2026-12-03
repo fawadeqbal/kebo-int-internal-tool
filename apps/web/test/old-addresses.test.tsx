@@ -49,6 +49,9 @@ describe("the Money pages that became “To receive and to pay”", () => {
     expect(companyCostsTarget()).toBe("/money/company-costs");
     expect(companyCostsTarget({ p: "2026-10", category: "rent" })).toBe("/money/company-costs?p=2026-10&kind=rent");
     expect(companyCostsTarget({ p: "2026", customer: "c1", kind: "general" })).toBe("/money/company-costs");
+    // A month that does not exist is not kept: the page opens on this month.
+    expect(companyCostsTarget({ p: "2025-13" })).toBe("/money/company-costs");
+    expect(companyCostsTarget({ month: "2025-11" })).toBe("/money/company-costs?p=2025-11");
   });
 
   it("a payment request and an order's invoice open the order's Payment tab", () => {
@@ -65,7 +68,7 @@ describe("/insights?section=…&view=…", () => {
     [{ section: "money", view: "leaks" }, "/reports/profit"],
     [{ section: "cash" }, "/reports/cash"],
     [{ section: "customers" }, "/reports/customers"],
-    [{ section: "factories" }, "/reports/factories"],
+    [{ section: "factories" }, "/reports/suppliers"],
     [{ section: "people" }, "/reports/people"],
     [{ section: "people", view: "targets" }, "/reports/people/targets"],
     [{ section: "funnel" }, "/reports/funnel"],
@@ -84,7 +87,7 @@ describe("/insights?section=…&view=…", () => {
   it.each([
     [{ tab: "sales" }, "/reports/funnel"],
     [{ tab: "customers" }, "/reports/customers"],
-    [{ tab: "factories" }, "/reports/factories"],
+    [{ tab: "factories" }, "/reports/suppliers"],
     [{ tab: "profit" }, "/reports/profit"],
     [{ tab: "profit", sub: "pnl" }, "/reports/profit"],
     [{ tab: "profit", sub: "orders" }, "/reports/profit"],

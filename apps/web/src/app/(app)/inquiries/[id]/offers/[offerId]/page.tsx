@@ -26,6 +26,8 @@ import {
   saveSupplierQuoteAction,
   searchSuppliersAction,
 } from "../../sourcing/actions";
+import { dataOf, isFailed } from "@/lib/part";
+import { CouldNotLoad } from "@/components/common/could-not-load";
 
 export const generateMetadata = inquiryTitle("Supplier offer");
 
@@ -37,7 +39,8 @@ export const generateMetadata = inquiryTitle("Supplier offer");
 export default async function OfferOwnPage({ params, searchParams }: { params: Promise<{ id: string; offerId: string }>; searchParams: Promise<{ panel?: string }> }) {
   const [{ id, offerId }, sp] = await Promise.all([params, searchParams]);
   await requirePermission("sourcing.manage");
-  const [d, s, settings, q, requests] = await Promise.all([dealOf(id), sourcingOf(id), getSettings(), optional(() => quotationOf(id)), requestsOf(id)]);
+  const [d, s, settings, q, requestsPart] = await Promise.all([dealOf(id), sourcingOf(id), getSettings(), optional(() => quotationOf(id)), requestsOf(id)]);
+  const requests = dataOf(requestsPart);
   const at = s.quotes.findIndex((x) => x.id === offerId);
   const x = s.quotes[at];
   if (!x) notFound();
@@ -88,21 +91,21 @@ export default async function OfferOwnPage({ params, searchParams }: { params: P
     what: "offer",
     at,
     of: s.quotes.length,
-    prev: prev ? { href: `${base}/offers/${prev.id}`, name: prev.factory.name } : null,
-    next: next ? { href: `${base}/offers/${next.id}`, name: next.factory.name } : null,
+    prev: prev ? { href: `${base}/offers/${prev.id}`, name: prev.supplier.name } : null,
+    next: next ? { href: `${base}/offers/${next.id}`, name: next.supplier.name } : null,
   };
 
   return (
     <RecordPage
       pager={pager}
       header={{
-        crumbs: [{ label: "Sales" }, { label: "Inquiries", href: "/inquiries" }, { label: d.refNo, href: base }, { label: x.factory.name }],
+        crumbs: [{ label: "Sales" }, { label: "Inquiries", href: "/inquiries" }, { label: d.refNo, href: base }, { label: x.supplier.name }],
         back: { href: `${base}/sourcing`, label: `${d.refNo} · Supplier offers` },
-        title: x.factory.name,
+        title: x.supplier.name,
         record: { kind: RECORD_KIND.offer, number: d.refNo },
         summary: summary.length ? <p className="min-w-0">{summary.join(" · ")}</p> : undefined,
         // One strong button (design rules 2 and 3), the rest in ⋯ (canvas board "Actions: one list per record type").
-        ...recordActions(`More for ${x.factory.name}’s offer`, [
+        ...recordActions(`More for ${x.supplier.name}’s offer`, [
           {
             id: "quote",
             place: "primary",
@@ -114,7 +117,7 @@ export default async function OfferOwnPage({ params, searchParams }: { params: P
             ),
           },
           { id: "edit", place: "more", when: canEdit, label: "Edit offer", href: `${base}/offers/${x.id}?panel=edit-offer` },
-          { id: "supplier", place: "more", label: `Open the supplier ${x.factory.name}`, href: `/suppliers/${x.factory.id}` },
+          { id: "supplier", place: "more", label: `Open the supplier ${x.supplier.name}`, href: `/suppliers/${x.supplier.id}` },
           { id: "compare", place: "more", label: "Compare the offers side by side", href: `${base}/sourcing?view=compare` },
           { id: "link", place: "more", label: "Copy link to this offer", copy: `${base}/offers/${x.id}` },
         ]),
@@ -157,6 +160,7 @@ export default async function OfferOwnPage({ params, searchParams }: { params: P
         ],
       }}
     >
+      {isFailed(requestsPart) && <CouldNotLoad what={requestsPart.what} />}
       {/* The same boxes as its steps (design 18 Nov), each with its history and Edit. */}
       <OfferBoxes q={x} kit={kit} canEdit={canEdit} edits={edits ?? undefined} mainCurrency={s.currency} historyHref={`${base}/history`} />
       {canEdit && sp.panel === "edit-offer" && <OfferUrlWindow kit={kit} q={x} />}

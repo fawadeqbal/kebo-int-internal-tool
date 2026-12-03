@@ -10,7 +10,7 @@ import { date, money, companyToday, numberOnSave } from "@/lib/format";
 import { api } from "@/lib/api";
 import { requireUser } from "@/lib/session";
 import { UUID } from "@/lib/ids";
-import { orderMoneyOf, orderOf, orderPaymentsOf } from "@/lib/order-data";
+import { orderMoneyAloneOf, orderAloneOf, orderPaymentsOf } from "@/features/orders/data";
 import { getPeople, getSettings } from "@/lib/loaders";
 import type { OrderRow } from "@/lib/types-orders";
 import { ReceiptForm, ReceivedForm } from "@/components/money/money-v2";
@@ -19,9 +19,11 @@ import { NewSupplierPayment } from "@/components/money/forms";
 import { CostForm, type ExpenseChoices } from "@/components/money/cost-window";
 import { MoveMoney, type AccountRow } from "@/components/money/cash-forms";
 import { RecordBody } from "@/components/records/record-frame";
-import { customerReceiptAction, paymentAction } from "../../orders/actions";
+import { customerReceiptAction, paymentAction } from "@/features/orders/actions";
 import { supplierPaymentAction } from "../../money/actions";
 import { opensPayments } from "../shared";
+import { dataOf, isFailed, part } from "@/lib/part";
+import { CouldNotLoad } from "@/components/common/could-not-load";
 
 
 type Kind = "in" | "out" | "expense" | "transfer";
@@ -122,9 +124,13 @@ async function sideOf(kind: Kind, orderId: string | undefined) {
     expense: <>The expense counts on its order or inquiry; one paid from someone&rsquo;s own money is owed back to them.</>,
     transfer: <>Both accounts change at once; a transfer between currencies keeps the rate you enter.</>,
   };
-  const plan = orderId && (kind === "in" || kind === "out") ? await orderMoneyOf(orderId).catch(() => null) : null;
+  const planPart = orderId && (kind === "in" || kind === "out") ? await part("the order's payment plan", () => orderMoneyAloneOf(orderId)) : null;
+  // Not read: what is due on the order is not shown here, and it says so. (The form beside it reads the same plan,
+  // cached once per request, so a failed plan is that page's error page as well, as before.)
+  const plan = dataOf(planPart);
   return (
     <>
+      {isFailed(planPart) && <CouldNotLoad what={planPart.what} />}
       {plan && kind === "in" && plan.plan.items.length > 0 && (
         <Card>
           <CardHeader
@@ -161,7 +167,7 @@ async function sideOf(kind: Kind, orderId: string | undefined) {
           </Table>
         </Card>
       )}
-      {plan && kind === "out" && plan.factories && plan.factories.rows.length > 0 && (
+      {plan && kind === "out" && plan.suppliers && plan.suppliers.rows.length > 0 && (
         <Card>
           <CardHeader title={`${plan.refNo ?? "The order"} · we owe`} />
           <Table>
@@ -172,9 +178,9 @@ async function sideOf(kind: Kind, orderId: string | undefined) {
               </tr>
             </THead>
             <tbody>
-              {plan.factories.rows.map((r) => (
-                <Tr key={r.factory.id}>
-                  <Td>{r.factory.name}</Td>
+              {plan.suppliers.rows.map((r) => (
+                <Tr key={r.supplier.id}>
+                  <Td>{r.supplier.name}</Td>
                   <Td className="text-right tabular">{money(r.toPay, r.currency)}</Td>
                 </Tr>
               ))}
@@ -294,10 +300,10 @@ async function OnOrder({
       picker
     );
 
-  const [o, settings] = await Promise.all([orderOf(orderId), getSettings()]);
+  const [o, settings] = await Promise.all([orderAloneOf(orderId), getSettings()]);
   const fx = { main: settings.sales.currency, rates: settings.sales.exchangeRates };
   if (kind === "in") {
-    const [p, m] = await Promise.all([orderPaymentsOf(orderId), orderMoneyOf(orderId)]);
+    const [p, m] = await Promise.all([orderPaymentsOf(orderId), orderMoneyAloneOf(orderId)]);
     return (
       <>
         {picker}
@@ -316,8 +322,8 @@ async function OnOrder({
       </>
     );
   }
-  const [m, people] = await Promise.all([orderMoneyOf(orderId), getPeople()]);
-  const owing = m.factories?.rows.filter((r) => Number(r.toPay) > 0) ?? [];
+  const [m, people] = await Promise.all([orderMoneyAloneOf(orderId), getPeople()]);
+  const owing = m.suppliers?.rows.filter((r) => Number(r.toPay) > 0) ?? [];
   return (
     <>
       {picker}
@@ -326,7 +332,7 @@ async function OnOrder({
           startOpen
           prefill={prefill}
           action={supplierPaymentAction.bind(null, m.orderId, null, null)}
-          factories={owing}
+          suppliers={owing}
           people={people}
           orderCurrency={o.currency}
           fx={fx}

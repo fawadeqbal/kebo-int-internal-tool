@@ -32,11 +32,11 @@ describe("old URLs open the side panel", () => {
     const { default: Page } = await import("@/app/(app)/customers/new/page");
     expect(await where(() => Page())).toBe("/customers?panel=new-customer");
   });
-  it("/suppliers/new → the list with New factory open", async () => {
+  it("/suppliers/new → the list with New supplier open", async () => {
     const { default: Page } = await import("@/app/(app)/suppliers/new/page");
     expect(await where(() => Page())).toBe("/suppliers?panel=new-factory");
   });
-  it("/suppliers/:id/edit → the factory with Edit open", async () => {
+  it("/suppliers/:id/edit → the supplier with Edit open", async () => {
     const { default: Page } = await import("@/app/(app)/suppliers/[id]/edit/page");
     expect(await where(() => Page(id))).toBe("/suppliers/c1?panel=edit-factory&id=c1");
   });

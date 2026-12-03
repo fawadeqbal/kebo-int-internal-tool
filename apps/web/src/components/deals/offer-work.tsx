@@ -13,7 +13,7 @@ import { SheetFact, SheetPart } from "@/components/records/phone-items";
 import { BoxFacts, RecordBox } from "@/components/common/record-box";
 import { PaperFacts, PaperLayout } from "@/components/records/paper-boxes";
 import { HistoryButton, type HistoryEntry } from "@/components/edits/history-button";
-import { recordEditAction } from "@/lib/edit-actions";
+import { editNotes } from "@/components/edits/edit-notes";
 import { ConfirmDialog } from "@/components/common/dialog";
 import { changeLine } from "@/components/common/change-words";
 import type { ActionState } from "@/lib/actions";
@@ -31,6 +31,7 @@ import { Totals } from "@/components/records/totals";
 import { useBatchLines, type LineHandlers } from "@/components/edits/batch-lines";
 import { editedMark } from "@/components/edits/edits";
 import type { EditCard, EditsView } from "@/lib/types-edits";
+import type { Failed } from "@/lib/failed";
 
 type Action = (prev: ActionState, form: FormData) => Promise<ActionState>;
 type Items = SourcingView["items"];
@@ -76,7 +77,7 @@ export type OfferKit = {
   today: string;
   mainCurrency: string;
   rates: Record<string, number>;
-  searchSuppliers: (q: string) => Promise<SupplierOption[]>;
+  searchSuppliers: (q: string) => Promise<SupplierOption[] | Failed>;
   saveAction: Action;
   removeAction: Action;
   removeFile: OfferLineActions["removeFile"];
@@ -98,7 +99,7 @@ export function OfferPanel({ kit, q, step, only = false, onClose }: { kit: Offer
   return (
     <SidePanel
       title={one && part ? `Edit ${OFFER_PART_LABEL[part].toLowerCase()}` : "Edit offer"}
-      description={[q.factory.name, kit.refNo].filter(Boolean).join(" · ")}
+      description={[q.supplier.name, kit.refNo].filter(Boolean).join(" · ")}
       onClose={onClose}
       // The payment's installments are a table (as on the order's plan): its window is as wide as the plan's.
       className={!one || part === "prices" ? RULES.window.items : part === "terms" ? RULES.window.table : RULES.window.part}
@@ -201,7 +202,7 @@ function OfferWindow({
   today: string;
   mainCurrency: string;
   rates: Record<string, number>;
-  searchSuppliers: (q: string) => Promise<SupplierOption[]>;
+  searchSuppliers: (q: string) => Promise<SupplierOption[] | Failed>;
   saveAction: Action;
   removeAction?: Action;
   removeFile?: OfferLineActions["removeFile"];
@@ -268,6 +269,7 @@ function OfferWindow({
     }
     const id = q.id;
     setError(null);
+    const notes = editNotes();
     const problems = await upload(id);
     if (problems.length) {
       router.refresh();
@@ -284,7 +286,7 @@ function OfferWindow({
         return;
       }
       if (saved.reason || !linesCard?.first)
-        await recordEditAction({
+        await notes.keep({
           type: "factory_quote",
           id,
           card: "lines",
@@ -293,14 +295,14 @@ function OfferWindow({
           changes: batch.diff.changes.slice(0, 60),
           keys: batch.diff.keys.slice(0, 500),
           lines: Object.fromEntries(Object.entries(batch.diff.byKey).slice(0, 200)),
-        }).catch(() => undefined);
+        });
     }
     if (saved.reason)
       for (const part of ["factory", "prices", "terms", "conditions"] as OfferPart[]) {
         const list = saved.changes.filter((c) => c.part === part);
         const added = part === "factory" ? files.map((f) => `Added · File: ${f.name}`) : [];
         if (!list.length && !added.length) continue;
-        await recordEditAction({
+        await notes.keep({
           type: "factory_quote",
           id,
           card: `offer.${part}`,
@@ -308,8 +310,9 @@ function OfferWindow({
           reason: saved.reason,
           changes: [...list.map((c) => changeLine(c.label, c.from, c.to)), ...added],
           keys: list.map((c) => c.key),
-        }).catch(() => undefined);
+        });
       }
+    notes.tell();
     router.refresh();
     // Saved: close without asking "Discard your change?".
     close(st);
@@ -423,7 +426,7 @@ function OfferWindow({
                 fill
                 partButton={false}
                 sheet={{
-                  name: `Prices from ${q?.factory.name ?? "the supplier"}`,
+                  name: `Prices from ${q?.supplier.name ?? "the supplier"}`,
                   upload: !used,
                   templateRows: items.map((it) => ({ no: it.no, values: { description: it.description, model: it.model ?? "", requestedItemId: it.id, quantity: it.quantity, unit: it.unit, unitPrice: "", taxRate: String(h.taxRate) } })),
                 }}
@@ -457,7 +460,7 @@ function OfferWindow({
                         <option value="">Copy another offer…</option>
                         {others.map((o) => (
                           <option key={o.id} value={o.id}>
-                            {o.factory.name} ({o.lines.length})
+                            {o.supplier.name} ({o.lines.length})
                           </option>
                         ))}
                       </Select>
@@ -472,7 +475,7 @@ function OfferWindow({
                     : []),
                   ...others.map((o) => ({
                     key: `offer-${o.id}`,
-                    label: `Copy ${o.factory.name}’s items`,
+                    label: `Copy ${o.supplier.name}’s items`,
                     note: String(o.lines.filter((l) => !l.alternativeOfId).length),
                     onSelect: () =>
                       batch.add(
@@ -554,7 +557,7 @@ function OfferWindow({
       />
       {asking && q && (
         <ConfirmDialog
-          title={asking === "offer" ? `Remove ${q.factory.name}’s offer?` : `Remove ${asking.fileName}?`}
+          title={asking === "offer" ? `Remove ${q.supplier.name}’s offer?` : `Remove ${asking.fileName}?`}
           confirmLabel={asking === "offer" ? "Remove the offer" : "Remove the file"}
           cancelLabel={asking === "offer" ? "Keep the offer" : "Keep it"}
           danger
@@ -906,7 +909,7 @@ export function OfferBoxes({
         .flatMap((c) => edits?.cards[c]?.edits ?? [])
         .sort((a, b) => b.at.localeCompare(a.at))
         .map((e) => ({ lines: e.changes, reason: e.reason, by: e.by, at: dateTime(e.at) })),
-      { lines: ["Offer received"], reason: null, by: q.factory.name, at: dateText(q.receivedOn), start: true },
+      { lines: ["Offer received"], reason: null, by: q.supplier.name, at: dateText(q.receivedOn), start: true },
     ];
     return <HistoryButton title={title} entries={entries} allHref={historyHref} />;
   };
@@ -938,7 +941,7 @@ export function OfferBoxes({
         <RecordBox title="Supplier" what="the supplier" canEdit={canEdit} edit={edit("factory", "the supplier")} history={history(["offer.factory"], "Supplier")}>
           <BoxFacts
             rows={[
-              ["Supplier", q.factory.name],
+              ["Supplier", q.supplier.name],
               ["Received on", dateText(q.receivedOn)],
               ["Valid until", q.validUntil ? dateText(q.validUntil) : null],
               ["Their reference", q.reference || null],
@@ -970,9 +973,9 @@ export function OfferBoxes({
           what="prices"
           canEdit={canEdit}
           edit={<OfferEdit kit={kit} q={q} step="prices" what="prices" words={q.lines.length ? undefined : "Add items"} only variant="ghost" />}
-          tools={<LinesExcel name={`Prices from ${q.factory.name}`} rows={rows} columns={columns} numbers={numbers} />}
+          tools={<LinesExcel name={`Prices from ${q.supplier.name}`} rows={rows} columns={columns} numbers={numbers} />}
           history={history(["lines", "offer.prices"], "Prices")}
-          label={`${q.factory.name} · prices`}
+          label={`${q.supplier.name} · prices`}
           rows={rows}
           columns={viewColumns}
           numbers={numbers}
@@ -1079,7 +1082,7 @@ export function AddOfferButton({
   today: string;
   mainCurrency: string;
   rates: Record<string, number>;
-  searchSuppliers: (q: string) => Promise<SupplierOption[]>;
+  searchSuppliers: (q: string) => Promise<SupplierOption[] | Failed>;
   /** saveSupplierQuoteAction bound to the deal and null (a new offer). */
   createAction: Action;
   /** A new offer's tax and advance: the company's defaults (Settings). */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { COST_FROM, costState } from "@/components/orders/cost-words";
+import { COST_FROM, costState } from "@/features/orders/components/cost-words";
 
 describe("the cost sheet's words", () => {
   it("says where a cost stands", () => {

@@ -13,6 +13,8 @@ import { EntryBody } from "@/components/ledger/entry-body";
 import { AgeingTiles, amount, entryCells, LedgerFilters, partyHref, periodOf } from "@/components/ledger/ledger-parts";
 import type { LedgerAccounts, LedgerAgeing, LedgerEntries, LedgerEntry } from "@/lib/types-ledger";
 import type { OrderRow } from "@/lib/types-orders";
+import { dataOf, isFailed, part } from "@/lib/part";
+import { CouldNotLoad } from "@/components/common/could-not-load";
 
 export const metadata = { title: "Ledger" };
 
@@ -61,10 +63,8 @@ export default async function LedgerPage({ searchParams }: { searchParams: Promi
   const view: View = VIEWS.some((v) => v.key === sp.view) ? (sp.view as View) : entriesAsked ? "all" : "balances";
   const period = periodOf(sp, today);
   const all = sp as Record<string, string | undefined>;
-  const entry =
-    sp.panel === "entry" && sp.id && /^[0-9a-f-]{36}$/i.test(sp.id)
-      ? await api.get<LedgerEntry>(`/ledger/entries/${sp.id}`).catch(() => null)
-      : null;
+  const entryPart = sp.panel === "entry" && sp.id && /^[0-9a-f-]{36}$/i.test(sp.id) ? await part("the entry", () => api.get<LedgerEntry>(`/ledger/entries/${sp.id}`)) : null;
+  const entry = dataOf(entryPart);
   const main = (await api.get<LedgerAccounts>("/ledger/accounts")).mainCurrency;
 
   return (
@@ -106,6 +106,12 @@ export default async function LedgerPage({ searchParams }: { searchParams: Promi
         <Accounts period={period} />
       ) : (
         <Parties side={view === "customers" ? "receivable" : view === "factories" ? "payable" : "staff"} />
+      )}
+      {/* Not read: its window still opens (a click on a row that does nothing looks broken), and says so inside. */}
+      {isFailed(entryPart) && (
+        <EntryPanel title="Entry" description="From the books">
+          <CouldNotLoad what={entryPart.what} />
+        </EntryPanel>
       )}
       {entry && (
         <EntryPanel
@@ -221,10 +227,15 @@ async function Entries({
 
 /** Orders: pick one to see exactly its rows (the order, its suppliers' parts, money in and out, its expenses). */
 async function OrderPicker() {
-  const orders = await api.get<OrderRow[]>("/orders").catch(() => [] as OrderRow[]);
+  const read = await part("the orders", () => api.get<OrderRow[]>("/orders"));
+  const orders = dataOf(read) ?? [];
   return (
     <Card className="overflow-clip">
-      {orders.length === 0 ? (
+      {isFailed(read) ? (
+        <div className="p-4">
+          <CouldNotLoad what={read.what} />
+        </div>
+      ) : orders.length === 0 ? (
         <EmptyState framed title="No orders yet" description="An order's rows appear here once a customer accepts a quotation." />
       ) : (
         <DataTable label="Orders">

@@ -35,6 +35,7 @@ import type { ExpenseView } from "@/lib/types-money";
 import { AccountSelect, RecordedBy, useMe } from "./accounts";
 import { useSaveThenSend } from "./attachment";
 import { COMPANY, costKind } from "./cost-kinds";
+import { failedWhenRejected, isFailed } from "@/lib/failed";
 
 /*
  * The one cost window (design "spending", board CostWindow): every place that adds or changes a cost opens it,
@@ -62,7 +63,7 @@ export interface ExpenseChoices {
   customers: { id: string; name: string }[];
   deals: { id: string; refNo: string; title: string; stage: InquiryStage; customerId: string; customer: string }[];
   orders: { id: string; refNo: string; dealId: string; customerId: string; customer: string }[];
-  factories: { id: string; name: string }[];
+  suppliers: { id: string; name: string }[];
   /** On a customer's page: the cost is always on this customer (or one of their inquiries or orders). */
   customerId?: string;
 }
@@ -79,7 +80,7 @@ export interface CostSetup {
    * Opened from an order: its currency, the suppliers on it (one of them can bear a cost), and its margin now
    * (the costed value and the profit, in its currency; the floor from Settings) to say when a cost makes it thin.
    */
-  order?: { currency: string; factories: { id: string; name: string }[]; margin?: { value: string; profit: string; floor: number } | null };
+  order?: { currency: string; suppliers: { id: string; name: string }[]; margin?: { value: string; profit: string; floor: number } | null };
   /** What "For" can choose; loaded when the window opens when not given. */
   choices?: ExpenseChoices;
 }
@@ -87,7 +88,7 @@ export interface CostSetup {
 /** A cost being changed, or copied ("Add again"): the order's view and the general one both carry these. */
 export type CostToChange = Pick<
   ExpenseView,
-  "id" | "category" | "description" | "amount" | "currency" | "rate" | "spentOn" | "paidBy" | "reference" | "note" | "receipt" | "borneBy" | "ownMoney" | "payLater" | "payee" | "repaid" | "factory" | "account" | "updatedAt"
+  "id" | "category" | "description" | "amount" | "currency" | "rate" | "spentOn" | "paidBy" | "reference" | "note" | "receipt" | "borneBy" | "ownMoney" | "payLater" | "payee" | "repaid" | "supplier" | "account" | "updatedAt"
 > & { repeats?: boolean };
 
 /** A month of a cost that comes every month, to confirm with what was paid. */
@@ -154,7 +155,7 @@ type Mode =
   | { kind: "change"; expense: CostToChange }
   | { kind: "confirm"; month: CostToConfirm }
   /** Staff: sent for a manager to approve, on the company or one of these orders. */
-  | { kind: "send"; orders: { id: string; refNo: string; customer: string }[] };
+  | { kind: "send"; orders: { id: string; refNo: string; customer: string }[]; ordersFailed?: boolean };
 
 /**
  * The fields of a cost and its buttons. In a window of its own (AddCost, ChangeCost) or inside Record payment.
@@ -197,14 +198,17 @@ export function CostForm({
   const [dealId, setDealId] = useState(start?.place === "deal" ? (start.id ?? "") : "");
   const [orderId, setOrderId] = useState(start?.place === "order" ? (start.id ?? "") : "");
   const [choices, setChoices] = useState<ExpenseChoices | null>(
-    send ? { customers: [], deals: [], orders: send.orders.map((o) => ({ id: o.id, refNo: o.refNo, dealId: "", customerId: "", customer: o.customer })), factories: [] } : (s0.choices ?? null),
+    send ? { customers: [], deals: [], orders: send.orders.map((o) => ({ id: o.id, refNo: o.refNo, dealId: "", customerId: "", customer: o.customer })), suppliers: [] } : (s0.choices ?? null),
   );
   const [loading, startLoading] = useTransition();
+  // Not read: said where the loading line was (the cost can still go on the company).
+  const [choicesFailed, setChoicesFailed] = useState<string | null>(null);
   useEffect(() => {
     if (choices || send) return;
     startLoading(async () => {
-      const c = await costChoicesAction();
-      if (c) setChoices(s0.choices?.customerId ? { ...c, customerId: s0.choices.customerId } : c);
+      const c = await costChoicesAction().catch(failedWhenRejected("the customers, inquiries, orders and suppliers"));
+      if (isFailed(c)) setChoicesFailed(c.what);
+      else if (c) setChoices(s0.choices?.customerId ? { ...c, customerId: s0.choices.customerId } : c);
     });
     // Once, when the window opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -238,7 +242,7 @@ export function CostForm({
   // On an order: who bears it, and the supplier (visited, or the one that bears it).
   const onSetupOrder = place === "order" && !!s0.order && orderId === (s0.for?.place === "order" ? s0.for.id : null);
   const [bearer, setBearer] = useState<ExpenseBearer>(from?.borneBy ?? "us");
-  const [supplierId, setSupplierId] = useState(from?.factory?.id ?? "");
+  const [supplierId, setSupplierId] = useState(from?.supplier?.id ?? "");
   const [repeats, setRepeats] = useState(false);
   const [file, setFile] = useState<File | null>(null);
 
@@ -281,11 +285,11 @@ export function CostForm({
   })();
 
   const suppliers = (() => {
-    if (bearer === "factory" && onSetupOrder) return s0.order!.factories;
-    const all = choices?.factories ?? s0.order?.factories ?? [];
-    return from?.factory && !all.some((f) => f.id === from.factory!.id) ? [from.factory, ...all] : all;
+    if (bearer === "factory" && onSetupOrder) return s0.order!.suppliers;
+    const all = choices?.suppliers ?? s0.order?.suppliers ?? [];
+    return from?.supplier && !all.some((f) => f.id === from.supplier!.id) ? [from.supplier, ...all] : all;
   })();
-  const asksSupplier = !send && (bearer === "factory" || VISITS.includes(category) || !!from?.factory) && (suppliers.length > 0 || bearer === "factory");
+  const asksSupplier = !send && (bearer === "factory" || VISITS.includes(category) || !!from?.supplier) && (suppliers.length > 0 || bearer === "factory");
 
   const base = send ? submitCostAction : expenseAction.bind(null, null, expense?.id ?? null, expense?.updatedAt ?? null);
   const save = useSaveThenSend(
@@ -373,6 +377,8 @@ export function CostForm({
           {/* For */}
           <div className="flex flex-col gap-2">
             <GroupLabel id="cost-for-label">For</GroupLabel>
+            {/* Every place and every way in (from a record too): the suppliers visited come with them. */}
+            {choicesFailed && <p className="text-xs text-bad">Could not load {choicesFailed}: close the window and open it again to try once more.</p>}
             {forLabel ? (
               <div className="flex items-center justify-between gap-3 rounded-[10px] border border-line bg-surface-2 px-3 py-2 text-sm">
                 <span className="min-w-0 truncate font-medium" aria-labelledby="cost-for-label">
@@ -431,7 +437,12 @@ export function CostForm({
                     </Field>
                   )}
                   {place === "order" && (
-                    <Field label="Order" htmlFor="cost-order" error={st.errors?.orderId} hint={choices && orders.length === 0 ? "No order to choose" : undefined}>
+                    <Field
+                      label="Order"
+                      htmlFor="cost-order"
+                      error={st.errors?.orderId}
+                      hint={send?.ordersFailed ? "Could not load your open orders: try again later (The company works)" : choices && orders.length === 0 ? "No order to choose" : undefined}
+                    >
                       <Select
                         id="cost-order"
                         value={orderId}
@@ -631,10 +642,10 @@ export function CostForm({
                   <ChoiceChips
                     labelledBy="cost-bearer-label"
                     value={bearer}
-                    items={EXPENSE_BEARERS.filter((b) => b !== "factory" || (onSetupOrder && s0.order!.factories.length > 0) || bearer === "factory").map((b) => ({ value: b, label: EXPENSE_BEARER_LABEL[b] }))}
+                    items={EXPENSE_BEARERS.filter((b) => b !== "factory" || (onSetupOrder && s0.order!.suppliers.length > 0) || bearer === "factory").map((b) => ({ value: b, label: EXPENSE_BEARER_LABEL[b] }))}
                     onChange={(b) => {
                       setBearer(b);
-                      if (b === "factory" && onSetupOrder && s0.order!.factories.length === 1) setSupplierId(s0.order!.factories[0]!.id);
+                      if (b === "factory" && onSetupOrder && s0.order!.suppliers.length === 1) setSupplierId(s0.order!.suppliers[0]!.id);
                     }}
                   />
                   <p className="text-xs text-text-2">
@@ -802,7 +813,16 @@ export function ConfirmCost({ setup, month, sub }: { setup: CostSetup; month: Co
 }
 
 /** Staff: "Add a cost" sent for a manager to approve (on the company or one of their orders). */
-export function SendCost({ setup, orders }: { setup: CostSetup; orders: { id: string; refNo: string; customer: string }[] }) {
+export function SendCost({
+  setup,
+  orders,
+  ordersFailed = false,
+}: {
+  setup: CostSetup;
+  orders: { id: string; refNo: string; customer: string }[];
+  /** Their open orders could not be read: a cost on the company still goes; the Order field says so. */
+  ordersFailed?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   return (
@@ -811,7 +831,7 @@ export function SendCost({ setup, orders }: { setup: CostSetup; orders: { id: st
         Add a cost
       </Button>
       {notice && <Notice tone="bad">{notice}</Notice>}
-      {open && <CostPanel title="New cost" sub="A manager approves it before it counts" setup={setup} mode={{ kind: "send", orders }} onClose={() => setOpen(false)} onFileError={setNotice} />}
+      {open && <CostPanel title="New cost" sub="A manager approves it before it counts" setup={setup} mode={{ kind: "send", orders, ordersFailed }} onClose={() => setOpen(false)} onFileError={setNotice} />}
     </>
   );
 }

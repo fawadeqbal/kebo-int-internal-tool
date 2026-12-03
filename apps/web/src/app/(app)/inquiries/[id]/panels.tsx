@@ -8,7 +8,7 @@ import { Field, Select, Textarea, RULES } from "@kebo/ui";
 import { SubmitButton, toast } from "@kebo/ui/client";
 import { ActionForm } from "@/components/common/action-form";
 import { ReasonChips } from "@/components/edits/reason-chips";
-import { PanelButton } from "@/components/orders/step-view";
+import { PanelButton } from "@/features/orders/components/step-view";
 import { PANEL_FORM, PanelBody, SidePanel, useClosePanel, useSidePanel, WindowFooter } from "@/components/common/panel";
 import type { ActionState } from "@/lib/actions";
 

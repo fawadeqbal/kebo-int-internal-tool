@@ -1,22 +1,19 @@
 import { RULES } from "@kebo/ui";
 import { can, dayMonth, FAT_RESULT_LABEL, FAT_RESULT_TONE, FAT_RESULTS, REQUEST_CHANNEL_LABEL, REQUEST_CHANNELS } from "@kebo/shared";
-import { getPeople } from "@/lib/loaders";
-import { orderSectionsOf } from "@/lib/order-data";
+import { orderPeopleOf, orderPurchaseOrdersOf, orderSectionsOf } from "@/features/orders/data";
 import { optional } from "@/components/print/data";
 import { date } from "@/lib/format";
 import { editsOf } from "@/lib/edit-data";
-import { OrderPage } from "@/components/order-sections/order-side";
-import { EmptySection, Section } from "@/components/order-sections/section";
-import { SectionFiles } from "@/components/order-sections/section-files";
-import { FieldsWindow } from "@/components/order-sections/fields-window";
-import { AllReceivedWindow } from "@/components/order-sections/production-windows";
-import { OrderLinesEditor, OrderLinesView } from "@/components/orders/order-lines";
-import { PanelButton } from "@/components/orders/step-view";
-import { supplierTestAction, goodsReceivedAction, readyDateAction } from "../../section-actions";
+import { OrderPage } from "@/features/orders/sections/order-side";
+import { EmptySection, Section } from "@/features/orders/sections/section";
+import { SectionFiles } from "@/features/orders/sections/section-files";
+import { FieldsWindow } from "@/features/orders/sections/fields-window";
+import { AllReceivedWindow } from "@/features/orders/sections/production-windows";
+import { OrderLinesEditor, OrderLinesView } from "@/features/orders/components/order-lines";
+import { PanelButton } from "@/features/orders/components/step-view";
+import { supplierTestAction, goodsReceivedAction, readyDateAction } from "@/features/orders/section-actions";
 import { stageData } from "../stage-data";
 import { orderTitle } from "@/lib/titles";
-import { api } from "@/lib/api";
-import type { PurchaseOrderView } from "@/components/orders/purchase-order-card";
 
 export const generateMetadata = orderTitle("Production");
 
@@ -33,10 +30,10 @@ export default async function OrderProduction({ params }: { params: Promise<{ id
   const { me, o, now, defaults } = d;
   const [sections, people, edits, pos] = await Promise.all([
     orderSectionsOf(id),
-    optional(() => getPeople()),
+    optional(() => orderPeopleOf(id)),
     editsOf("order", id),
     // The supplier's own lead time and the ready date it works out to (the PO tab shows the same date).
-    optional(() => api.get<{ items: PurchaseOrderView[] }>(`/orders/${id}/purchase-orders`)),
+    optional(() => orderPurchaseOrdersOf(id)),
   ]);
   const canEdit = can(me, "orders.update") && d.open;
   const rows = sections.production;
@@ -49,14 +46,14 @@ export default async function OrderProduction({ params }: { params: Promise<{ id
       .filter((x): x is string => !!x)
       .sort()
       .at(-1) ?? null;
-  const first = rows[0]?.factory?.id ?? null;
+  const first = rows[0]?.supplier?.id ?? null;
 
   return (
     <OrderPage id={id}>
       {rows.map((r) => {
-        const fid = r.factory?.id ?? null;
-        const of = many && r.factory ? ` · ${r.factory.name}` : "";
-        const sub = `${o.refNo} · ${r.factory?.name ?? "the supplier"}`;
+        const fid = r.supplier?.id ?? null;
+        const of = many && r.supplier ? ` · ${r.supplier.name}` : "";
+        const sub = `${o.refNo} · ${r.supplier?.name ?? "the supplier"}`;
         const left = r.readyOn ? Math.round((Date.parse(r.readyOn) - Date.parse(now)) / DAY) : null;
         // What the supplier's lead time works out to (their offer or the PO), until they give a date of their own.
         const agreed = pos?.items.find((x) => x.supplier.id === fid)?.agreed;

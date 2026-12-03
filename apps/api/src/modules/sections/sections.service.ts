@@ -13,6 +13,9 @@ import { SettingsService } from "../settings/settings.service";
 import { fxOf } from "../billing/api";
 import { factsInclude, orderFactsOf } from "./order-facts";
 
+/** The order's money as MoneyService reads it for one person. */
+type OrderMoney = Awaited<ReturnType<MoneyService["forOrder"]>>;
+
 /**
  * The order without checklists: where each stage of an order stands, read from
  * what is stored (see @kebo/shared workflows/order-sections). Nothing is kept
@@ -29,18 +32,21 @@ export class SectionsService {
     private readonly audit: AuditService,
   ) {}
 
-  /** What the suppliers are owed and paid, for people who may see supplier money (null otherwise). */
-  private async suppliersOf(user: SessionUser, orderId: string): Promise<SectionFacts["factories"]> {
+  /**
+   * What the suppliers are owed and paid, for people who may see supplier money (null otherwise). `money`: the
+   * order's money when the caller has read it already for this person (the order page's one read), not read twice.
+   */
+  private async suppliersOf(user: SessionUser, orderId: string, money?: OrderMoney): Promise<SectionFacts["suppliers"]> {
     if (!can(user, "sourcing.manage")) return null;
-    const m = await this.money.forOrder(user, orderId);
-    return m.factories ? m.factories.rows.map((r) => ({ name: r.factory.name, currency: r.currency, owed: r.owed, paid: r.paid, toPay: r.toPay })) : [];
+    const m = money ?? (await this.money.forOrder(user, orderId));
+    return m.suppliers ? m.suppliers.rows.map((r) => ({ name: r.supplier.name, currency: r.currency, owed: r.owed, paid: r.paid, toPay: r.toPay })) : [];
   }
 
   /** The order's facts: what every section's word is read from. */
-  async facts(user: SessionUser, id: string): Promise<{ status: string; facts: SectionFacts }> {
+  async facts(user: SessionUser, id: string, given: { money?: OrderMoney } = {}): Promise<{ status: string; facts: SectionFacts }> {
     const o = await this.prisma.db.order.findFirst({ where: { id, ...orderAccess(user) }, include: factsInclude });
     if (!o) throw new NotFoundError("Order");
-    const [suppliers, settings, expenses] = await Promise.all([this.suppliersOf(user, o.id), this.settings.get(), this.limits.allows("expenses")]);
+    const [suppliers, settings, expenses] = await Promise.all([this.suppliersOf(user, o.id, given.money), this.settings.get(), this.limits.allows("expenses")]);
     const facts = { ...orderFactsOf(o, suppliers, this.clock.timeZone, fxOf(settings, expenses), settings.reminders.lcCourierDays), papersOff: settings.papers.off };
     return { status: o.status, facts };
   }
@@ -50,8 +56,8 @@ export class SectionsService {
    * sentence of facts, what is still empty), and the small word beside each tab. A stage whose module
    * the company has switched off is left out.
    */
-  async view(user: SessionUser, id: string) {
-    const [{ status, facts }, features, production] = await Promise.all([this.facts(user, id), this.limits.features(), this.production(id)]);
+  async view(user: SessionUser, id: string, given: { money?: OrderMoney } = {}) {
+    const [{ status, facts }, features, production] = await Promise.all([this.facts(user, id, given), this.limits.features(), this.production(id)]);
     const on = orderSteps(features);
     const stands = stageStands(facts, this.clock.today()).filter((s) => on.includes(s.stage));
     return {
@@ -70,15 +76,15 @@ export class SectionsService {
    */
   private async production(orderId: string) {
     const [rows, lines] = await Promise.all([
-      this.prisma.db.orderSupplier.findMany({ where: { orderId }, include: { factory: { select: { id: true, name: true } }, fatAttendedBy: { select: { id: true, name: true } } } }),
-      this.prisma.db.orderLine.findMany({ where: { orderId, type: "goods" }, select: { supplierId: true, factory: { select: { id: true, name: true } } } }),
+      this.prisma.db.orderSupplier.findMany({ where: { orderId }, include: { supplier: { select: { id: true, name: true } }, fatAttendedBy: { select: { id: true, name: true } } } }),
+      this.prisma.db.orderLine.findMany({ where: { orderId, type: "goods" }, select: { supplierId: true, supplier: { select: { id: true, name: true } } } }),
     ]);
-    const suppliers = [...new Map(lines.flatMap((l) => (l.factory ? [[l.factory.id, l.factory] as const] : []))).values()];
+    const suppliers = [...new Map(lines.flatMap((l) => (l.supplier ? [[l.supplier.id, l.supplier] as const] : []))).values()];
     const slots: ({ id: string; name: string } | null)[] = suppliers.length ? suppliers : [null];
     return slots.map((f) => {
       const r = rows.find((x) => x.supplierId === (f?.id ?? null));
       return {
-        factory: f,
+        supplier: f,
         readyOn: fromDbDateOrNull(r?.readyOn ?? null),
         readyToldOn: fromDbDateOrNull(r?.readyToldOn ?? null),
         readyToldVia: (r?.readyToldVia as RequestChannel | null) ?? null,
@@ -96,7 +102,7 @@ export class SectionsService {
   }
 
   /**
-   * PUT /orders/:id/factory-facts — what Production's windows keep for one supplier of the order (only the
+   * PUT /orders/:id/supplier-facts — what Production's windows keep for one supplier of the order (only the
    * fields sent change). The ready date itself is the order's own (its plans follow it); this keeps when
    * and how it was told, the factory test, and where the goods were received.
    */
@@ -104,7 +110,7 @@ export class SectionsService {
     if (!can(user, "orders.update")) throw new ForbiddenError("You cannot change this order.");
     const o = await this.prisma.db.order.findFirst({
       where: { id, ...orderAccess(user) },
-      select: { id: true, refNo: true, status: true, lines: { where: { type: "goods" }, select: { supplierId: true, factory: { select: { name: true } } } } },
+      select: { id: true, refNo: true, status: true, lines: { where: { type: "goods" }, select: { supplierId: true, supplier: { select: { name: true } } } } },
     });
     if (!o) throw new NotFoundError("Order");
     if (o.status !== "open") throw new DomainError(o.status === "closed" ? "This order is closed." : "This order is cancelled.");
@@ -112,7 +118,7 @@ export class SectionsService {
     const supplierId = input.supplierId ?? (ids.length === 1 ? ids[0]! : null);
     if (supplierId ? !ids.includes(supplierId) : ids.length > 0) throw new DomainError("Choose a supplier of this order.");
     if (input.fatAttendedById && !(await this.prisma.db.user.findFirst({ where: { id: input.fatAttendedById }, select: { id: true } }))) throw new DomainError("Choose a person of the company.");
-    const name = o.lines.find((l) => l.supplierId === supplierId)?.factory?.name ?? null;
+    const name = o.lines.find((l) => l.supplierId === supplierId)?.supplier?.name ?? null;
     // A test that has a result has been done: not on a day still to come (review 24 Nov: a future day was kept as Passed).
     if (input.fatDoneOn && input.fatDoneOn > this.clock.today())
       throw new DomainError("The factory test cannot be done on a day still to come: plan it with the planned day.");

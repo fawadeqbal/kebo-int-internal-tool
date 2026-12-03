@@ -36,13 +36,14 @@ import { send, type Staged } from "@/components/files/upload";
 import { FileRow, FileZone, fileSize } from "@/components/common/file-zone";
 import { LineTable } from "@/components/lines/line-table";
 import { ReasonSheet } from "@/components/edits/reason-chips";
-import { recordEditAction } from "@/lib/edit-actions";
+import { editNotes } from "@/components/edits/edit-notes";
 import type { DealItem } from "@/lib/types";
 import type { LineRow } from "@/components/lines/line-table";
 import type { EditCard, EditRef } from "@/lib/types-edits";
 import { ITEM_COLUMNS, itemsBody, useItemRows } from "./items-sheet";
 import { rowKey } from "./form-bits";
 import { useFileViewer } from "@/components/files/viewer";
+import { failedWhenRejected, isFailed, type Failed } from "@/lib/failed";
 
 type Action = (prev: ActionState, form: FormData) => Promise<ActionState>;
 
@@ -116,10 +117,10 @@ export function DealForm({
   canAssignOthers: boolean;
   canAddCustomer?: boolean;
   customerLocked?: string;
-  searchCustomers: (q: string) => Promise<CustomerOption[]>;
+  searchCustomers: (q: string) => Promise<CustomerOption[] | Failed>;
   /** The picker's "Recent", before anything is typed. */
-  recentCustomers?: () => Promise<CustomerOption[]>;
-  loadContacts: (customerId: string) => Promise<ContactOption[]>;
+  recentCustomers?: () => Promise<CustomerOption[] | Failed>;
+  loadContacts: (customerId: string) => Promise<ContactOption[] | Failed>;
   addCustomer?: (v: QuickCustomer) => Promise<QuickCustomerResult>;
   mode: "create" | "edit";
   /** Edit: the files it already has. */
@@ -144,6 +145,8 @@ export function DealForm({
   const viewer = useFileViewer();
   const [v, setV] = useState<DealFormValues>(initial);
   const [contacts, setContacts] = useState<ContactOption[]>(initialContacts);
+  const [contactsFailed, setContactsFailed] = useState<string | null>(null);
+  const chosenNow = useRef<string | null>(null);
   const [otherCategory, setOtherCategory] = useState(
     () => !!initial.category && !categories.some((c) => c.toLowerCase() === initial.category.toLowerCase()),
   );
@@ -190,8 +193,15 @@ export function DealForm({
     set("customer", c);
     set("contactId", "");
     setContacts([]);
+    setContactsFailed(null);
+    chosenNow.current = c?.id ?? null;
     if (!c) return;
-    const list = known ?? (await loadContacts(c.id));
+    const read = known ?? (await loadContacts(c.id).catch(failedWhenRejected("their contacts")));
+    // Another customer chosen meanwhile: its own read answers for it.
+    if (chosenNow.current !== c.id) return;
+    // Not read: no contact to choose, and the field says why (never "no contacts").
+    setContactsFailed(isFailed(read) ? read.what : null);
+    const list = isFailed(read) ? [] : read;
     setContacts(list);
     setV((s) => (s.customer?.id === c.id ? { ...s, contactId: (list.find((x) => x.isPrimary) ?? list[0])?.id ?? "" } : s));
   };
@@ -202,15 +212,16 @@ export function DealForm({
     if (!r.ok) return r;
     const { id, refNo } = r.data as { id: string; refNo?: string };
     // A changed list of items is kept as an edit of the items, with its reason ("Edited n×").
+    const notes = editNotes();
     if (!create && sheet.dirty && itemsEdit && (why?.trim() || !itemsEdit.card?.first))
-      await recordEditAction({
+      await notes.keep({
         ...itemsEdit.edit,
         kind: why?.trim() ? "edit" : "first",
         reason: why?.trim() || undefined,
         changes: sheet.diff.changes.slice(0, 60),
         keys: sheet.diff.keys.slice(0, 500),
         lines: Object.fromEntries(Object.entries(sheet.diff.byKey).slice(0, 200)),
-      }).catch(() => undefined);
+      });
     // Each box keeps its own history (design rules 18 Nov): what changed in Customer and in Details, with why.
     if (!create && itemsEdit && why?.trim())
       for (const [card, part] of [
@@ -219,7 +230,7 @@ export function DealForm({
       ] as const) {
         const list = fieldChanges.filter((c) => PART_OF[c.key] === part);
         if (!list.length) continue;
-        await recordEditAction({
+        await notes.keep({
           type: itemsEdit.edit.type,
           id: itemsEdit.edit.id,
           card,
@@ -227,7 +238,7 @@ export function DealForm({
           reason: why.trim(),
           changes: list.map((c) => changeLine(c.label, c.from, c.to)),
           keys: list.map((c) => c.key),
-        }).catch(() => undefined);
+        });
       }
     const list = stagedNow.current;
     if (list.length) {
@@ -242,10 +253,13 @@ export function DealForm({
       setUploading(false);
       if (failed.length) {
         setCreated({ id, failed });
+        notes.tell();
         return { ok: true };
       }
     }
     onSaved({ id, refNo, title: v.title.trim() || undefined, customer: v.customer?.name, files: list.length });
+    // After onSaved's own "Request saved" (one note at a time, the newest shown): a note not kept is said last.
+    notes.tell();
     return { ok: true };
   };
 
@@ -529,7 +543,7 @@ export function DealForm({
                         </>
                       }
                       htmlFor="contactId"
-                      error={s.errors?.contactId}
+                      error={s.errors?.contactId ?? (contactsFailed ? [`Could not load ${contactsFailed}: choose the customer again to try once more.`] : undefined)}
                     >
                       <Select id="contactId" value={v.contactId} onChange={(e) => set("contactId", e.target.value)} disabled={!v.customer}>
                         <option value="">{v.customer ? "None" : "Choose a customer first"}</option>
@@ -1068,7 +1082,7 @@ function NewCustomerForm({
 }: {
   initialName: string;
   add: (v: QuickCustomer) => Promise<QuickCustomerResult>;
-  search: (q: string) => Promise<CustomerOption[]>;
+  search: (q: string) => Promise<CustomerOption[] | Failed>;
   onUse: (c: CustomerOption, contacts?: ContactOption[]) => void;
   /** Gives the window's Add and use its way in. */
   onReady: (api: { save: () => void }) => void;
@@ -1091,7 +1105,7 @@ function NewCustomerForm({
   const [sameWhatsapp, setSameWhatsapp] = useState(true);
   const [more, setMore] = useState(false);
   const [result, setResult] = useState<Extract<QuickCustomerResult, { ok: false }> | null>(null);
-  const [found, setFound] = useState<{ name: string; list: CustomerOption[] }>({ name: "", list: [] });
+  const [found, setFound] = useState<{ name: string; list: CustomerOption[]; failed?: boolean }>({ name: "", list: [] });
   const set = (k: keyof QuickCustomer, value: string) => setQ((s) => ({ ...s, [k]: value }));
   const err = (k: string) => result?.errors?.[k]?.[0];
   // A contact-wide message goes where it belongs: "at least one way to reach" under Phone, not under Name (S-25).
@@ -1105,12 +1119,12 @@ function NewCustomerForm({
     if (name.length < 3) return;
     let live = true;
     const t = setTimeout(async () => {
-      const list = await search(name);
+      const list = await search(name).catch(failedWhenRejected("the customers"));
       const words = name
         .toLowerCase()
         .split(/\s+/)
         .filter((w) => w.length > 2);
-      if (live) setFound({ name, list: list.filter((c) => words.some((w) => c.name.toLowerCase().includes(w))).slice(0, 2) });
+      if (live) setFound(isFailed(list) ? { name, list: [], failed: true } : { name, list: list.filter((c) => words.some((w) => c.name.toLowerCase().includes(w))).slice(0, 2) });
     }, 300);
     return () => {
       live = false;
@@ -1118,6 +1132,8 @@ function NewCustomerForm({
     };
   }, [name, search]);
   const similar = name.length >= 3 && found.name === name ? found.list : [];
+  // The look for a similar name failed: said (saving still checks for the same name).
+  const checkFailed = name.length >= 3 && found.name === name && !!found.failed;
 
   const save = async (allowDuplicate = false) => {
     onBusy(true);
@@ -1140,7 +1156,8 @@ function NewCustomerForm({
   }, [onReady]);
 
   const use = async (m: { id: string; label: string }) => {
-    const found = (await search(m.label)).find((c) => c.id === m.id);
+    const read = await search(m.label).catch(failedWhenRejected("the customers"));
+    const found = isFailed(read) ? undefined : read.find((c) => c.id === m.id);
     onUse(found ?? { id: m.id, name: m.label, country: UNKNOWN_COUNTRY, primaryContact: null });
   };
   const matches = result?.matches?.length
@@ -1156,6 +1173,7 @@ function NewCustomerForm({
       <div className="-mb-1 flex items-center gap-2">
         <h4 className="text-base font-bold">New customer</h4>
       </div>
+      {checkFailed && <p className="text-xs text-bad">Could not look for a customer with a similar name. Saving still checks for the same name.</p>}
       {matches.length > 0 && (
         <Notice tone="todo">
           <div className="flex flex-col gap-2">

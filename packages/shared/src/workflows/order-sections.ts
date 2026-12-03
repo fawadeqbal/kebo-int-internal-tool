@@ -5,6 +5,7 @@ import type { LcCheck } from "./money-route";
 import { daysBetween } from "@kebo/utils";
 import { documentDone, FLOW_STEP_LABEL, FLOW_STEPS, PAYMENT_ROUTE_LABEL, type FlowStep } from "./flow";
 import { documentsInUse } from "./papers";
+import { shipmentIn, shipmentLeft } from "./progress";
 
 /**
  * The order without checklists: an order's page is nine tabs, and each stage is
@@ -174,7 +175,7 @@ export interface StoredFacts {
    * Money owed to the suppliers, or null when the person may not see supplier money; `plan`: its payment
    * plan's parts (advance when ordered, balance on the ready date) with where each stands.
    */
-  factories:
+  suppliers:
     | {
         name: string;
         currency: string;
@@ -191,7 +192,7 @@ export interface StoredFacts {
   /** The order's ready date: the latest of its suppliers', once each has given one. */
   readyOn: ISODate | null;
   /** Each supplier's own ready date (one per supplier; one row, supplier null, when the lines name none). */
-  readyBy?: { factory: string | null; readyOn: ISODate | null }[];
+  readyBy?: { supplier: string | null; readyOn: ISODate | null }[];
   goods: { lines: number; received: number };
   packedAt: ISODate | null;
   packing: { packages: number; grossKg: string | null; cbm: string | null } | null;
@@ -238,7 +239,7 @@ export interface SectionFacts extends StoredFacts {
   /** Our promise to the customer. */
   shipBy?: ISODate | null;
   /** Each supplier's test: planned, done, how it went. */
-  fat?: { factory: string | null; plannedOn: ISODate | null; doneOn: ISODate | null; result: FatResult | null }[];
+  fat?: { supplier: string | null; plannedOn: ISODate | null; doneOn: ISODate | null; result: FatResult | null }[];
 }
 
 /** "5 Dec": a day without its year, for a word on a tab. */
@@ -254,8 +255,6 @@ export interface StageWord {
   tab: string;
 }
 
-const LEFT = ["departed", "arrived", "cleared"];
-const IN = ["arrived", "cleared"];
 const OPEN_AT_BANK = ["opened", "amended", "documents_presented"];
 const latest = (days: (ISODate | null | undefined)[]): ISODate | null => days.filter((d): d is ISODate => !!d).sort().at(-1) ?? null;
 const earliest = (days: (ISODate | null | undefined)[]): ISODate | null => days.filter((d): d is ISODate => !!d).sort()[0] ?? null;
@@ -280,7 +279,7 @@ export function stageWords(f: SectionFacts, today: ISODate): Record<(typeof ORDE
           : { word: "Nothing in", tone: "warn", tab: "nothing in" };
 
   // Supplier order: sent, then paid (the money only for people who may see it).
-  const supplierPaid = !!f.factories?.length && f.factories.every((x) => Number(x.toPay) === 0 && Number(x.paid) > 0);
+  const supplierPaid = !!f.suppliers?.length && f.suppliers.every((x) => Number(x.toPay) === 0 && Number(x.paid) > 0);
   const supplier: StageWord = !f.supplierOrderedOn
     ? { word: "Not sent", tone: "neutral", tab: "not sent" }
     : supplierPaid
@@ -301,9 +300,9 @@ export function stageWords(f: SectionFacts, today: ISODate): Record<(typeof ORDE
   const leftOn = earliest(ships.map((s) => s.departedOn));
   const arrivedOn = latest(ships.map((s) => s.arrivedOn));
   const shipping: StageWord =
-    ships.length > 0 && ships.every((s) => IN.includes(s.status) || !!s.arrivedOn)
+    ships.length > 0 && ships.every((s) => shipmentIn(s.status))
       ? { word: arrivedOn ? `Arrived ${dayMonth(arrivedOn)}` : "Arrived", tone: "ok", tab: "arrived" }
-      : ships.some((s) => LEFT.includes(s.status) || !!s.departedOn)
+      : ships.some((s) => shipmentLeft(s.status))
         ? { word: `${sea ? "Sailed" : "Left"}${leftOn ? ` ${dayMonth(leftOn)}` : ""}`, tone: "info", tab: sea ? "sailed" : "left" }
         : ships.some((s) => !!s.bookingNo || !!s.forwarder)
           ? { word: "Booked", tone: "info", tab: "booked" }
@@ -382,7 +381,7 @@ export function stageStands(f: SectionFacts, today: ISODate): StageStand[] {
         );
 
   // Supplier order
-  const fac = f.factories ?? [];
+  const fac = f.suppliers ?? [];
   const names = list(fac.map((x) => x.name));
   const supplier = !f.supplierOrderedOn
     ? join(names || "Not ordered from the supplier yet", fac.length === 1 ? amount(fac[0]!.currency, fac[0]!.owed) : null)
@@ -465,7 +464,6 @@ export interface SectionReminderFacts {
   goods: { lines: number; received: number };
   fat?: SectionFacts["fat"];
   shipments: { status: string; departedOn: ISODate | null }[];
-  shippedOn?: ISODate | null;
   shipBy?: ISODate | null;
 }
 
@@ -491,9 +489,9 @@ export function sectionReminders(f: SectionReminderFacts, today: ISODate): Secti
     out.push({ key: "goods_late", tab: "production", due: f.readyOn, text: `Goods were to be ready ${dayMonth(f.readyOn)}: ${f.goods.received} of ${f.goods.lines} received` });
   for (const t of f.fat ?? []) {
     if (t.plannedOn && !t.doneOn && t.plannedOn < today)
-      out.push({ key: "fat_late", tab: "production", due: t.plannedOn, text: `Factory test planned ${dayMonth(t.plannedOn)}${t.factory ? ` at ${t.factory}` : ""}: no result yet` });
+      out.push({ key: "fat_late", tab: "production", due: t.plannedOn, text: `Factory test planned ${dayMonth(t.plannedOn)}${t.supplier ? ` at ${t.supplier}` : ""}: no result yet` });
   }
-  const left = f.shipments.some((s) => LEFT.includes(s.status) || !!s.departedOn) || !!f.shippedOn;
+  const left = f.shipments.some((s) => shipmentLeft(s.status));
   if (f.shipBy && f.shipBy < today && !left) out.push({ key: "ship_late", tab: "shipping", due: f.shipBy, text: `Ship by ${dayMonth(f.shipBy)} has passed: nothing has left yet` });
   return out;
 }
@@ -576,11 +574,17 @@ export function STEP_OF_ACTION(action: string, newValues?: unknown): FlowStep | 
 /** Each step's page under /orders/:id. */
 export const STEP_PATH: Record<FlowStep, string> = {
   payment: "payment",
-  factory: "factory",
+  factory: "supplier",
   production: "production",
   shipping: "shipping",
   documents: "documents",
   delivery: "delivery",
 };
+
+/**
+ * The address of an order's tab under /orders/:id (rename R1b, 28 Nov 2026): its key, but the supplier step's is
+ * "supplier" while its stored key is still factory (until R3). Every link to a tab goes through this.
+ */
+export const orderTabPath = (tab: string): string => (tab === "factory" ? STEP_PATH.factory : tab);
 
 export const stepLabel = (step: FlowStep) => FLOW_STEP_LABEL[step];

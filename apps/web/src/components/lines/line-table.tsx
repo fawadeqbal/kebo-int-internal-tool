@@ -115,7 +115,7 @@ export interface LineTableProps {
   footer?: ReactNode;
   /** Shown when there are no rows yet. */
   empty?: ReactNode;
-  /** Shown in the toolbar (e.g. "Copy lines from another factory"). */
+  /** Shown in the toolbar (e.g. "Copy lines from another supplier"). */
   tools?: ReactNode;
   /** Error from the surrounding form (e.g. "Enter a quantity"). */
   error?: string;

@@ -43,7 +43,7 @@ export class SupplierRequestsService {
       this.prisma.db.supplierRequest.findMany({
         where: { inquiryId },
         orderBy: { createdAt: "asc" },
-        include: { factory: { select: { id: true, name: true } }, createdBy: { select: { id: true, name: true } } },
+        include: { supplier: { select: { id: true, name: true } }, createdBy: { select: { id: true, name: true } } },
       }),
       this.prisma.db.supplierQuote.findMany({ where: { inquiryId, deletedAt: null }, select: { id: true, supplierId: true }, orderBy: { createdAt: "asc" } }),
       this.prisma.db.party.findMany({ where: { ...isSupplier, deletedAt: null }, select: { id: true, name: true, createdAt: true, contacts: { where: { deletedAt: null }, select: { name: true, isPrimary: true, wechat: true, email: true, phone: true }, orderBy: [{ isPrimary: "desc" }, { createdAt: "asc" }] } }, orderBy: { name: "asc" }, take: 500 }),
@@ -51,10 +51,10 @@ export class SupplierRequestsService {
       this.prisma.db.supplierQuote.groupBy({ by: ["supplierId"], where: { deletedAt: null }, _count: { _all: true } }),
       // Orders each supplier supplied, and how many of them were in this inquiry's category.
       this.prisma.db.$queryRaw<{ supplierId: string; won: number; inCategory: number }[]>`
-        select f.factory_id as "supplierId", count(distinct f.order_id)::int as won,
+        select f.supplier_id as "supplierId", count(distinct f.order_id)::int as won,
                count(distinct f.order_id) filter (where lower(i.category) = lower(${inquiry.category}))::int as "inCategory"
-        from factory_order_facts f join orders o on o.id = f.order_id join inquiries i on i.id = o.inquiry_id
-        where f.status <> 'cancelled' group by f.factory_id`,
+        from supplier_order_facts f join orders o on o.id = f.order_id join inquiries i on i.id = o.inquiry_id
+        where f.status <> 'cancelled' group by f.supplier_id`,
     ]);
     const today = this.clock.today();
     const items = rows.map((r) => {
@@ -63,7 +63,7 @@ export class SupplierRequestsService {
       const replyBy = fromDbDateOrNull(r.replyBy);
       return {
         id: r.id,
-        factory: r.factory,
+        supplier: r.supplier,
         status,
         statusLabel: SUPPLIER_REQUEST_STATUS_LABEL[status],
         sentOn: fromDbDate(r.sentOn),
@@ -146,7 +146,7 @@ export class SupplierRequestsService {
         entityType: "inquiry",
         entityId: inquiryId,
         summary: `${i.refNo}: asked ${fresh.length === 1 ? fresh[0].name : `${fresh.length} suppliers`} for a price`,
-        newValues: { factories: fresh.map((f) => f.name), replyBy: input.replyBy },
+        newValues: { suppliers: fresh.map((f) => f.name), replyBy: input.replyBy },
       });
     });
     return this.list(user, inquiryId);
@@ -154,7 +154,7 @@ export class SupplierRequestsService {
 
   async update(user: SessionUser, id: string, input: SupplierRequestUpdateInput) {
     await this.must(user);
-    const r = await this.prisma.db.supplierRequest.findUnique({ where: { id }, include: { factory: { select: { name: true } } } });
+    const r = await this.prisma.db.supplierRequest.findUnique({ where: { id }, include: { supplier: { select: { name: true } } } });
     if (!r) throw new NotFoundError("Request");
     const i = await this.inquiry(user, r.inquiryId);
     if (input.supplierQuoteId) {
@@ -177,7 +177,7 @@ export class SupplierRequestsService {
         action: "update",
         entityType: "inquiry",
         entityId: r.inquiryId,
-        summary: `${i.refNo}: request to ${r.factory.name}${input.status ? ` marked ${SUPPLIER_REQUEST_STATUS_LABEL[input.status].toLowerCase()}` : " changed"}`,
+        summary: `${i.refNo}: request to ${r.supplier.name}${input.status ? ` marked ${SUPPLIER_REQUEST_STATUS_LABEL[input.status].toLowerCase()}` : " changed"}`,
         oldValues: { status: r.status },
         newValues: input,
       });
@@ -187,12 +187,12 @@ export class SupplierRequestsService {
 
   async remove(user: SessionUser, id: string) {
     await this.must(user);
-    const r = await this.prisma.db.supplierRequest.findUnique({ where: { id }, include: { factory: { select: { name: true } } } });
+    const r = await this.prisma.db.supplierRequest.findUnique({ where: { id }, include: { supplier: { select: { name: true } } } });
     if (!r) throw new NotFoundError("Request");
     const i = await this.inquiry(user, r.inquiryId);
     await this.prisma.tx(async (tx) => {
       await tx.supplierRequest.delete({ where: { id } });
-      await this.audit.record(tx, { userId: user.id, action: "delete", entityType: "inquiry", entityId: r.inquiryId, summary: `${i.refNo}: request to ${r.factory.name} removed` });
+      await this.audit.record(tx, { userId: user.id, action: "delete", entityType: "inquiry", entityId: r.inquiryId, summary: `${i.refNo}: request to ${r.supplier.name} removed` });
     });
     return this.list(user, r.inquiryId);
   }

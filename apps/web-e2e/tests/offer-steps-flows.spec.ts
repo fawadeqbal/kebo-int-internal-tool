@@ -30,7 +30,7 @@ async function newInquiry(page: Page) {
   return { id: inquiry.id as string, tag };
 }
 
-test("a new offer: Factory, Prices, Delivery & payment, Warranty & conditions, Review; a wrong line says which and saves nothing", async ({ page }) => {
+test("a new offer: Supplier, Prices, Delivery & payment, Warranty & conditions, Review; a wrong line says which and saves nothing", async ({ page }) => {
   test.setTimeout(120_000);
   const errors = watchErrors(page);
   const deal = await newInquiry(page);

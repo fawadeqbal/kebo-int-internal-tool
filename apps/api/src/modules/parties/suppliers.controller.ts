@@ -20,27 +20,27 @@ const supplierList = listQuery.extend({
   status: z.preprocess(blank, z.enum(["offers", "none"]).optional()),
 });
 
-@ApiTags("factories")
-@Controller("factories")
+@ApiTags("suppliers")
+@Controller("suppliers")
 export class SuppliersController {
-  constructor(private readonly factories: SuppliersService) {}
+  constructor(private readonly suppliers: SuppliersService) {}
 
   @Get()
   @RequirePermissions("sourcing.manage")
   list(@CurrentUser() user: SessionUser, @Query(Validate(supplierList)) q: z.infer<typeof supplierList>) {
-    return this.factories.list(user, q);
+    return this.suppliers.list(user, q);
   }
 
   @Get(":id")
   @RequirePermissions("sourcing.manage")
   get(@CurrentUser() user: SessionUser, @Param("id", ParseUUIDPipe) id: string) {
-    return this.factories.get(id, user);
+    return this.suppliers.get(id, user);
   }
 
   @Post()
   @RequirePermissions("sourcing.manage")
   create(@CurrentUser() user: SessionUser, @Body(Validate(supplierInput)) body: SupplierInput) {
-    return this.factories.create(user, body);
+    return this.suppliers.create(user, body);
   }
 
   /** New suppliers from an uploaded file: { added, skipped: [{ name, reason }] }. */
@@ -49,21 +49,21 @@ export class SuppliersController {
   @HttpCode(200)
   @RequirePermissions("sourcing.manage")
   importMany(@CurrentUser() user: SessionUser, @Body(Validate(supplierImport)) body: SupplierImport) {
-    return this.factories.importMany(user, body);
+    return this.suppliers.importMany(user, body);
   }
 
   @Versioned("parties")
   @Put(":id")
   @RequirePermissions("sourcing.manage")
   update(@CurrentUser() user: SessionUser, @Param("id", ParseUUIDPipe) id: string, @Body(Validate(supplierInput)) body: SupplierInput) {
-    return this.factories.update(user, id, body);
+    return this.suppliers.update(user, id, body);
   }
 
   @Delete(":id")
   @HttpCode(200)
   @RequirePermissions("sourcing.manage")
   async remove(@CurrentUser() user: SessionUser, @Param("id", ParseUUIDPipe) id: string) {
-    await this.factories.remove(user, id);
+    await this.suppliers.remove(user, id);
     return { ok: true };
   }
 }

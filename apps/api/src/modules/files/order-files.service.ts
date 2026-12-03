@@ -32,6 +32,7 @@ import {
   type OrderFileSource,
   type OrderFileUpdateInput,
   type OrderFileUploadInput,
+  orderTabPath,
 } from "@kebo/shared";
 import { DomainError, ForbiddenError, NotFoundError } from "@kebo/utils";
 import { PrismaService, type Tx } from "../../database/prisma.service";
@@ -132,8 +133,11 @@ export class OrderFilesService {
 
   /* ---------------------------------------------------------------- reading */
 
-  /** GET /orders/:id/files — every file, grouped, with what it is attached to and what the person may do with it. */
-  async list(user: SessionUser, orderId: string) {
+  /**
+   * GET /orders/:id/files — every file, grouped, with what it is attached to and what the person may do with it.
+   * `papers`: the order's papers when the caller has read them already for this person (the order page's one read).
+   */
+  async list(user: SessionUser, orderId: string, given: { papers?: Awaited<ReturnType<PapersService["list"]>> } = {}) {
     const o = await this.orders.load(user, orderId);
     const db = this.prisma.db;
     const open = o.status !== "cancelled";
@@ -141,7 +145,7 @@ export class OrderFilesService {
     const seeExpenses = can(user, "expenses.manage") && (await this.limits.allows("expenses"));
     const [inquiry, papers, features, attachments, offers, payments, supplierPaid, expenses, docs] = await Promise.all([
       db.inquiry.findUniqueOrThrow({ where: { id: o.inquiryId }, select: { id: true, refNo: true, assigneeId: true, createdById: true } }),
-      this.papers.list(user, orderId),
+      given.papers ?? this.papers.list(user, orderId),
       this.limits.features(),
       db.attachment.findMany({
         where: { inquiryId: o.inquiryId, deletedAt: null, supplierQuoteId: null, OR: [{ orderId: null }, { orderId }] },
@@ -151,7 +155,7 @@ export class OrderFilesService {
       seeCosts
         ? db.supplierQuote.findMany({
             where: { lines: { some: { quoteLines: { some: { orderLines: { some: { orderId } } } } } } },
-            select: { id: true, factory: { select: { name: true } } },
+            select: { id: true, supplier: { select: { name: true } } },
           })
         : Promise.resolve([]),
       // Proof of money in is kept on its payment entry (one per transfer, shown on each order it pays).
@@ -172,7 +176,7 @@ export class OrderFilesService {
               },
               orderBy: [{ on: "asc" }, { createdAt: "asc" }],
             })
-            .then((parts) => parts.map((a) => ({ ...a.movement, ...fileOf(a.movement.files), id: a.id, factory: a.movement.party!, paidOn: a.on })))
+            .then((parts) => parts.map((a) => ({ ...a.movement, ...fileOf(a.movement.files), id: a.id, supplier: a.movement.party!, paidOn: a.on })))
         : Promise.resolve([]),
       seeExpenses
         ? db.expense
@@ -258,7 +262,7 @@ export class OrderFilesService {
                 ? {
                     link,
                     label: a.packageNo && section === "packing" ? `${ORDER_SECTION_LABEL[section]} · package ${a.packageNo}` : ORDER_SECTION_LABEL[section!],
-                    href: `${base}/${ORDER_SECTION_TAB[section!] === "overview" ? "" : ORDER_SECTION_TAB[section!]}`.replace(/\/$/, ""),
+                    href: `${base}/${ORDER_SECTION_TAB[section!] === "overview" ? "" : orderTabPath(ORDER_SECTION_TAB[section!])}`.replace(/\/$/, ""),
                   }
               : link === "step"
                 ? {
@@ -300,7 +304,7 @@ export class OrderFilesService {
         note: a.note,
         attachedTo: {
           link: "offer",
-          label: `Supplier offer · ${offers.find((q) => q.id === a.supplierQuoteId)?.factory.name ?? "factory"}`,
+          label: `Supplier offer · ${offers.find((q) => q.id === a.supplierQuoteId)?.supplier.name ?? "factory"}`,
           href: `/inquiries/${inquiry.id}/sourcing`,
         },
         step: null,
@@ -362,7 +366,7 @@ export class OrderFilesService {
         kind: null,
         kindLabel: "Proof of payment",
         note: null,
-        attachedTo: { link: "factory_payment", label: `Paid to ${p.factory.name} · ${day(p.paidOn)}`, href: stepHref("factory") },
+        attachedTo: { link: "factory_payment", label: `Paid to ${p.supplier.name} · ${day(p.paidOn)}`, href: stepHref("factory") },
         step: "factory",
         stepLabel: FLOW_STEP_LABEL.factory,
         section: "factory_payments",

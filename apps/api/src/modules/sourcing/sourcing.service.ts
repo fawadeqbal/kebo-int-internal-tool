@@ -31,7 +31,7 @@ import { StagesService } from "../inquiries/stages.service";
 import { requireReason } from "../../common/audit/reason";
 
 const quoteInclude = {
-  factory: { select: { id: true, name: true } },
+  supplier: { select: { id: true, name: true } },
   lines: {
     orderBy: { sortOrder: "asc" as const },
     include: { _count: { select: { quoteLines: { where: { revision: { deletedAt: null } } } } } },
@@ -134,7 +134,7 @@ export class SourcingService {
       });
       return {
         id: q.id,
-        factory: q.factory,
+        supplier: q.supplier,
         reference: q.reference,
         receivedOn: fromDbDate(q.receivedOn),
         validUntil: fromDbDateOrNull(q.validUntil),
@@ -200,7 +200,7 @@ export class SourcingService {
       };
     });
     const rank = (cost: string | null) => (cost === null ? Number.MAX_VALUE : Number(cost) > 0 ? Number(cost) : Number.MAX_VALUE / 2);
-    const allLines = priced.flatMap((q) => q.lines.map((l) => ({ ...l, factory: q.factory, quoteId: q.id, currency: q.currency })));
+    const allLines = priced.flatMap((q) => q.lines.map((l) => ({ ...l, supplier: q.supplier, quoteId: q.id, currency: q.currency })));
     return {
       currency: sales.currency,
       missingRates: [...new Set(priced.filter((q) => q.fxRate === null).map((q) => q.currency))],
@@ -231,7 +231,7 @@ export class SourcingService {
       products: (() => {
         const groups = new Map<string, typeof allLines>();
         for (const q of [...priced].reverse())
-          for (const l of q.lines) groups.set(l.productKey, [...(groups.get(l.productKey) ?? []), { ...l, factory: q.factory, quoteId: q.id, currency: q.currency }]);
+          for (const l of q.lines) groups.set(l.productKey, [...(groups.get(l.productKey) ?? []), { ...l, supplier: q.supplier, quoteId: q.id, currency: q.currency }]);
         return [...groups.entries()]
           .filter(([, lines]) => new Set(lines.map((l) => l.quoteId)).size > 1)
           .map(([key, lines]) => {
@@ -384,7 +384,7 @@ export class SourcingService {
 
   private async findQuote(user: SessionUser, quoteId: string, tx: Tx) {
     // One change to an offer at a time (lines are numbered by their order).
-    await tx.$queryRaw`select id from factory_quotes where id = ${quoteId}::uuid for update`;
+    await tx.$queryRaw`select id from supplier_quotes where id = ${quoteId}::uuid for update`;
     const q = await tx.supplierQuote.findFirst({ where: { id: quoteId, deletedAt: null } });
     if (!q) throw new NotFoundError("Supplier prices");
     const inquiry = await this.inquiries.findWorkable(user, q.inquiryId, tx);
@@ -739,10 +739,10 @@ export class SourcingService {
     await this.prisma.tx(async (tx) => {
       const { q, inquiry } = await this.findQuote(user, quoteId, tx);
       if (input.fromQuoteId === quoteId) throw new DomainError("Choose another supplier's offer.");
-      const from = await tx.supplierQuote.findFirst({ where: { id: input.fromQuoteId, inquiryId: q.inquiryId, deletedAt: null }, include: { factory: true } });
+      const from = await tx.supplierQuote.findFirst({ where: { id: input.fromQuoteId, inquiryId: q.inquiryId, deletedAt: null }, include: { supplier: true } });
       if (!from) throw new DomainError("That offer is not on this inquiry any more.");
       const source = await this.linesOf(tx, from.id);
-      if (!source.length) throw new DomainError(`${from.factory.name}'s offer has no items yet.`);
+      if (!source.length) throw new DomainError(`${from.supplier.name}'s offer has no items yet.`);
       const existing = await tx.supplierQuoteLine.count({ where: { supplierQuoteId: quoteId } });
       if (existing + source.length > 1000) throw new DomainError("An offer can have up to 1,000 items.");
       const ids = new Map<string, string>();
@@ -771,7 +771,7 @@ export class SourcingService {
         action: "update",
         entityType: "factory_quote",
         entityId: quoteId,
-        summary: `${inquiry.refNo}: copied ${source.length} items from ${from.factory.name}'s offer`,
+        summary: `${inquiry.refNo}: copied ${source.length} items from ${from.supplier.name}'s offer`,
       });
     });
     return this.quote(user, quoteId);

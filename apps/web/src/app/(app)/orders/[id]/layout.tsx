@@ -1,28 +1,26 @@
 import Link from "next/link";
 import { ArrowRight, Eye } from "lucide-react";
-import { can, ORDER_TABS, orderNextStep, orderStanding, RECORD_KIND, type FlowStep, type OrderTab } from "@kebo/shared";
+import { can, ORDER_TABS, orderNextStep, orderTabPath, orderStanding, RECORD_KIND, type FlowStep, type OrderTab } from "@kebo/shared";
 import { ButtonLink, cn, Notice } from "@kebo/ui";
 import { Suspense } from "react";
 import { requireUser } from "@/lib/session";
-import { orderFilesOf, orderFlowOf, orderMoneyOf, orderOf, orderPapersOf, orderSectionsOf } from "@/lib/order-data";
+import { orderCustomerContactsOf, orderFilesOf, orderFlowOf, orderMoneyOf, orderOf, orderPapersOf, orderSectionsOf } from "@/features/orders/data";
 import { optional } from "@/components/print/data";
 import { date } from "@/lib/format";
 import { orderName } from "@/lib/titles";
-import { api } from "@/lib/api";
-import type { CustomerDetail } from "@/lib/types-people";
-import { today } from "@/components/orders/today";
+import { today } from "@/lib/today";
 import { MoreMenu, type MenuEntry } from "@/components/common/more-menu";
 import { RecordFrame } from "@/components/records/record-frame";
 import { RecordTop } from "@/components/records/record-page";
-import { OrderSide } from "@/components/order-sections/order-side";
-import { OrderTabs } from "@/components/order-sections/order-tabs";
-import { orderCostsSetup } from "@/components/orders/costs-data";
-import { orderStepFacts } from "@/components/orders/order-facts";
+import { OrderSide } from "@/features/orders/sections/order-side";
+import { OrderTabs } from "@/features/orders/sections/order-tabs";
+import { orderCostsSetup } from "@/features/orders/costs-data";
+import { orderStepFacts } from "@/features/orders/components/order-facts";
 import { FileToolsProvider } from "@/components/files/file-tools";
 import { OrderDrop } from "@/components/files/order-drop";
 import { docHref } from "./shared";
 import { CancelOrder } from "./cancel-order";
-import { moveStageAction } from "../actions";
+import { moveStageAction } from "@/features/orders/actions";
 import { ReopenOrderForm, StageActions } from "./forms";
 
 /**
@@ -38,15 +36,15 @@ export default async function OrderLayout({ children, params }: { children: Reac
   const o = await orderOf(id);
   // Cancelling is a manager's: it sits last in ⋯, away from the everyday buttons.
   const canCancel = can(me, "orders.manage") && o.status !== "cancelled";
-  const [sections, flow, costs, files, customer] = await Promise.all([
+  const [sections, flow, costs, files, contacts] = await Promise.all([
     optional(() => orderSectionsOf(id)),
     optional(() => orderFlowOf(id)),
     orderCostsSetup(id),
     optional(() => orderFilesOf(id)),
     // Who the order's Email and Share go to: the customer's main contact (read as is: no page change if it cannot be).
-    optional(() => api.get<CustomerDetail>(`/customers/${o.customer.id}`)),
+    optional(() => orderCustomerContactsOf(id)),
   ]);
-  const contact = customer?.contacts.find((c) => c.isPrimary) ?? customer?.contacts[0] ?? null;
+  const contact = contacts?.find((c) => c.isPrimary) ?? contacts?.[0] ?? null;
   // Where the order stands, in words: the one word worked out from what is stored, then what orderStanding
   // (packages/shared) says beside it: the next two dates, or that it is paid.
   const now = today();
@@ -106,7 +104,7 @@ export default async function OrderLayout({ children, params }: { children: Reac
         closeCheck={closeCheck}
       />
     ) : step && step.key !== "reopen" ? (
-      <ButtonLink href={`${base}${step.path ? `/${step.path}` : step.tab === "overview" ? "" : `/${step.tab}`}${step.window ? `?do=${step.window}` : ""}`} variant="primary" scroll={false}>
+      <ButtonLink href={`${base}${step.path ? `/${step.path}` : step.tab === "overview" ? "" : `/${orderTabPath(step.tab)}`}${step.window ? `?do=${step.window}` : ""}`} variant="primary" scroll={false}>
         {step.label} <ArrowRight aria-hidden />
       </ButtonLink>
     ) : undefined;

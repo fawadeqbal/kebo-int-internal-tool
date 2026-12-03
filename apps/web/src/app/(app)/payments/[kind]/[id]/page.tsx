@@ -15,7 +15,7 @@ import { AttachedFile } from "@/components/money/attachment";
 import { MoneyHero } from "@/components/money/money-hero";
 import { AgainExpense, ChangeCustomerPayment, ChangeExpense, ChangeSupplierPayment } from "@/components/money/payment-change";
 import type { ExpenseView } from "@/lib/types-money";
-import { orderMoneyOf, orderOf, orderPaymentsOf } from "@/lib/order-data";
+import { orderMoneyAloneOf, orderAloneOf, orderPaymentsOf } from "@/features/orders/data";
 import { getPeople, getSettings } from "@/lib/loaders";
 import type { Me } from "@/lib/session";
 import { fieldLabel, hiddenChange, shown } from "@/components/common/history-words";
@@ -25,9 +25,13 @@ import { opensPayments } from "../../shared";
 import { cache } from "react";
 import { RecordShell } from "@/components/records/record-frame";
 import { RecordTop } from "@/components/records/record-page";
+import { dataOf, isFailed, part } from "@/lib/part";
+import { CouldNotLoad } from "@/components/common/could-not-load";
+import { optional } from "@/components/print/data";
 
-/** One payment, read once per request (the page and its tab title). */
-const paymentOf = cache((kind: PaymentRecordKind, id: string) => api.get<PaymentView>(`/treasury/payments/${kind}/${id}`).catch(() => null));
+/** One payment, read once per request (the page and its tab title). Null: not there, or not theirs (the page says
+ * "not found"); any other failure is the error page (it said "not found" for a server that was down). */
+const paymentOf = cache((kind: PaymentRecordKind, id: string) => optional(() => api.get<PaymentView>(`/treasury/payments/${kind}/${id}`)));
 const NOUN: Partial<Record<PaymentRecordKind, string>> = { customer: "Receipt", supplier: "Supplier payment", expense: "Expense", transfer: "Transfer", refund: "Refund", credit: "From credit" };
 /** Its title is its name in words (design rule 3: never its number); what it is and its number go under it. */
 const titleOf = (p: PaymentView) => p.title;
@@ -76,7 +80,9 @@ export default async function PaymentPage({ params }: { params: Promise<{ kind: 
   const order = p.for.find((f) => f.href?.startsWith("/orders/"));
   // A cost (an expense) its managers can change: Change, Add again and Stop repeating are in its ⋯ (they were in
   // the Expenses list's fold-open row, review 26 Nov).
-  const expense = p.kind === "expense" && !p.voided && can(me, "expenses.manage") ? await api.get<ExpenseView>(`/expenses/${p.id}`).catch(() => null) : null;
+  const expensePart = p.kind === "expense" && !p.voided && can(me, "expenses.manage") ? await part("the cost's details (to change it)", () => api.get<ExpenseView>(`/expenses/${p.id}`)) : null;
+  // Not read: the payment is shown, without Change, Add again and Stop repeating, and it says why.
+  const expense = dataOf(expensePart);
   const change = await changeOf(me, p, expense);
   const paper = paperOf(p);
   const fileKind = p.kind === "customer" || p.kind === "supplier" || p.kind === "expense" ? p.kind : null;
@@ -234,6 +240,7 @@ export default async function PaymentPage({ params }: { params: Promise<{ kind: 
           </Card>
         }
       >
+        {isFailed(expensePart) && <CouldNotLoad what={expensePart.what} />}
         <MoneyHero
           kind={HERO_KIND[p.kind] ?? kindOf(p)}
           direction={p.direction}
@@ -289,7 +296,7 @@ export default async function PaymentPage({ params }: { params: Promise<{ kind: 
           <CardBody>
             {fileKind && fileId ? (
               <AttachedFile
-                src={`/files/${fileKind === "customer" ? "payments" : fileKind === "supplier" ? "factory-payments" : "expenses"}/${fileId}`}
+                src={`/files/${fileKind === "customer" ? "payments" : fileKind === "supplier" ? "supplier-payments" : "expenses"}/${fileId}`}
                 file={p.file}
                 what={fileKind === "expense" ? "Receipt" : "Bank slip"}
                 canChange={canAttach}
@@ -337,21 +344,21 @@ async function changeOf(me: Me, p: PaymentView, expense: ExpenseView | null): Pr
   if (p.voided) return null;
   const today = companyToday();
   if (p.kind === "customer" && p.orderId) {
-    const [pays, o] = await Promise.all([orderPaymentsOf(p.orderId), orderOf(p.orderId)]);
+    const [pays, o] = await Promise.all([orderPaymentsOf(p.orderId), orderAloneOf(p.orderId)]);
     // The payment on the order this entry is (it pays that one order in full).
     const x = pays.payments.find((y) => y.id === p.partId);
     if (!x || x.receiptId || !can(me, "payments.record")) return null;
     return <ChangeCustomerPayment action={editPaymentAction.bind(null, p.orderId, x.id, o.currency, x.updatedAt)} payment={x} currency={o.currency} today={today} />;
   }
   if (p.kind === "supplier" && p.orderId) {
-    const [m, people, settings] = await Promise.all([orderMoneyOf(p.orderId), getPeople(), getSettings()]);
-    const f = m.factories;
+    const [m, people, settings] = await Promise.all([orderMoneyAloneOf(p.orderId), getPeople(), getSettings()]);
+    const f = m.suppliers;
     const x = f?.payments.find((y) => y.id === p.id);
     if (!f || !x || !f.canRecord) return null;
     return (
       <ChangeSupplierPayment
         action={supplierPaymentAction.bind(null, m.orderId, x.id, x.updatedAt)}
-        factories={f.rows}
+        suppliers={f.rows}
         people={people}
         orderCurrency={m.currency}
         fx={{ main: settings.sales.currency, rates: settings.sales.exchangeRates }}

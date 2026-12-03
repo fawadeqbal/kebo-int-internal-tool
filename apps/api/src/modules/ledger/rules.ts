@@ -485,7 +485,7 @@ export interface ExpenseDoc {
     currency: string;
     rate: number | null;
     cancelled: boolean;
-    /** Money paid to the suppliers was written off when it was cancelled (order_cancellations.factory_money "loss"). */
+    /** Money paid to the suppliers was written off when it was cancelled (order_cancellations.supplier_money "loss"). */
     lossOnCancel: boolean;
     /** What each supplier's lines owe on the order (to pick the currency an expense it bears counts in). */
     supplierCurrencies: Map<string, string[]>;

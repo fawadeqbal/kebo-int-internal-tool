@@ -152,7 +152,7 @@ export class LedgerService {
     if (q.type) c.push(Prisma.sql`l.type = ${q.type}`);
     if (q.account) c.push(q.account.endsWith(":") ? Prisma.sql`l.account like ${`${q.account}%`}` : Prisma.sql`l.account = ${q.account}`);
     if (q.customerId) c.push(Prisma.sql`l.customer_id = ${q.customerId}::uuid`);
-    if (q.supplierId) c.push(Prisma.sql`l.factory_id = ${q.supplierId}::uuid`);
+    if (q.supplierId) c.push(Prisma.sql`l.supplier_id = ${q.supplierId}::uuid`);
     if (q.userId) c.push(Prisma.sql`l.user_id = ${q.userId}::uuid`);
     if (q.orderId) c.push(Prisma.sql`l.order_id = ${q.orderId}::uuid`);
     if (q.currency) c.push(Prisma.sql`l.currency = ${q.currency}`);
@@ -438,7 +438,7 @@ export class LedgerService {
         include: {
           files: liveFile,
           order: { select: { refNo: true } },
-          factory: { select: { name: true } },
+          supplier: { select: { name: true } },
           paidBy: { select: { name: true } },
           recordedBy: { select: { name: true } },
         },
@@ -448,8 +448,8 @@ export class LedgerService {
       const settles =
         e.borneBy === "customer" && e.order
           ? `Charged to the customer on ${e.order.refNo}`
-          : e.borneBy === "factory" && e.factory
-            ? `Taken off what we owe ${e.factory.name}`
+          : e.borneBy === "factory" && e.supplier
+            ? `Taken off what we owe ${e.supplier.name}`
             : e.ownMoney && e.paidBy
               ? e.repaidOn
                 ? `Repaid to ${e.paidBy.name} on ${fromDbDate(e.repaidOn)}`
@@ -653,7 +653,7 @@ export class LedgerService {
       from,
       to,
       mainCurrency: (await this.settings.get()).sales.currency,
-      /** customer: what they owe us (debit − credit); supplier, staff: what we owe them (credit − debit). */
+      /** customer: what they owe us (debit − credit); factory (a supplier), staff: what we owe them (credit − debit). */
       sign: kind === "customer" ? "they owe us" : "we owe",
       currencies: currencies.map((c) => ({
         currency: c,
@@ -917,12 +917,12 @@ export class LedgerService {
         if (!o) continue;
         const plans = allPlans.get(orderId) ?? [];
         for (const p of plans) {
-          if (!owing.some((r) => r.orderId === orderId && r.supplierId === p.factory.id && r.currency === p.currency)) continue;
+          if (!owing.some((r) => r.orderId === orderId && r.supplierId === p.supplier.id && r.currency === p.currency)) continue;
           const rate = p.currency === fx.main ? 1 : (fx.rates[p.currency] ?? null);
           for (const r of p.rows) {
             const open = decimalToMinor(r.open as never);
             if (open <= 0) continue;
-            add(p.factory.id, p.factory.name, {
+            add(p.supplier.id, p.supplier.name, {
               orderId,
               refNo: o.refNo,
               label: r.label,

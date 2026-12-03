@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { OrderMoney } from "@/lib/types-money";
-import { PaymentPlanTable } from "@/components/order-sections/payment-plan";
+import { PaymentPlanTable } from "@/features/orders/sections/payment-plan";
 
 vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
 vi.mock("server-only", () => ({}));

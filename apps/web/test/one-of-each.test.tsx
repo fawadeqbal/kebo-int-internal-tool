@@ -70,7 +70,7 @@ describe("one of each", () => {
   });
 
   it("one main button: windows and their adds never use the strong one (it is the page's one big button)", () => {
-    const inWindows = /components\/(orders\/step-view|edits\/batch-lines|common\/dialog|common\/filter-card|lines\/line-table|deals\/offer-work)\.tsx$/;
+    const inWindows = /(features\/orders\/components\/step-view|components\/(edits\/batch-lines|common\/dialog|common\/filter-card|lines\/line-table|deals\/offer-work))\.tsx$/;
     expect(SOURCES.filter((s) => inWindows.test(s.file) && /variant="strong"/.test(s.text)).map((s) => s.file)).toEqual([]);
   });
 
@@ -233,7 +233,7 @@ describe("one of each", () => {
   });
 
   it("no second copy of a shared piece: one window opener, one password form, no hand-made menu counts", () => {
-    expect(found(/export function PanelButton\(/g).filter((m) => !m.includes("orders/step-view.tsx"))).toEqual([]);
+    expect(found(/export function PanelButton\(/g).filter((m) => !m.includes("features/orders/components/step-view.tsx"))).toEqual([]);
     expect(found(/export function PasswordForm\(/g)).toHaveLength(1);
     expect(found(/<span className="[^"]*rounded-full bg-warn-soft px-1\.5/g)).toEqual([]);
     expect(found(/<button[^>]*className="[^"]*rounded-(?:lg|xl)[^"]*(?:border border-line-strong|bg-action-solid)/g)).toEqual([]);
@@ -323,7 +323,7 @@ describe("one of each", () => {
   it("a row that stands for a record opens from a click anywhere on it (Tr href), never only from a link in one cell", () => {
     // A row (<tr>/<Tr>) whose first cells hold a link to a page, with no href on the row itself. Kept: rows whose
     // link opens a file in a new tab (a receipt, an inquiry's files), and the approvals queue (no page of its own).
-    const KEPT = ["orders/cost-sheet.tsx", "deals/inquiry-files.tsx", "inquiries/[id]/files/page.tsx", "approvals/page.tsx"];
+    const KEPT = ["orders/components/cost-sheet.tsx", "deals/inquiry-files.tsx", "inquiries/[id]/files/page.tsx", "approvals/page.tsx"];
     const bad = SOURCES.filter(({ file }) => !KEPT.some((k) => file.replaceAll("\\", "/").includes(k))).flatMap(({ file, text }) => {
       const lines = text.split("\n");
       return lines.flatMap((line, i) => {
@@ -410,7 +410,7 @@ describe("one of each", () => {
 
   it("a list on a phone is PhoneList and PhoneRow: two compact lines a row, no list drawn by hand", () => {
     // Rows that hold their own controls to edit (prices, a plan's parts) are forms, not lists.
-    const FORMS = ["components/deals/price-editor.tsx", "components/order-sections/payment-plan.tsx", "components/order-sections/supplier-plan.tsx", "components/common/skeletons.tsx", "packages/ui/src/primitives.tsx"];
+    const FORMS = ["components/deals/price-editor.tsx", "features/orders/sections/payment-plan.tsx", "features/orders/sections/supplier-plan.tsx", "components/common/skeletons.tsx", "packages/ui/src/primitives.tsx"];
     const hand = SOURCES.filter(({ file }) => !FORMS.some((f) => file.endsWith(f))).flatMap(({ file, text }) =>
       [...text.matchAll(/<ul\b[^>]*\bsm:hidden\b[^>]*>/g)].map((m) => `${file}: ${m[0].slice(0, 80)}`),
     );

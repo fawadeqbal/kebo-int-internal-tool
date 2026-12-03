@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { orderWord } from "../src/workflows/progress";
 import { editCardLabel, ORDER_SECTIONS, ORDER_SECTION_LABEL, ORDER_SECTION_TAB, ORDER_FLOW_STAGES, ORDER_TABS, orderSteps, sectionReminders, sectionStep, stageStands, stageWords, STEP_OF_ACTION, type SectionFacts } from "../src/workflows/order-sections";
 
 /** An order just made: bank transfer, 30% deposit, nothing done. */
@@ -14,7 +15,7 @@ const fresh = (more: Partial<SectionFacts> = {}): SectionFacts => ({
   due: "184200.00",
   paidInFullOn: null,
   supplierOrderedOn: null,
-  factories: [{ name: "Jiangsu Filling Machinery", currency: "CNY", owed: "950000.00", paid: "0.00", toPay: "950000.00" }],
+  suppliers: [{ name: "Jiangsu Filling Machinery", currency: "CNY", owed: "950000.00", paid: "0.00", toPay: "950000.00" }],
   readyOn: null,
   goods: { lines: 4, received: 0 },
   packedAt: null,
@@ -91,7 +92,7 @@ describe("where each stage stands", () => {
         depositOn: "2026-11-16",
         due: "128940.00",
         supplierOrderedOn: "2026-11-16",
-        factories: [{ name: "Jiangsu", currency: "CNY", owed: "950000.00", paid: "380000.00", toPay: "570000.00" }],
+        suppliers: [{ name: "Jiangsu", currency: "CNY", owed: "950000.00", paid: "380000.00", toPay: "570000.00" }],
         readyOn: "2026-12-05",
         shipments: [ship({ status: "booked", forwarder: "Sino-Africa Logistics", bookingNo: "SAL-88213" })],
         documents: [{ kind: "packing_list", status: "ready", number: "PL-0412", issuedOn: null }],
@@ -127,7 +128,7 @@ describe("where each stage stands", () => {
         due: "0.00",
         paidInFullOn: "2026-12-10",
         supplierOrderedOn: "2026-11-16",
-        factories: [{ name: "Jiangsu", currency: "CNY", owed: "950000.00", paid: "950000.00", toPay: "0.00" }],
+        suppliers: [{ name: "Jiangsu", currency: "CNY", owed: "950000.00", paid: "950000.00", toPay: "0.00" }],
         deliveredOn: "2027-01-26",
       }),
       TODAY,
@@ -139,7 +140,7 @@ describe("where each stage stands", () => {
   });
 
   it("a person who may not see supplier money still reads PO sent", () => {
-    expect(stageWords(fresh({ supplierOrderedOn: "2026-11-16", factories: null }), TODAY).factory.word).toBe("PO sent");
+    expect(stageWords(fresh({ supplierOrderedOn: "2026-11-16", suppliers: null }), TODAY).factory.word).toBe("PO sent");
   });
 
   it("by LC: the open LC is the word until the money is in; the documents are seven", () => {
@@ -187,9 +188,9 @@ describe("the Overview's lines", () => {
       due: "128940.00",
       supplierOrderedOn: "2026-11-16",
       supplierOrderNo: "JF-26-1107",
-      factories: [{ name: "Jiangsu Filling Machinery", currency: "CNY", owed: "950000.00", paid: "380000.00", toPay: "570000.00" }],
+      suppliers: [{ name: "Jiangsu Filling Machinery", currency: "CNY", owed: "950000.00", paid: "380000.00", toPay: "570000.00" }],
       readyOn: "2026-12-05",
-      fat: [{ factory: null, plannedOn: "2026-12-03", doneOn: null, result: null }],
+      fat: [{ supplier: null, plannedOn: "2026-12-03", doneOn: null, result: null }],
       shipments: [ship({ status: "booked", forwarder: "Sino-Africa Logistics", bookingNo: "SAL-88213", etd: "2026-12-14", eta: "2027-01-18" })],
       documents: [{ kind: "packing_list", status: "ready", number: "PL-0412", issuedOn: null }],
     });
@@ -207,10 +208,10 @@ describe("the Overview's lines", () => {
       due: "0.00",
       paidInFullOn: "2026-12-10",
       supplierOrderedOn: "2026-11-16",
-      factories: [{ name: "Jiangsu", currency: "CNY", owed: "950000.00", paid: "950000.00", toPay: "0.00" }],
+      suppliers: [{ name: "Jiangsu", currency: "CNY", owed: "950000.00", paid: "950000.00", toPay: "0.00" }],
       readyOn: "2026-12-05",
       goods: { lines: 4, received: 4 },
-      fat: [{ factory: null, plannedOn: "2026-12-03", doneOn: "2026-12-03", result: "passed" }],
+      fat: [{ supplier: null, plannedOn: "2026-12-03", doneOn: "2026-12-03", result: "passed" }],
       shipments: [ship({ status: "cleared", forwarder: "Sino-Africa Logistics", vessel: "MSC Aurora", blNo: "MEDUSH887120", containerNo: "MSCU 448120 7", departedOn: "2026-12-14", arrivedOn: "2027-01-19" })],
       deliveredOn: "2027-01-26",
       satDoneOn: "2027-02-04",
@@ -242,16 +243,45 @@ describe("what the sections say is late", () => {
   });
 
   it("a factory test planned and not done", () => {
-    const r = sectionReminders(fresh({ fat: [{ factory: "Jiangsu", plannedOn: "2026-11-22", doneOn: null, result: null }] }), TODAY);
+    const r = sectionReminders(fresh({ fat: [{ supplier: "Jiangsu", plannedOn: "2026-11-22", doneOn: null, result: null }] }), TODAY);
     expect(r.map((x) => x.key)).toEqual(["fat_late"]);
     expect(r[0]!.text).toBe("Factory test planned 22 Nov at Jiangsu: no result yet");
-    expect(sectionReminders(fresh({ fat: [{ factory: null, plannedOn: "2026-11-22", doneOn: "2026-11-22", result: "passed" }] }), TODAY)).toEqual([]);
-    expect(sectionReminders(fresh({ fat: [{ factory: null, plannedOn: "2026-12-03", doneOn: null, result: null }] }), TODAY)).toEqual([]);
+    expect(sectionReminders(fresh({ fat: [{ supplier: null, plannedOn: "2026-11-22", doneOn: "2026-11-22", result: "passed" }] }), TODAY)).toEqual([]);
+    expect(sectionReminders(fresh({ fat: [{ supplier: null, plannedOn: "2026-12-03", doneOn: null, result: null }] }), TODAY)).toEqual([]);
   });
 
   it("our ship-by date passed and nothing has left", () => {
     expect(sectionReminders(fresh({ shipBy: "2026-11-24" }), TODAY).map((x) => x.key)).toEqual(["ship_late"]);
     expect(sectionReminders(fresh({ shipBy: "2026-11-24", shipments: [ship({ status: "departed", departedOn: "2026-11-23" })] }), TODAY)).toEqual([]);
+  });
+
+  it("the order's word, the Shipping tab's line and the reminders agree on whether the goods have left", () => {
+    const word = (status: string, departedOn: string | null) =>
+      orderWord({ status: "open", ordered: true, shipments: [{ status, left: !!departedOn }], delivered: false }, null);
+    const cases: [string, string | null, boolean][] = [
+      ["booked", null, false],
+      ["departed", "2026-11-23", true],
+      ["arrived", "2026-11-20", true],
+      // Set back to booked (a mistake corrected): the day it left is kept, and the goods have not left.
+      ["booked", "2026-11-23", false],
+    ];
+    for (const [status, departedOn, gone] of cases) {
+      const f = fresh({ shipBy: "2026-11-24", shipments: [ship({ status: status as never, departedOn })] });
+      expect(word(status, departedOn) === "Shipped" || word(status, departedOn) === "Arrived", `word for ${status}, ${departedOn}`).toBe(gone);
+      expect(["sailed", "left", "arrived"].includes(stageWords(f, TODAY).shipping.tab), `tab line for ${status}, ${departedOn}`).toBe(gone);
+      expect(sectionReminders(f, TODAY).some((r) => r.key === "ship_late"), `reminder for ${status}, ${departedOn}`).toBe(!gone);
+    }
+  });
+
+  it("and on whether they are in: an arrival day on a shipment still departed is not 'Arrived'; two shipments, one at sea", () => {
+    const words = (ships: { status: string; arrivedOn: string | null }[]) => ({
+      word: orderWord({ status: "open", ordered: true, shipments: ships.map((x) => ({ status: x.status, left: true })), delivered: false }, null),
+      tab: stageWords(fresh({ shipments: ships.map((x) => ship({ status: x.status as never, departedOn: "2026-11-10", arrivedOn: x.arrivedOn })) }), TODAY).shipping.tab,
+    });
+    expect(words([{ status: "arrived", arrivedOn: "2026-11-20" }])).toEqual({ word: "Arrived", tab: "arrived" });
+    expect(words([{ status: "departed", arrivedOn: "2026-11-20" }])).toEqual({ word: "Shipped", tab: "sailed" });
+    expect(words([{ status: "arrived", arrivedOn: "2026-11-20" }, { status: "departed", arrivedOn: null }])).toEqual({ word: "Shipped", tab: "sailed" });
+    expect(words([{ status: "arrived", arrivedOn: "2026-11-20" }, { status: "cleared", arrivedOn: "2026-11-21" }])).toEqual({ word: "Arrived", tab: "arrived" });
   });
 
   it("a closed order reminds of nothing", () => {

@@ -47,9 +47,11 @@ import {
   type SupplierTermsInput,
   leadWords,
   warrantyLine,
+  shipmentIn,
+  shipmentLeft,
 } from "@kebo/shared";
 import { fromMinor } from "@kebo/money";
-import { addDays, DomainError, ForbiddenError, GateError, NotFoundError } from "@kebo/utils";
+import { addDays, daysBetween, DomainError, ForbiddenError, GateError, NotFoundError } from "@kebo/utils";
 import { PrismaService, type Tx } from "../../database/prisma.service";
 import { setPaymentTerms } from "../orders/payment-terms";
 import { AuditService } from "../../common/audit/audit.service";
@@ -88,7 +90,7 @@ interface FlowRows {
   paymentTerms: WithTerms["paymentTerms"];
   supplierOrderedOn: Date | null;
   /** Each supplier's ready date, and the suppliers on the lines (the order's ready date is the latest). */
-  factories: { supplierId: string | null; readyOn: Date | null }[];
+  suppliers: { supplierId: string | null; readyOn: Date | null }[];
   /** The lines: whose supplier makes each, and (goods) how much of it came from the supplier. */
   lines: { supplierId: string | null; type: string; quantity: Prisma.Decimal; receivedQty: Prisma.Decimal | null }[];
   proformaNo: string | null;
@@ -138,8 +140,8 @@ export function factsOf(o: FlowRows, depositIn: boolean, papersOff: readonly str
     readyOn: readyOnOf(o),
     shipments: {
       total: o.shipments.length,
-      departed: o.shipments.filter((s) => ["departed", "arrived", "cleared"].includes(s.status)).length,
-      arrived: o.shipments.filter((s) => s.status === "arrived" || s.status === "cleared").length,
+      departed: o.shipments.filter((s) => shipmentLeft(s.status)).length,
+      arrived: o.shipments.filter((s) => shipmentIn(s.status)).length,
     },
     documents: { required: required.length, ready },
     bankSteps: { required: bankKinds.length, done: o.bankSteps.filter((b) => bankKinds.includes(b.step)).length },
@@ -268,7 +270,7 @@ export class FlowService {
         lines: {
           select: {
             supplierId: true,
-            factory: { select: { id: true, name: true } },
+            supplier: { select: { id: true, name: true } },
             type: true,
             quantity: true,
             receivedQty: true,
@@ -358,7 +360,7 @@ export class FlowService {
     }));
     const steps = flowSteps(factsOf(o, depositIn, settings.papers.off), features);
 
-    const suppliers = [...new Map(o.lines.flatMap((l) => (l.factory ? [[l.factory.id, l.factory] as const] : []))).values()];
+    const suppliers = [...new Map(o.lines.flatMap((l) => (l.supplier ? [[l.supplier.id, l.supplier] as const] : []))).values()];
     const b = o.bankContract;
     const terms = termsOf(o);
     const checks = has("bank_contracts") ? lcChecksOf({ ...o, readyOn: readyOnOf(o) }, settings.reminders.lcCourierDays) : null;
@@ -412,7 +414,7 @@ export class FlowService {
         readyOn: readyOnOf(o),
         /** Each supplier's own ready date (the order's is the latest of them). */
         readyBy: readyByOf(o).map((r) => ({ supplierId: r.supplierId, name: suppliers.find((f) => f.id === r.supplierId)?.name ?? null, readyOn: r.readyOn })),
-        factories: suppliers,
+        suppliers: suppliers,
       },
       shipping: has("shipping") ? { shipments } : null,
       documents: has("bank_documents") ? { set: documents, bankSteps } : null,
@@ -739,7 +741,7 @@ export class FlowService {
         const sentOn = p.sentOn ? fromDbDate(p.sentOn) : o.supplierOrderedOn ? fromDbDate(o.supplierOrderedOn) : null;
         const offer = lines.map((l) => l.quoteLine?.supplierQuoteLine?.supplierQuote).find((q) => !!q) ?? null;
         const agreed = supplierAgreed(p, offer);
-        const plan = plans.find((pl) => pl.factory.id === p.supplier.id);
+        const plan = plans.find((pl) => pl.supplier.id === p.supplier.id);
         return {
           id: p.id,
           number: p.number,
@@ -977,7 +979,7 @@ export class FlowService {
     if ((changed.clearedOn || changed.arrivedOn || changed.departedOn) && next.clearedOn && came && next.clearedOn < came)
       seen.push(`Customs cleared it on ${next.clearedOn}, before it ${next.arrivedOn ? "arrived" : "sailed"} on ${came}.`);
     if (changed.departedOn && next.departedOn && shipBy && next.departedOn > shipBy) {
-      const days = Math.round((Date.parse(next.departedOn) - Date.parse(shipBy)) / 86_400_000);
+      const days = daysBetween(shipBy, next.departedOn);
       seen.push(`It sails ${days} day${days === 1 ? "" : "s"} after the ship-by date (${shipBy}).`);
     }
     return seen;
@@ -1100,7 +1102,7 @@ export class FlowService {
     status: ShipmentStatus,
     departedOn: string | null | undefined,
   ): Promise<DomainEvent | null> {
-    if (status !== "departed" && status !== "arrived" && status !== "cleared") return null;
+    if (!shipmentLeft(status)) return null;
     if (!departedOn && !(await tx.shipment.findFirst({ where: { orderId, departedOn: { not: null } }, select: { id: true } })))
       await tx.shipment.update({ where: { id: shipmentId }, data: { departedOn: toDbDate(this.clock.today()) } });
     return this.orders.followFlow(tx, user, orderId, "shipped", "a shipment left");

@@ -34,6 +34,7 @@ import { date, money } from "@/lib/format";
 import { Facts, ReviewBox } from "./deal-form";
 import { NewSupplierForm } from "./new-supplier-form";
 import { quickSupplierAction } from "@/app/(app)/inquiries/[id]/sourcing/actions";
+import type { Failed } from "@/lib/failed";
 import {
   LeadField,
   PartsField,
@@ -85,7 +86,7 @@ const BASIS_WORDS: Record<Incoterm, string> = {
 };
 
 export interface QuoteState {
-  factory: { id: string | null; name: string } | null;
+  supplier: { id: string | null; name: string } | null;
   reference: string;
   currency: string;
   /** When the currency changes on an offer with prices: turn them into the new currency, or keep the numbers. */
@@ -129,7 +130,7 @@ function initialState(quote: SupplierQuoteView | null, today: string, usualAdvan
       ? { months: quote.warrantyMonths, from: quote.warrantyFrom ?? "shipment", rest: quote.warranty }
       : parseWarranty(quote?.warranty);
   return {
-    factory: quote ? { id: quote.factory.id, name: quote.factory.name } : null,
+    supplier: quote ? { id: quote.supplier.id, name: quote.supplier.name } : null,
     reference: quote?.reference ?? "",
     currency: quote?.currency ?? "CNY",
     convertPrices: true,
@@ -156,8 +157,8 @@ function initialState(quote: SupplierQuoteView | null, today: string, usualAdvan
 function payload(s: QuoteState, convertible?: boolean) {
   const days = wholeOrNull(s.leadDays);
   return {
-    supplierId: s.factory?.id ?? null,
-    newSupplierName: s.factory && !s.factory.id ? s.factory.name : null,
+    supplierId: s.supplier?.id ?? null,
+    newSupplierName: s.supplier && !s.supplier.id ? s.supplier.name : null,
     reference: s.reference,
     receivedOn: s.receivedOn,
     validUntil: s.validUntil || null,
@@ -219,13 +220,13 @@ export function SupplierPicker({
   asked = [],
   error,
 }: {
-  value: QuoteState["factory"];
+  value: QuoteState["supplier"];
   /** The chosen one's contact person, when it is not among those asked (a supplier just added). */
   contact?: string | null;
-  onChange: (f: QuoteState["factory"], known?: SupplierOption) => void;
+  onChange: (f: QuoteState["supplier"], known?: SupplierOption) => void;
   /** "+ New supplier": opens the New supplier form with what was typed (without it: added on save, by name). */
   onNew?: (typed: string) => void;
-  search: (q: string) => Promise<SupplierOption[]>;
+  search: (q: string) => Promise<SupplierOption[] | Failed>;
   asked?: AskedSupplier[];
   error?: string[];
 }) {
@@ -286,7 +287,7 @@ export function offerChanges(a: QuoteState, b: QuoteState): OfferChange[] {
   const plan = (x: QuoteState) => (x.parts.length ? x.parts.map((p) => `${p.share}%`).join(" / ") : "");
   const warranty = (x: QuoteState) => (x.warrantyMonths.trim() ? `${x.warrantyMonths.trim()} months from ${WARRANTY_FROM_LABEL[x.warrantyFrom]}` : "");
   const all: (OfferChange & { same: boolean })[] = [
-    { key: "factory", label: "Supplier", from: a.factory?.name ?? "", to: b.factory?.name ?? "", part: "factory", same: (a.factory?.id ?? a.factory?.name) === (b.factory?.id ?? b.factory?.name) },
+    { key: "factory", label: "Supplier", from: a.supplier?.name ?? "", to: b.supplier?.name ?? "", part: "factory", same: (a.supplier?.id ?? a.supplier?.name) === (b.supplier?.id ?? b.supplier?.name) },
     { key: "receivedOn", label: "Received on", from: day(a.receivedOn), to: day(b.receivedOn), part: "factory", same: a.receivedOn === b.receivedOn },
     { key: "validUntil", label: "Valid until", from: day(a.validUntil), to: day(b.validUntil), part: "factory", same: a.validUntil === b.validUntil },
     { key: "reference", label: "Their reference", from: short(a.reference), to: short(b.reference), part: "factory", same: a.reference.trim() === b.reference.trim() },
@@ -358,7 +359,7 @@ export function OfferHeaderForm({
   rates: Record<string, number>;
   /** A new offer's tax and advance: the company's defaults (Settings). */
   defaults?: { taxIncluded: boolean; taxRate: number; advancePercent?: number };
-  searchSuppliers: (q: string) => Promise<SupplierOption[]>;
+  searchSuppliers: (q: string) => Promise<SupplierOption[] | Failed>;
   /** The suppliers asked for this inquiry, offered first (design 18 Nov). */
   asked?: AskedSupplier[];
   /** Saved: the answer, the reason given and what changed. */
@@ -476,7 +477,10 @@ export function OfferHeaderForm({
         ? { taxIncluded: start.taxIncluded, taxRate: start.taxRate }
         : k === "lead"
           ? { leadDays: start.leadDays, leadFrom: start.leadFrom, leadTime: start.leadTime }
-          : k === "warrantyMonths"
+          : // The supplier's change keeps its stored key, "factory" (kept in the offer's history; R3 renames it).
+            k === "factory"
+            ? { supplier: start.supplier }
+            : k === "warrantyMonths"
             ? { warrantyMonths: start.warrantyMonths, warrantyFrom: start.warrantyFrom }
             : { [k]: start[k as keyof QuoteState] };
     setS((x) => ({ ...x, ...back }));
@@ -487,7 +491,7 @@ export function OfferHeaderForm({
   const reportLost = useReportLost();
   const lost = create
     ? [
-        s.factory ? `Supplier: ${s.factory.name}` : null,
+        s.supplier ? `Supplier: ${s.supplier.name}` : null,
         linesCount && linesCount !== "no lines yet" ? `Items: ${linesCount}` : null,
         filesAdded.length ? `Files: ${filesAdded.join(", ")}` : null,
       ].filter((x): x is string => !!x)
@@ -596,14 +600,14 @@ export function OfferHeaderForm({
           <input type="hidden" name="payload" value={JSON.stringify({ ...payload(s, canConvert), ...(typeof extra === "function" ? extra(h) : extra) })} />
           {needWhy && why.trim() && <input type="hidden" name="reason" value={why.trim()} />}
           {/* The supplier's name, for the note after saving ("Offer from Jinan Pharma Machinery added"). */}
-          <input type="hidden" name="supplierLabel" value={s.factory?.name ?? ""} />
+          <input type="hidden" name="supplierLabel" value={s.supplier?.name ?? ""} />
           <StepsFrame
             steps={STEPS.map((x, k) => ({
               key: x.key,
               label: x.label,
               icon: STEP_ICON[x.key],
               // Ticked only when it has what Save needs: a supplier, a plan that adds up (review 24 Nov, S-08).
-              done: create && k < at && !(x.key === "factory" ? !s.factory : x.key === "terms" ? !!partsBad : false),
+              done: create && k < at && !(x.key === "factory" ? !s.supplier : x.key === "terms" ? !!partsBad : false),
               count: create ? undefined : changesIn(x.key) || undefined,
               apart: x.key === "review" || x.key === "changes",
             }))}
@@ -628,7 +632,7 @@ export function OfferHeaderForm({
                 onUse={(f) => {
                   setAdding(null);
                   setAddedContact(f.contactPerson);
-                  set("factory", { id: f.id, name: f.name });
+                  set("supplier", { id: f.id, name: f.name });
                 }}
               />
             )}
@@ -641,7 +645,7 @@ export function OfferHeaderForm({
                   error={st.errors?.supplierId ?? st.errors?.newSupplierName}
                   className={cn("md:col-span-2", changedField("factory"))}
                 >
-                  <SupplierPicker value={s.factory} search={searchSuppliers} asked={asked} error={st.errors?.supplierId} onChange={(f) => set("factory", f)} onNew={setAdding} contact={addedContact} />
+                  <SupplierPicker value={s.supplier} search={searchSuppliers} asked={asked} error={st.errors?.supplierId} onChange={(f) => set("supplier", f)} onNew={setAdding} contact={addedContact} />
                   {changedNote("factory")}
                 </Field>
                 <Field label="Received on" htmlFor="receivedOn" required error={st.errors?.receivedOn} className={changedField("receivedOn")}>
@@ -828,7 +832,7 @@ export function OfferHeaderForm({
                   <ReviewBox title="Supplier" onEdit={() => setStep("factory")}>
                     <Facts
                       rows={[
-                        ["Supplier", s.factory?.name ?? <span className="font-semibold text-bad">Not chosen yet</span>],
+                        ["Supplier", s.supplier?.name ?? <span className="font-semibold text-bad">Not chosen yet</span>],
                         ["Received on", day(s.receivedOn)],
                         ["Valid until", day(s.validUntil)],
                         ["Their reference", s.reference.trim() || "—"],

@@ -3,7 +3,7 @@ import { boxTitleClass, cn, PageHeader, RULES } from "@kebo/ui";
 import { OwnPagerTop, OwnPagerUnder } from "@/components/deals/own-pager";
 import { SideSheet } from "@/components/common/side-sheet";
 import { RecordShell } from "./record-frame";
-import { SidePanelCard } from "@/components/orders/side-panel-parts";
+import { SidePanelCard } from "@/components/records/side-panel-parts";
 
 /** ‹ 2 of 5 › to a record's siblings (an inquiry's offers, its quotations). */
 export type RecordPager = Parameters<typeof OwnPagerTop>[0];

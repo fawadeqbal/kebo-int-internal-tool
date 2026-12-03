@@ -11,6 +11,7 @@ import type { ActionState } from "@/lib/actions";
 import { money } from "@/lib/format";
 import type { OptionView, QuoteOffers, RevisionDraft } from "@/lib/types-deals";
 import { RevisionEditor, type QuoteStep } from "./revision-editor";
+import type { Failed } from "@/lib/failed";
 
 type Action = (prev: ActionState, form: FormData) => Promise<ActionState>;
 
@@ -36,7 +37,7 @@ export function TermsPanel({
   number: number;
   initial: RevisionDraft;
   offers: QuoteOffers;
-  loadOffers: (currency: string) => Promise<QuoteOffers | null>;
+  loadOffers: (currency: string) => Promise<QuoteOffers | Failed | null>;
   showCosts: boolean;
   action: Action;
   /** A new revision ("Save draft"); else an edit of the draft ("Save changes"). */
@@ -88,7 +89,7 @@ export function QuoteStepsPanel({
   number: number;
   initial: RevisionDraft;
   offers: QuoteOffers;
-  loadOffers: (currency: string) => Promise<QuoteOffers | null>;
+  loadOffers: (currency: string) => Promise<QuoteOffers | Failed | null>;
   showCosts: boolean;
   action: Action;
   step: QuoteStep;
@@ -152,7 +153,7 @@ export function QuoteEdit({
   number: number;
   initial: RevisionDraft;
   offers: QuoteOffers;
-  loadOffers: (currency: string) => Promise<QuoteOffers | null>;
+  loadOffers: (currency: string) => Promise<QuoteOffers | Failed | null>;
   showCosts: boolean;
   action: Action;
 }) {
@@ -207,7 +208,7 @@ export function AcceptForm({
   const [optionId, setOptionId] = useState(options.length === 1 ? options[0]!.id : (options[0]?.id ?? ""));
   const chosen = options.find((o) => o.id === optionId);
   const rest = options.filter((o) => o.id !== optionId);
-  const suppliers = chosen?.factory ? [chosen.factory.name] : [];
+  const suppliers = chosen?.supplier ? [chosen.supplier.name] : [];
   return (
     <ActionForm
       action={action}
@@ -239,7 +240,7 @@ export function AcceptForm({
                   <span className="min-w-0 flex-1">
                     <strong className="block text-base">
                       Option {o.letter}
-                      {o.factory ? ` · ${o.factory.name}` : ""}
+                      {o.supplier ? ` · ${o.supplier.name}` : ""}
                     </strong>
                     <span className="block text-xs text-muted">
                       {[`${o.lines.length} item${o.lines.length === 1 ? "" : "s"}`, o.leadTime, o.costing?.marginPercent != null ? `margin ${o.costing.marginPercent.toFixed(1)}%` : null].filter(Boolean).join(" · ")}

@@ -47,7 +47,7 @@ export interface OrderFlow {
     readyOn: string | null;
     /** Each supplier's own ready date (supplierId null: the goods of an order whose lines name no supplier). */
     readyBy?: { supplierId: string | null; name: string | null; readyOn: string | null }[];
-    factories: { id: string; name: string }[];
+    suppliers: { id: string; name: string }[];
   };
   shipping: { shipments: ShipmentView[] } | null;
   documents: { set: FlowDocument[]; bankSteps: BankStepView[] } | null;
@@ -160,7 +160,7 @@ export interface ClaimView {
   openedOn: string;
   resolvedOn: string | null;
   resolution: string | null;
-  /** What it is worth, and who bears it: supplier | us | customer. */
+  /** What it is worth, and who bears it: factory (the supplier) | us | customer. */
   amount?: string | null;
   currency?: string | null;
   bearer?: string | null;
@@ -184,11 +184,11 @@ export interface DeliveryView {
   claims: ClaimView[];
 }
 
-/** GET /inquiries/:id/factory-requests */
+/** GET /inquiries/:id/supplier-requests */
 export interface SupplierRequests {
   items: {
     id: string;
-    factory: { id: string; name: string };
+    supplier: { id: string; name: string };
     status: SupplierRequestStatus;
     statusLabel: string;
     sentOn: string;

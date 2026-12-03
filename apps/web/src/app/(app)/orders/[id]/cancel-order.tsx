@@ -1,8 +1,7 @@
-import { api } from "@/lib/api";
-import { orderMoneyOf, orderOf } from "@/lib/order-data";
+import { orderMoneyOf, orderOf, orderPurchaseOrdersOf } from "@/features/orders/data";
 import { optional } from "@/components/print/data";
-import { today } from "@/components/orders/today";
-import { cancelOrderAction } from "../actions";
+import { today } from "@/lib/today";
+import { cancelOrderAction } from "@/features/orders/actions";
 import { CancelOrderForm } from "./forms";
 
 /**
@@ -11,17 +10,14 @@ import { CancelOrderForm } from "./forms";
  */
 export async function CancelOrder({ id }: { id: string }) {
   const o = await orderOf(id);
-  const [m, pos] = await Promise.all([
-    optional(() => orderMoneyOf(id)),
-    optional(() => api.get<{ items: { number: string }[] }>(`/orders/${id}/purchase-orders`)),
-  ]);
+  const [m, pos] = await Promise.all([optional(() => orderMoneyOf(id)), optional(() => orderPurchaseOrdersOf(id))]);
   const ended = [
     o.quotation ? `The quotation R${o.quotation.number} becomes \u201cvoid\u201d` : null,
     pos?.items.length ? `${pos.items.map((x) => x.number).join(", ")} ${pos.items.length === 1 ? "is" : "are"} cancelled` : null,
   ].filter(Boolean);
-  const supplierPaid = (m?.factories?.rows ?? [])
+  const supplierPaid = (m?.suppliers?.rows ?? [])
     .filter((r) => Number(r.paid) > 0)
-    .map((r) => `${r.currency} ${Number(r.paid).toLocaleString("en-US", { minimumFractionDigits: 2 })} to ${r.factory.name}`);
+    .map((r) => `${r.currency} ${Number(r.paid).toLocaleString("en-US", { minimumFractionDigits: 2 })} to ${r.supplier.name}`);
   return (
     <CancelOrderForm
       action={cancelOrderAction.bind(null, o.id)}

@@ -75,7 +75,7 @@ export class AccountsService {
         customer: d.customer.name,
       })),
       orders: orders.map((o) => ({ id: o.id, refNo: o.refNo, dealId: o.inquiryId, customerId: o.customer.id, customer: o.customer.name })),
-      factories: suppliers,
+      suppliers: suppliers,
     };
   }
 
@@ -487,7 +487,10 @@ export class AccountsService {
   async spendingReport(user: SessionUser, q: { from?: ISODate; to?: ISODate; prevFrom?: ISODate; prevTo?: ISODate }) {
     this.assertManager(user);
     const today = this.clock.today();
-    const to = q.to ?? today;
+    // Never past today: an end far ahead only made a months list of every month up to it. A period that starts
+    // after its end (one wholly ahead of today, or typed backwards) has nothing in it, as before: no costs, no months.
+    // The period to compare with (prevFrom, prevTo) is only summed, so it is read as asked.
+    const to = q.to && q.to < today ? q.to : today;
     const from = q.from ?? `${to.slice(0, 4)}-01-01`;
     const { sales } = await this.settings.get();
     const select = {
@@ -499,7 +502,7 @@ export class AccountsService {
       recordedById: true,
       orderId: true,
       customerId: true,
-      factory: { select: { id: true, name: true } },
+      supplier: { select: { id: true, name: true } },
       customer: { select: { id: true, name: true } },
       inquiry: { select: { id: true, stage: true, lostReason: true, orders: { where: { status: { not: "cancelled" } }, select: { id: true }, take: 1 } } },
     } as const;
@@ -525,7 +528,7 @@ export class AccountsService {
     const kinds = new Map<string, number>();
     const reasons = new Map<string, { deals: Set<string>; spent: number }>();
     const months = new Map<string, number>();
-    const suppliers = new Map<string, { factory: { id: string; name: string }; visits: number; spent: number }>();
+    const suppliers = new Map<string, { supplier: { id: string; name: string }; visits: number; spent: number }>();
     const customers = new Map<string, { customer: { id: string; name: string }; spent: number }>();
     let company = 0;
     let onWon = 0;
@@ -548,11 +551,11 @@ export class AccountsService {
         r.spent += v;
         reasons.set(key, r);
       }
-      if (e.factory && VISITS.has(e.category)) {
-        const f = suppliers.get(e.factory.id) ?? { factory: e.factory, visits: 0, spent: 0 };
+      if (e.supplier && VISITS.has(e.category)) {
+        const f = suppliers.get(e.supplier.id) ?? { supplier: e.supplier, visits: 0, spent: 0 };
         f.visits += 1;
         f.spent += v;
-        suppliers.set(e.factory.id, f);
+        suppliers.set(e.supplier.id, f);
       }
       if (!toSell(e)) continue;
       p.toSell += v;
@@ -583,7 +586,7 @@ export class AccountsService {
       lostReasons: [...reasons]
         .map(([reason, r]) => ({ reason: reason as LostReason | "not_said", deals: r.deals.size, spent: fromMinor(r.spent) }))
         .sort((a, b) => Number(b.spent) - Number(a.spent)),
-      factories: [...suppliers.values()].map((f) => ({ factory: f.factory, visits: f.visits, spent: fromMinor(f.spent) })).sort((a, b) => Number(b.spent) - Number(a.spent)),
+      suppliers: [...suppliers.values()].map((f) => ({ supplier: f.supplier, visits: f.visits, spent: fromMinor(f.spent) })).sort((a, b) => Number(b.spent) - Number(a.spent)),
       /** Everything spent on each customer in the period (on them, their inquiries and their orders). */
       customers: [...customers.values()].map((c) => ({ customer: c.customer, spent: fromMinor(c.spent) })).sort((a, b) => Number(b.spent) - Number(a.spent)),
       months: monthList.map((m) => ({ month: m, toSell: fromMinor(months.get(m) ?? 0) })),

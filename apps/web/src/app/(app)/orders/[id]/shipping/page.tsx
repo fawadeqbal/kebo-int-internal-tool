@@ -18,26 +18,28 @@ import {
   type CaseRow,
   type FreightTerms,
   type OrderSection,
+  shipmentIn,
+  shipmentLeft,
 } from "@kebo/shared";
 import { Badge, buttonClass, ButtonLink, cn, linkClass, Dash, Notice } from "@kebo/ui";
 import { date, money } from "@/lib/format";
 import { editsOf } from "@/lib/edit-data";
-import { orderPapersOf } from "@/lib/order-data";
+import { orderPapersOf } from "@/features/orders/data";
 import { optional } from "@/components/print/data";
 import type { ShipmentView } from "@/lib/types-flow";
 import type { LineCase } from "@/lib/types-orders";
-import type { DetailField } from "@/components/orders/step-view";
-import { OrderPage } from "@/components/order-sections/order-side";
-import { EmptySection, Section } from "@/components/order-sections/section";
+import type { DetailField } from "@/features/orders/components/step-view";
+import { OrderPage } from "@/features/orders/sections/order-side";
+import { EmptySection, Section } from "@/features/orders/sections/section";
 import { PartsBox, type BoxPart } from "@/components/records/parts-box";
-import { SectionFiles } from "@/components/order-sections/section-files";
-import { FieldsWindow } from "@/components/order-sections/fields-window";
-import { fieldsAction } from "../../light-actions";
-import { casesAction, packingMarksAction } from "../../actions";
+import { SectionFiles } from "@/features/orders/sections/section-files";
+import { FieldsWindow } from "@/features/orders/sections/fields-window";
+import { fieldsAction } from "@/features/orders/light-actions";
+import { casesAction, packingMarksAction } from "@/features/orders/actions";
 import { docHref, goodsOf } from "../shared";
 import { PackingCard } from "../goods";
-import { RemoveButton } from "@/components/orders/flow-forms";
-import { removeShipmentAction } from "../../flow-actions";
+import { RemoveButton } from "@/features/orders/components/flow-forms";
+import { removeShipmentAction } from "@/features/orders/flow-actions";
 import { stageData } from "../stage-data";
 import { orderTitle } from "@/lib/titles";
 
@@ -501,14 +503,16 @@ export default async function OrderShipping({ params }: { params: Promise<{ id: 
             files: row("arrival"),
           },
         ];
-        // Where the shipment stands, in a word: the furthest part it has got to.
-        const word = s.clearedOn
-          ? { text: `Cleared ${dayMonth(s.clearedOn)}`, tone: "ok" as const }
-          : s.arrivedOn
-            ? { text: `Arrived ${dayMonth(s.arrivedOn)}`, tone: "ok" as const }
-            : s.departedOn
-              ? { text: `${leaves} ${dayMonth(s.departedOn)}`, tone: "info" as const }
-              : s.bookingNo
+        // Where the shipment stands, in a word: the furthest it has got, as its status says (the order's word reads
+        // the same: shipmentLeft, shipmentIn), with the day it happened. Cleared is a day typed on an arrived one.
+        const on = (d: string | null | undefined) => (d ? ` ${dayMonth(d)}` : "");
+        const word = shipmentIn(s.status ?? "planned")
+          ? s.clearedOn || s.status === "cleared"
+            ? { text: `Cleared${on(s.clearedOn)}`, tone: "ok" as const }
+            : { text: `Arrived${on(s.arrivedOn)}`, tone: "ok" as const }
+          : shipmentLeft(s.status ?? "planned")
+            ? { text: `${leaves}${on(s.departedOn)}`, tone: "info" as const }
+            : s.bookingNo
                 ? { text: "Booked", tone: "info" as const }
                 : { text: "Not booked yet", tone: "neutral" as const };
         return (

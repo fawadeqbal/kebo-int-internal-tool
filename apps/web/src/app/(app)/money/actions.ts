@@ -6,6 +6,7 @@ import { todayIn } from "@kebo/utils";
 import { attempt, formBody, formValues, reasonOf, type ActionState, onceOf } from "@/lib/actions";
 import { companyZone } from "@/lib/session";
 import type { ExpenseTargets } from "@/lib/types-money";
+import { part, type Failed } from "@/lib/part";
 import { EXPENSE_CATEGORY_LABEL } from "@kebo/shared";
 import { money } from "@/lib/format";
 
@@ -124,8 +125,8 @@ export async function supplierPaymentAction(
     form,
     () =>
       paymentId
-        ? api.patch(`/factory-payments/${paymentId}`, body, { version })
-        : api.post(`/orders/${orderId}/factory-payments`, body, { once: onceOf(form) }),
+        ? api.patch(`/supplier-payments/${paymentId}`, body, { version })
+        : api.post(`/orders/${orderId}/supplier-payments`, body, { once: onceOf(form) }),
     paymentId ? "Payment changed." : "Payment to the supplier recorded.",
   );
   if (!r.ok) return r;
@@ -134,13 +135,13 @@ export async function supplierPaymentAction(
   const d = r.data as
     | {
         createdId?: string;
-        factories?: {
-          payments?: { id: string; factory?: { name?: string }; after?: { toPay?: string } | null; currency?: string }[];
+        suppliers?: {
+          payments?: { id: string; supplier?: { name?: string }; after?: { toPay?: string } | null; currency?: string }[];
         } | null;
       }
     | undefined;
-  const p = d?.factories?.payments?.find((x) => x.id === (paymentId ?? d.createdId));
-  const name = p?.factory?.name;
+  const p = d?.suppliers?.payments?.find((x) => x.id === (paymentId ?? d.createdId));
+  const name = p?.supplier?.name;
   const left =
     p?.after?.toPay && p.currency
       ? Number(p.after.toPay) > 0
@@ -168,7 +169,7 @@ export async function voidSupplierPaymentAction(
 ): Promise<ActionState> {
   const r = await attempt(
     form,
-    () => api.post(`/factory-payments/${paymentId}/void`, { reason: formValues(form).reason }),
+    () => api.post(`/supplier-payments/${paymentId}/void`, { reason: formValues(form).reason }),
     "Payment removed.",
   );
   if (!r.ok) return r;
@@ -236,18 +237,21 @@ export async function expenseAction(
   };
 }
 
-/** What a cost can be for (customers, inquiries, orders) and the suppliers one visits: the cost window loads it when it opens. Null when this person may not see them. */
-export async function costChoicesAction(): Promise<ExpenseTargets | null> {
-  try {
-    return await api.get<ExpenseTargets>("/expenses/targets");
-  } catch {
-    return null;
-  }
+/**
+ * What a cost can be for (customers, inquiries, orders) and the suppliers one visits: the cost window loads it when
+ * it opens. Null when this person may not see them; a Failed when they could not be read (the window says so).
+ */
+export async function costChoicesAction(): Promise<ExpenseTargets | Failed | null> {
+  return part("the customers, inquiries, orders and suppliers", () => api.get<ExpenseTargets>("/expenses/targets"));
 }
 
 /** Removes the proof kept with a payment: `in` from a customer, `out` to a supplier. */
 export async function removePaymentFileAction(side: "in" | "out", paymentId: string, orderId: string): Promise<ActionState> {
-  const r = await attempt(null, () => api.delete(`/${side === "in" ? "payments" : "factory-payments"}/${paymentId}/file`), "File removed.");
+  const r = await attempt(
+    null,
+    () => api.delete(`/${side === "in" ? "payments" : "supplier-payments"}/${paymentId}/file`),
+    "File removed.",
+  );
   if (r.ok) refresh(orderId);
   return r;
 }
@@ -427,7 +431,7 @@ export async function saveTargetRowAction(
 
 /** The supplier's payment plan on an order (people who see supplier money): its parts as JSON `payload`. */
 export async function supplierPlanAction(orderId: string, _prev: ActionState, form: FormData): Promise<ActionState> {
-  const r = await attempt(form, () => api.put(`/orders/${orderId}/factory-plan`, formBody(form)), "Plan saved.");
+  const r = await attempt(form, () => api.put(`/orders/${orderId}/supplier-plan`, formBody(form)), "Plan saved.");
   if (r.ok) refresh(orderId);
   return r;
 }

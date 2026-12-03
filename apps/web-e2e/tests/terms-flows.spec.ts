@@ -128,7 +128,7 @@ test("the offer and the quotation in four groups; the quotation checked against 
   expect(errors).toEqual([]);
 });
 
-test("the order keeps what was agreed: their order, the agreed terms (a change asks why), the factory beside them; the shipping and paper settings in their tabs", async ({ page }) => {
+test("the order keeps what was agreed: their order, the agreed terms (a change asks why), the supplier beside them; the shipping and paper settings in their tabs", async ({ page }) => {
   test.setTimeout(120_000);
   const errors = watchErrors(page);
   const deal = await newDeal(page, {
@@ -226,7 +226,7 @@ test("the order keeps what was agreed: their order, the agreed terms (a change a
   await expect(page.getByRole("region", { name: "How the documents print" }).getByText("Agreed payment conditions")).toBeVisible();
 
   // The supplier's side, in the same groups: its offer's terms until the purchase order is sent.
-  await page.goto(`/orders/${orderId}/factory`);
+  await page.goto(`/orders/${orderId}/supplier`);
   await expect(page.getByRole("region", { name: "Purchase order" }).getByText("Made from their offer")).toBeVisible();
   const supplier = page.getByRole("region", { name: "Agreed with the supplier" });
   await expect(supplier.getByText("30 days after the deposit")).toBeVisible();

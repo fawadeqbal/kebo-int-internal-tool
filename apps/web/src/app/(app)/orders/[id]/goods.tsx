@@ -11,8 +11,8 @@ import { FileActions } from "@/components/common/file-actions";
 import { EditButton } from "@/components/common/edit-button";
 import { SidePanel } from "@/components/common/panel";
 import { EditsChip, editedMark } from "@/components/edits/edits";
-import { OrderLinesView } from "@/components/orders/order-lines";
-import { PackagesView } from "@/components/orders/packages-view";
+import { OrderLinesView } from "@/features/orders/components/order-lines";
+import { PackagesView } from "@/features/orders/components/packages-view";
 import {
   CASE_FIELDS,
   CASE_LABEL,
@@ -25,8 +25,8 @@ import {
   PACKAGE_TYPES,
   type CaseDraft,
   type CaseField,
-} from "@/components/orders/cases-editor";
-import { FieldsForm } from "@/components/orders/step-view";
+} from "@/features/orders/components/cases-editor";
+import { FieldsForm } from "@/features/orders/components/step-view";
 import type { EditCard, EditRef, EditsView } from "@/lib/types-edits";
 import { headerKey, sheetNumber, type ReadSheet, type SheetSpec } from "@/lib/sheet-spec";
 
@@ -42,7 +42,7 @@ export interface GoodsLine {
   model: string | null;
   quantity: string;
   unit: string;
-  factory: string | null;
+  supplier: string | null;
   receivedQty: string;
   receivedOn: string | null;
   packing: LinePacking;

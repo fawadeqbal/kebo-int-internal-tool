@@ -71,8 +71,8 @@ async function client(): Promise<Record<string, string>> {
 export async function apiFetch(path: string, init: RequestInit & { query?: Query; auth?: boolean; platform?: boolean } = {}): Promise<Response> {
   const headers = new Headers(init.headers);
   for (const [k, v] of Object.entries(await client())) if (!headers.has(k) && !(init.platform && k === "x-company")) headers.set(k, v);
-  // This web reads the API's new field names ("factory" became "supplier"): it needs no old name beside them.
-  headers.set("x-names", "supplier");
+  // This web reads the API's new field names ("factory" became "supplier", compound and bare): no old name beside them.
+  headers.set("x-names", "supplier.2");
   const t = init.auth === false ? undefined : await token(init.platform);
   if (t) headers.set("authorization", `Bearer ${t}`);
   if (init.body && typeof init.body === "string") headers.set("content-type", "application/json");
@@ -80,7 +80,25 @@ export async function apiFetch(path: string, init: RequestInit & { query?: Query
 }
 
 async function parse<T>(res: Response, platform = false): Promise<T> {
-  const body = res.status === 204 ? null : await res.json().catch(() => null);
+  // Empty (204, or a save that returns nothing): null. Words that are not JSON: an OK answer that cannot be read is
+  // a failure (a part says "Could not load"), not "nothing" (review of #444); a refusal keeps its status.
+  let text = "";
+  if (res.status !== 204) {
+    try {
+      text = await res.text();
+    } catch (e) {
+      // The answer broke off: an OK one is a failure (as words that are not JSON); a refusal keeps its status.
+      if (res.ok) throw new ApiError(502, `The server's answer could not be read (${e instanceof Error ? e.message : "cut off"})`);
+    }
+  }
+  let body = null;
+  if (text) {
+    try {
+      body = JSON.parse(text);
+    } catch {
+      if (res.ok) throw new ApiError(502, "The server's answer could not be read");
+    }
+  }
   // Their role needs two-step sign-in and they have not set it up: off to the setup, wherever they were.
   if (res.status === 403 && body?.code === "two_step_setup") redirect(platform ? "/platform/set-up-two-step" : "/login/set-up-two-step");
   // The platform session ended: sign in again.

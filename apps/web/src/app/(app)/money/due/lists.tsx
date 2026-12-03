@@ -31,16 +31,16 @@ import { api } from "@/lib/api";
 import { date, money, num2 as n2 } from "@/lib/format";
 
 import { getPeople, getSettings } from "@/lib/loaders";
-import { orderMoneyOf, orderOf, orderPaymentsOf } from "@/lib/order-data";
+import { orderMoneyAloneOf, orderAloneOf, orderPaymentsOf } from "@/features/orders/data";
 import { hasFeature, type Me } from "@/lib/session";
 import type { Receivables } from "@/lib/types-insights";
 import type { OpenBills, ToPayList } from "@/lib/types-money";
 import { optional } from "@/components/print/data";
 import { FilterCard } from "@/components/common/filter-card";
-import { PayCostWindow, RepayWindow } from "@/components/order-sections/costs-windows";
+import { PayCostWindow, RepayWindow } from "@/features/orders/sections/costs-windows";
 import { PaySupplierInList, PlanInList } from "@/components/money/due-windows";
 import { supplierPaymentAction, sendRequestAction } from "../actions";
-import { paymentAction, submitPaymentAction } from "../../orders/actions";
+import { paymentAction, submitPaymentAction } from "@/features/orders/actions";
 import { moneyTile } from "@/lib/money-tile";
 
 const HERE = "/money/due";
@@ -306,7 +306,7 @@ export async function CustomersOwe({ sp, me, today }: { sp: Search; me: Me; toda
 
 /** The parts of one order's plan, inside the list: the same table as on the order's Payment tab. */
 async function OrderParts({ id, me, today, back, auto }: { id: string; me: Me; today: string; back: string; auto?: "pay" }) {
-  const [o, m, p, settings] = await Promise.all([orderOf(id), orderMoneyOf(id), orderPaymentsOf(id), getSettings()]);
+  const [o, m, p, settings] = await Promise.all([orderAloneOf(id), orderMoneyAloneOf(id), orderPaymentsOf(id), getSettings()]);
   const c = o.currency;
   // Someone who records money records it; Staff send it for a manager to verify (the same window).
   const records = can(me, "payments.record");
@@ -468,7 +468,7 @@ export async function WeOwe({ sp, me, today }: { sp: Search; me: Me; today: stri
   const payOf = (r: Owed) =>
     r.part ? (
       !parts.canPay ? (
-        <Link href={`/orders/${r.part.order.id}/factory`} className={cn(linkClass, "text-md")}>
+        <Link href={`/orders/${r.part.order.id}/supplier`} className={cn(linkClass, "text-md")}>
           Open
         </Link>
       ) : sp.pay === r.key ? (
@@ -551,7 +551,7 @@ export async function WeOwe({ sp, me, today }: { sp: Search; me: Me; today: stri
               {shown.map((r) => (
                 <PhoneRow
                   key={r.key}
-                  href={r.order ? `/orders/${r.order.id}/${r.kind === "factory" ? "factory" : "costs"}` : undefined}
+                  href={r.order ? `/orders/${r.order.id}/${r.kind === "factory" ? "supplier" : "costs"}` : undefined}
                   title={r.who}
                   figure={money(r.open, r.currency)}
                   line={[r.what, r.order?.refNo ?? "Company"].join(" · ")}
@@ -585,7 +585,7 @@ export async function WeOwe({ sp, me, today }: { sp: Search; me: Me; today: stri
                     <Tr
                       key={r.key}
                       id={r.key}
-                      href={r.order ? `/orders/${r.order.id}/${r.kind === "factory" ? "factory" : "costs"}` : undefined}
+                      href={r.order ? `/orders/${r.order.id}/${r.kind === "factory" ? "supplier" : "costs"}` : undefined}
                     >
                       <Td className="font-semibold">
                         {r.who}
@@ -603,7 +603,7 @@ export async function WeOwe({ sp, me, today }: { sp: Search; me: Me; today: stri
                       </Td>
                       <Td className="max-sm:hidden">
                         {r.order ? (
-                          <Link href={`/orders/${r.order.id}/${r.kind === "factory" ? "factory" : "costs"}`} className={linkClass}>
+                          <Link href={`/orders/${r.order.id}/${r.kind === "factory" ? "supplier" : "costs"}`} className={linkClass}>
                             {r.order.refNo}
                           </Link>
                         ) : (
@@ -637,15 +637,15 @@ export async function WeOwe({ sp, me, today }: { sp: Search; me: Me; today: stri
 
 /** "Pay" on a supplier's part: the order's own Pay the supplier window, with the part filled in, open at once. */
 async function PayPart({ part, today }: { part: ToPayList["rows"][number]; today: string }) {
-  const [m, people, settings] = await Promise.all([orderMoneyOf(part.order.id), optional(getPeople), getSettings()]);
-  const owing = m.factories?.rows.filter((r) => Number(r.toPay) > 0) ?? [];
-  if (!m.factories?.canRecord || !owing.length) return null;
+  const [m, people, settings] = await Promise.all([orderMoneyAloneOf(part.order.id), optional(getPeople), getSettings()]);
+  const owing = m.suppliers?.rows.filter((r) => Number(r.toPay) > 0) ?? [];
+  if (!m.suppliers?.canRecord || !owing.length) return null;
   return (
     <PaySupplierInList
       label="Pay"
       sub={`${part.order.refNo} · ${part.supplier.name}`}
       action={supplierPaymentAction.bind(null, part.order.id, null, null)}
-      factories={owing}
+      suppliers={owing}
       people={people ?? []}
       orderCurrency={m.currency}
       fx={{ main: settings.sales.currency, rates: settings.sales.exchangeRates }}

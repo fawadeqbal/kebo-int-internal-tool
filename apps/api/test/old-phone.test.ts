@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { api, signIn, startApp } from "./app";
 import { CompaniesService } from "../src/common/company/companies.service";
 import { CompanyContext } from "../src/common/company/company-context";
-import { isOldPhone, oldNames } from "../src/common/names/old-names";
+import { isOldPhone, newPath, oldNames } from "../src/common/names/old-names";
 import { PrismaService } from "../src/database/prisma.service";
 
 /**
@@ -118,7 +118,7 @@ describe("a phone app from before the rename keeps working", () => {
     expect(offer.factoryTotal).toBe("42000.00");
   });
 
-  it("who says it reads the new names gets them alone: today's web, a newer phone app", async () => {
+  it("who says it reads the new names gets them alone: today's web, and a phone build that says so (none yet)", async () => {
     for (const agent of ["Mozilla/5.0", DART]) {
       const res = await request(app.getHttpServer())
         .get(`/api/inquiries/${inquiryId}/sourcing`)
@@ -130,6 +130,70 @@ describe("a phone app from before the rename keeps working", () => {
       expect(offer.supplierTotal).toBe("42000.00");
       expect("factoryTotal" in offer).toBe(false);
     }
+  });
+
+  it("its old addresses are the new ones (R1b): the same answer from /factory-quotes and /supplier-quotes", async () => {
+    const quoteId = String(
+      (
+        (await request(app.getHttpServer()).get(`/api/inquiries/${inquiryId}/sourcing`).set("authorization", `Bearer ${sana}`).expect(200))
+          .body.quotes as { id: string }[]
+      )[0]!.id,
+    );
+    const at = async (path: string) =>
+      (
+        await request(app.getHttpServer())
+          .get(path)
+          .set("authorization", `Bearer ${sana}`)
+          .set("user-agent", DART)
+          .set("x-names", "supplier.2")
+          .expect(200)
+      ).body;
+    const old = await at(`/api/factory-quotes/${quoteId}`);
+    expect(old).toEqual(await at(`/api/supplier-quotes/${quoteId}`));
+    expect((await at("/api/factories?pageSize=1")).rows).toEqual((await at("/api/suppliers?pageSize=1")).rows);
+    expect(newPath("/api/factory-quotes/q1/lines")).toBe("/api/supplier-quotes/q1/lines");
+    expect(newPath("/api/inquiries/i1/factory-requests")).toBe("/api/inquiries/i1/supplier-requests");
+    // `factory` alone is a stored kind in an address, and a word inside a segment is someone's data: left alone.
+    expect(newPath("/api/ledger/parties/factory/f1")).toBe("/api/ledger/parties/factory/f1");
+    expect(newPath("/api/search/factory-test")).toBe("/api/search/factory-test");
+    // Every old route, in the place it had the word; a value someone chose (a role "Factories") is never touched.
+    for (const [from, to] of [
+      ["/api/factories/s1/notes", "/api/suppliers/s1/notes"],
+      ["/api/orders/o1/factory-payments", "/api/orders/o1/supplier-payments"],
+      ["/api/orders/o1/factory-plan", "/api/orders/o1/supplier-plan"],
+      ["/api/orders/o1/factory-facts", "/api/orders/o1/supplier-facts"],
+      ["/api/orders/o1/factory-order", "/api/orders/o1/supplier-order"],
+      ["/api/inquiries/i1/factory-quotes", "/api/inquiries/i1/supplier-quotes"],
+      ["/api/insights/facts/factories/groups", "/api/insights/facts/suppliers/groups"],
+      ["/api/insights/facts/factory-orders", "/api/insights/facts/supplier-orders"],
+      ["/api/factory-payments/p1/file", "/api/supplier-payments/p1/file"],
+      ["/api/roles/factories", "/api/roles/factories"],
+      ["/api/roles/factory-orders", "/api/roles/factory-orders"],
+      ["/api/settings/factories", "/api/settings/factories"],
+    ])
+      expect(newPath(from), from).toBe(to);
+  });
+
+  it("the bare word (step B): its old twin for everyone but the web that says it reads it (supplier.2)", async () => {
+    const quoteOf = async (names: string | null) => {
+      const req = request(app.getHttpServer())
+        .get(`/api/inquiries/${inquiryId}/sourcing`)
+        .set("authorization", `Bearer ${sana}`)
+        .set("user-agent", DART);
+      const res = await (names ? req.set("x-names", names) : req).expect(200);
+      return (res.body.quotes as Record<string, unknown>[])[0]!;
+    };
+    // An old phone, and the web of the day before (during a deploy): `factory` beside `supplier`, the same value.
+    for (const names of [null, "supplier"]) {
+      const q = await quoteOf(names);
+      expect(q.supplier).toEqual(expect.objectContaining({ id: expect.any(String), name: expect.any(String) }));
+      expect(q.factory).toEqual(q.supplier);
+    }
+    // Today's web: the new names alone.
+    const q = await quoteOf("supplier.2");
+    expect(q.supplier).toEqual(expect.objectContaining({ id: expect.any(String) }));
+    expect("factory" in q).toBe(false);
+    expect("factoryTotal" in q).toBe(false);
   });
 
   it("an uploaded form's old field name is read too: an offer's file stays on the offer", async () => {
@@ -228,6 +292,42 @@ describe("a phone app from before the rename keeps working", () => {
       url: "/api/expenses?supplierId=f1",
       body: { supplierIds: ["f1"] },
       asSent: { factoryIds: ["f1"] },
+      sent: { supplierId: "f1" },
+    });
+    // The bare word (step B) is an answer's twin only: never read in a body (Terms' sides and who bears a cost are
+    // tables keyed by the stored "factory"), and left alone for the web that says it reads it (supplier.2).
+    const answer = { supplier: { id: "f1" }, rows: [{ suppliers: [] }], borneBy: { customer: "a", factory: "b" } };
+    const beforeBare: Record<string, string>[] = [{ "user-agent": DART }, { "user-agent": "Mozilla/5.0", "x-names": "supplier" }];
+    for (const headers of beforeBare) {
+      let sent: unknown;
+      const res = { json: (b: unknown) => (sent = b) };
+      const req: { headers: Record<string, string>; url: string; body?: unknown } = {
+        headers,
+        url: "/api/x",
+        body: { sides: { factory: "kept" } },
+      };
+      oldNames()(req, res, () => undefined);
+      res.json(answer);
+      expect(req.body).toEqual({ sides: { factory: "kept" } });
+      expect(sent).toEqual({
+        supplier: { id: "f1" },
+        factory: { id: "f1" },
+        rows: [{ suppliers: [], factories: [] }],
+        borneBy: { customer: "a", factory: "b" },
+      });
+    }
+    {
+      let sent: unknown;
+      const res = { json: (b: unknown) => (sent = b) };
+      oldNames()({ headers: { "user-agent": "Mozilla/5.0", "x-names": "supplier.2" }, url: "/api/x" }, res, () => undefined);
+      res.json(answer);
+      expect(sent).toEqual(answer);
+    }
+    // A phone build that says it reads the new names is not an old phone: when a body carries both, the new one wins.
+    expect(run({ "user-agent": DART, "x-names": "supplier" }, "/api/expenses", { supplierQuoteId: "new", factoryQuoteId: "old" })).toEqual({
+      url: "/api/expenses",
+      body: { supplierQuoteId: "new" },
+      asSent: { supplierQuoteId: "new", factoryQuoteId: "old" },
       sent: { supplierId: "f1" },
     });
   });

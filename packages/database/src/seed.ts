@@ -774,5 +774,5 @@ export async function seedDemoData(
   await db.followUp.create({
     data: { title: "Plan next month's factory visits", kind: "meeting", dueOn: toDbDate(addDays(today, -3)), assigneeId: people.manager.id, createdById: people.manager.id, doneAt: new Date(), doneById: people.manager.id, doneNote: "Two visits, both in Wenzhou." },
   });
-  log("demo data created: 4 customers, 3 factories, 10 inquiries (orders: 1 confirmed, 1 in production, 1 shipped, 1 done)");
+  log("demo data created: 4 customers, 3 suppliers, 10 inquiries (orders: 1 confirmed, 1 in production, 1 shipped, 1 done)");
 }

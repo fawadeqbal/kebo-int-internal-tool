@@ -4,22 +4,21 @@ import { ExternalLink, Printer } from "lucide-react";
 import { PAYMENT_METHOD_LABEL, RECORD_KIND, RECORD_TITLE } from "@kebo/shared";
 import { ButtonLink, StatusBadge, linkClass } from "@kebo/ui";
 import { api } from "@/lib/api";
-import { getPeople, getSettings } from "@/lib/loaders";
-import { orderFilesOf, orderMoneyOf, orderOf } from "@/lib/order-data";
+import { getSettings } from "@/lib/loaders";
+import { orderFilesOf, orderMoneyOf, orderOf, orderPeopleOf, orderPurchaseOrdersOf } from "@/features/orders/data";
 import type { OrderView } from "@/lib/types-orders";
 import { requirePermission } from "@/lib/session";
 import { optional } from "@/components/print/data";
 import { date, money, whole } from "@/lib/format";
 import { PURCHASE_ORDER_STATUS, PURCHASE_ORDERS, type PurchaseOrderRow } from "@/lib/purchase-orders";
-import { EmptySection, Section } from "@/components/order-sections/section";
-import { SectionFiles } from "@/components/order-sections/section-files";
-import { PaySupplierWindow } from "@/components/order-sections/supplier-windows";
-import type { PurchaseOrderView } from "@/components/orders/purchase-order-card";
-import { OrderLinesView } from "@/components/orders/order-lines";
-import { SidePanelCard, SideSection } from "@/components/orders/side-panel-parts";
-import { CustomerMoneyLine, SupplierPlanTable, supplierPlanWords } from "@/components/order-sections/supplier-plan";
-import { PaymentsList } from "@/components/order-sections/payments-list";
-import { ROW_LINK } from "@/components/order-sections/section-window";
+import { EmptySection, Section } from "@/features/orders/sections/section";
+import { SectionFiles } from "@/features/orders/sections/section-files";
+import { PaySupplierWindow } from "@/features/orders/sections/supplier-windows";
+import { OrderLinesView } from "@/features/orders/components/order-lines";
+import { SidePanelCard, SideSection } from "@/components/records/side-panel-parts";
+import { CustomerMoneyLine, SupplierPlanTable, supplierPlanWords } from "@/features/orders/sections/supplier-plan";
+import { PaymentsList } from "@/features/orders/sections/payments-list";
+import { ROW_LINK } from "@/features/orders/sections/section-window";
 import { FileToolsProvider } from "@/components/files/file-tools";
 import { supplierPaymentAction } from "../../../../money/actions";
 import { stageData } from "../../../../orders/[id]/stage-data";
@@ -28,8 +27,11 @@ import { RecordShell } from "@/components/records/record-frame";
 import { RecordTop } from "@/components/records/record-page";
 import { BoxNote } from "@/components/common/record-box";
 
-/** The order's purchase orders, read once per request (the page and its tab title). */
-const purchaseOrdersOf = cache((order: string) => optional(() => api.get<{ items: PurchaseOrderView[] }>(`/orders/${order}/purchase-orders`)));
+/**
+ * The order's purchase orders (the page and its tab title). Like the money, the files and the people here, they come
+ * from the order pages' one read, which stageData reads too.
+ */
+const purchaseOrdersOf = cache((order: string) => optional(() => orderPurchaseOrdersOf(order)));
 
 export async function generateMetadata({ params }: { params: Promise<{ order: string; supplier: string }> }) {
   const { order, supplier } = await params;
@@ -39,7 +41,7 @@ export async function generateMetadata({ params }: { params: Promise<{ order: st
 }
 
 /** The supplier's items on the order, at its prices: what this purchase order buys. */
-const linesOf = (o: OrderView, supplier: string) => o.lines.filter((l) => l.type === "goods" && l.supplierPrice && l.factory?.id === supplier);
+const linesOf = (o: OrderView, supplier: string) => o.lines.filter((l) => l.type === "goods" && l.supplierPrice && l.supplier?.id === supplier);
 
 /**
  * A purchase order's own page (board PDetail): what it says, shown. Its terms, the lines at the supplier's
@@ -56,7 +58,7 @@ export default async function PurchaseOrderPage({ params }: { params: Promise<{ 
     orderMoneyOf(order),
     purchaseOrdersOf(order),
     optional(() => api.get<PurchaseOrderRow[]>("/operations/purchase-orders", { all: "true", order })),
-    optional(() => getPeople()),
+    optional(() => orderPeopleOf(order)),
     getSettings(),
     optional(() => orderFilesOf(order)),
   ]);
@@ -65,12 +67,12 @@ export default async function PurchaseOrderPage({ params }: { params: Promise<{ 
   const row = rows?.find((r) => r.supplier.id === supplier) ?? null;
   const status = row ? PURCHASE_ORDER_STATUS[row.status] : null;
   const lines = linesOf(o, supplier);
-  const plans = (m.factories?.plans ?? []).filter((p) => p.factory.id === supplier);
-  const owed = (m.factories?.rows ?? []).filter((r) => r.factory.id === supplier);
+  const plans = (m.suppliers?.plans ?? []).filter((p) => p.supplier.id === supplier);
+  const owed = (m.suppliers?.rows ?? []).filter((r) => r.supplier.id === supplier);
   const owing = owed.filter((r) => Number(r.toPay) > 0);
-  const payments = (m.factories?.payments ?? []).filter((x) => x.factory.id === supplier);
+  const payments = (m.suppliers?.payments ?? []).filter((x) => x.supplier.id === supplier);
   const live = payments.filter((x) => !x.voided);
-  const canPay = !!m.factories?.canRecord && owing.length > 0 && o.status !== "cancelled";
+  const canPay = !!m.suppliers?.canRecord && owing.length > 0 && o.status !== "cancelled";
   const fx = { main: settings.sales.currency, rates: settings.sales.exchangeRates };
   // What was agreed with the supplier first (as the order's Purchase order tab shows it), else the usual basis.
   const basis = po.agreed?.basis
@@ -79,7 +81,7 @@ export default async function PurchaseOrderPage({ params }: { params: Promise<{ 
       ? `${defaults.priceBasis.basis}${defaults.priceBasis.place ? ` ${defaults.priceBasis.place}` : ""}`
       : null;
   const taxes = [...new Set(lines.map((l) => `${l.supplierPrice!.taxIncluded ? "Tax included" : "Without tax"} · ${Number(l.supplierPrice!.taxRate)}%`))];
-  const orderHref = `/orders/${o.id}/factory`;
+  const orderHref = `/orders/${o.id}/supplier`;
   const byId = new Map(payments.map((x) => [x.id, x]));
   // What each payment paid: the parts of the plan it went to, as on the order's Supplier order tab.
   const paidFor = new Map<string, string[]>();
@@ -97,7 +99,7 @@ export default async function PurchaseOrderPage({ params }: { params: Promise<{ 
         main={main}
         sub={`${po.number} · ${po.supplier.name}`}
         action={supplierPaymentAction.bind(null, o.id, null, null)}
-        factories={owing}
+        suppliers={owing}
         people={people ?? []}
         orderCurrency={o.currency}
         fx={fx}
@@ -105,7 +107,7 @@ export default async function PurchaseOrderPage({ params }: { params: Promise<{ 
         prefill={prefill}
       />
     ) : null;
-  // Pay is on the plan's next part; "Pay the factory" only when money is owed with no part left to pay it on.
+  // Pay is on the plan's next part; "Pay the supplier" only when money is owed with no part left to pay it on.
   const payAny = owing.some((f) => !plans.some((p) => p.currency === f.currency && p.rows.some((r) => r.status !== "paid" && Number(r.open) > 0))) ? pay("Pay the supplier", true) : null;
   const sent = po.sentOn ? (po.sentEarlyReason ? `Sent ${date(po.sentOn)} · before the deposit` : `Sent ${date(po.sentOn)}`) : "Not sent";
   const meta = [
@@ -288,16 +290,16 @@ export default async function PurchaseOrderPage({ params }: { params: Promise<{ 
                   <SupplierPlanTable
                     plan={plan}
                     payments={byId}
-                    pay={(r) => pay("Pay", true, { supplierId: plan.factory.id, amount: r.open, kind: r.dueRule === "on_order" ? "deposit" : "balance", reference: r.supplierRef })}
+                    pay={(r) => pay("Pay", true, { supplierId: plan.supplier.id, amount: r.open, kind: r.dueRule === "on_order" ? "deposit" : "balance", reference: r.supplierRef })}
                     orderCurrency={o.currency}
                     paidInOrder={paidInOrder ? paidInOrder.toFixed(2) : null}
                     overpaid={of?.overpaid ?? null}
                     after={
-                      m.factories && (
+                      m.suppliers && (
                         <CustomerMoneyLine
                           orderId={o.id}
-                          state={m.factories.customer.state}
-                          warn={m.factories.customer.warn}
+                          state={m.suppliers.customer.state}
+                          warn={m.suppliers.customer.warn}
                           route={m.route.route}
                           deposit={o.money.depositPercent > 0}
                           received={m.received}
