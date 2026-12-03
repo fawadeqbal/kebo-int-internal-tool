@@ -46,6 +46,8 @@ describe("reads inside a transaction", () => {
       const [a, b] = await Promise.all([save(), save()]);
       expect(a).toBe(b);
       expect(Date.now() - started).toBeLessThan(5_000);
+      // What was read inside is not kept: a transaction may still be undone.
+      expect((settings as unknown as { cache: Map<string, unknown> }).cache.has(company!.id)).toBe(false);
     });
   }, 30_000);
 
