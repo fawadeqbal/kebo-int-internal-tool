@@ -214,8 +214,7 @@ export const ENUMS = {
   InquiryStage: INQUIRY_STAGES,
   InquiryChannel: INQUIRY_CHANNELS,
   Priority: PRIORITIES,
-  // The database's enums keep the old value beside the new until R3c (STORED in stored-values.ts).
-  LostReason: [...LOST_REASONS, "factory_cannot_supply"],
+  LostReason: LOST_REASONS,
   PartyType: PARTY_TYPES,
   PartyRoleKind: PARTY_ROLES,
   RevisionStatus: REVISION_STATUSES,
@@ -236,5 +235,5 @@ export const ENUMS = {
   OrderDocumentStatus: ORDER_DOCUMENT_STATUSES,
   BankStepKind: BANK_STEP_KINDS,
   SatResult: SAT_RESULTS,
-  ClaimStatus: [...CLAIM_STATUSES, "with_factory"],
+  ClaimStatus: CLAIM_STATUSES,
 } as const;
