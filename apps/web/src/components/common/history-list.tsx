@@ -1,18 +1,23 @@
 import { MessageSquareQuote } from "lucide-react";
+import { STORED, withOldKeys } from "@kebo/shared";
 import { cn, Table, Td, Th, THead, Tr, RULES } from "@kebo/ui";
 import type { HistoryEntry } from "@/lib/types";
 import { dateTime } from "@/lib/format";
 import { readableHistory } from "@/components/insights/readable-dates";
 import { fieldLabel, hiddenChange, shown } from "@/components/common/history-words";
 
-const AREA: Record<string, string> = {
-  factory_quote: "Supplier prices",
-  quotation: "Quotation",
-  attachment: "Files",
-  order: "Order",
-  customer: "Customer",
-  factory: "Supplier",
-};
+// Today's kinds; a row of the API of the day before (R3 of the rename) says "factory_quote" / "factory".
+const AREA: Record<string, string> = withOldKeys(
+  {
+    supplier_quote: "Supplier prices",
+    quotation: "Quotation",
+    attachment: "Files",
+    order: "Order",
+    customer: "Customer",
+    supplier: "Supplier",
+  },
+  STORED.entityType,
+);
 
 /**
  * The same history as a table (board InquiryHistory): When, Who, What changed —

@@ -814,8 +814,8 @@ export class FlowService {
         entityType: "order",
         entityId: id,
         summary: `${po.number}: ${SUPPLIER_TERMS_CHANGED} ${po.supplier.name} changed (${now.map((c) => c.what).join(", ")})`,
-        oldValues: { ...snap(was), step: STORED.step.write("supplier") },
-        newValues: { ...snap({ ...next, leadFrom, warrantyFrom }), step: STORED.step.write("supplier") },
+        oldValues: { ...snap(was), step: "supplier" },
+        newValues: { ...snap({ ...next, leadFrom, warrantyFrom }), step: "supplier" },
         reason: reason ?? null,
       });
     });

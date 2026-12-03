@@ -348,7 +348,7 @@ export class OrderFilesService {
     const expEdit = open && seeExpenses;
     for (const e of expenses) {
       const type = e.receiptType ?? "application/octet-stream";
-      const step = (e.step as FlowStep | null) ?? null;
+      const step = (STORED.step.read(e.step) as FlowStep | null) ?? null;
       files.push({
         id: `expense:${e.id}`,
         source: "expense",

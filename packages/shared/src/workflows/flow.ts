@@ -177,12 +177,12 @@ export const FLOW_STEP_LABEL: Record<FlowStep, string> = withOldKeys({
 }, STORED.step);
 
 /** The module each step belongs to; with it switched off the step is left out. Payment and the supplier order are always there. */
-export const FLOW_STEP_FEATURE: Partial<Record<FlowStep, PlanFeature>> = withOldKeys({
+export const FLOW_STEP_FEATURE: Partial<Record<FlowStep, PlanFeature>> = {
   production: "production",
   shipping: "shipping",
   documents: "bank_documents",
   delivery: "delivery_sat",
-}, STORED.step);
+};
 
 export type FlowState = "done" | "current" | "todo" | "off";
 

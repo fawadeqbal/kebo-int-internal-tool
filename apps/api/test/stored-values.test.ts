@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { FIRST_COMPANY_ID } from "@kebo/database";
 import { api, signIn, startApp } from "./app";
 import { PrismaService } from "../src/database/prisma.service";
+import { withOldStoredValues } from "../src/common/names/old-names";
 
 /**
  * R3a of the rename (stored values): what the API writes is stored the old way ("factory…"), so the version before
@@ -43,8 +44,10 @@ describe("stored values: written the old way, read either way (R3a)", () => {
 
     // As R3b will store it.
     await db().inquiry.update({ where: { id: today }, data: { lostReason: "supplier_cannot_supply" } });
-    const asOldPhone = (await api(app, sana).get(`/inquiries/${today}`).expect(200)).body;
+    // A phone app (beta.7 sends no x-names, beta.8 supplier.2) and the web of the day before get the old value.
+    const asOldPhone = (await api(app, sana).get(`/inquiries/${today}`).set("user-agent", "Dart/3.9 (dart:io)").expect(200)).body;
     expect(asOldPhone.lostReason).toBe("factory_cannot_supply");
+    expect((await api(app, sana).get(`/inquiries/${today}`).set("x-names", "supplier.2").expect(200)).body.lostReason).toBe("factory_cannot_supply");
     const asWeb = (await api(app, sana).get(`/inquiries/${today}`).set("x-names", "supplier.3").expect(200)).body;
     expect(asWeb.lostReason).toBe("supplier_cannot_supply");
     // Reports count the two as one reason.
@@ -52,6 +55,24 @@ describe("stored values: written the old way, read either way (R3a)", () => {
       lostReasons: { reason: string; count: number }[];
     };
     expect(funnel.lostReasons.filter((r) => r.reason.endsWith("_cannot_supply")).map((r) => r.reason)).toEqual(["supplier_cannot_supply"]);
+  });
+
+  it("an answer for a client from before R3 says the old values, only where they changed", () => {
+    const answer = {
+      claims: [{ status: "with_supplier", bearer: "supplier" }, { status: "open", bearer: "us" }],
+      files: [{ kind: "supplier_quote", step: "supplier" }, { kind: "photo", step: "production" }],
+      plan: { features: ["excel", "supplier_requests"] },
+      party: { kind: "supplier" },
+      rows: [{ entityType: "supplier_quote", action: "flow.supplier_order" }],
+    };
+    expect(withOldStoredValues(answer)).toEqual({
+      claims: [{ status: "with_factory", bearer: "factory" }, { status: "open", bearer: "us" }],
+      files: [{ kind: "factory_quote", step: "factory" }, { kind: "photo", step: "production" }],
+      plan: { features: ["excel", "factory_requests"] },
+      // A key that holds other things too is left alone.
+      party: { kind: "supplier" },
+      rows: [{ entityType: "factory_quote", action: "flow.factory_order" }],
+    });
   });
 
   it("a supplier's history: classified the old way, found by today's kind and by the old", async () => {

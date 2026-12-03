@@ -387,7 +387,7 @@ async function ledgerParty(q: Q): Promise<SheetSpec> {
 
 const CASH_KIND: Record<string, string> = {
   in: "Money in",
-  factory: "Paid to supplier",
+  supplier: "Paid to supplier",
   expense: "Expense",
   transfer_out: "Transfer out",
   transfer_in: "Transfer in",

@@ -552,7 +552,8 @@ export class RemindersListService {
       for (const c of claims) {
         const opened = fromDbDate(c.openedOn);
         out.push({
-          key: `claim:${c.id}:${STORED.claimStatus.read(c.status)}`,
+          // The key stays as it was first kept (reminder states hold it): the old status word, for good.
+          key: `claim:${c.id}:${STORED.claimStatus.old(c.status)}`,
           kind: "order",
           level: days(opened) >= 7 ? "bad" : "warn",
           title: `${c.order.refNo}: claim "${c.title}" open for ${days(opened)} day${days(opened) === 1 ? "" : "s"}`,

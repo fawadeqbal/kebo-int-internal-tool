@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { MODULE_PRESETS, PLAN_FEATURES, withPreset } from "@kebo/shared";
+import { MODULE_PRESETS, PLAN_FEATURES, withPreset, STORED } from "@kebo/shared";
 import { Button, Checkbox, Field, Input, Select, Textarea } from "@kebo/ui";
 import { SubmitButton, toast } from "@kebo/ui/client";
 import { ActionForm } from "@/components/common/action-form";
@@ -13,7 +13,8 @@ type Action = (prev: ActionState, form: FormData) => Promise<ActionState>;
 
 /** A plan's price, limits and features. */
 export function PlanForm({ action, plan, onDone, submit }: { action: Action; plan?: Plan; onDone?: () => void; submit: string }) {
-  const [features, setFeatures] = useState<string[]>(() => (plan ? [...plan.features] : Object.keys(PLAN_FEATURES)));
+  // A plan of the API of the day before (R3 of the rename) says "factory_requests": read as today's.
+  const [features, setFeatures] = useState<string[]>(() => (plan ? plan.features.map((f) => STORED.feature.read(f)) : Object.keys(PLAN_FEATURES)));
   const toggle = (k: string, on: boolean) => setFeatures((f) => (on ? [...f, k] : f.filter((x) => x !== k)));
   return (
     <ActionForm

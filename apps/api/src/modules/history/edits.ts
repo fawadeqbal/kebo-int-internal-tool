@@ -88,7 +88,7 @@ export class EditsService {
                 entityId: input.id,
                 action: EDIT,
                 // A card saved before R3 of the rename says "offer.factory".
-                OR: STORED.editCard.forms(input.card).map((card) => ({ newValues: { path: ["card"], equals: card } })),
+                OR: STORED.editCard.forms(STORED.editCard.read(input.card)).map((card) => ({ newValues: { path: ["card"], equals: card } })),
               },
             })) + 1
           : 0;

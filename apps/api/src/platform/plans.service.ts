@@ -42,7 +42,7 @@ export class PlansService {
       throw new ConflictError("There is already a plan with this name.");
     const plan = await this.prisma.platform.plan.create({ data: this.data(input) });
     await this.platform.log(actor, "plan", `Made the plan ${plan.name}`);
-    return plan;
+    return { ...plan, features: plan.features.map((f) => STORED.feature.read(f)) };
   }
 
   async update(actor: PlatformAdminUser, id: string, input: PlanInput) {
@@ -53,7 +53,7 @@ export class PlansService {
     const plan = await this.prisma.platform.plan.update({ where: { id }, data: this.data(input) });
     await this.platform.log(actor, "plan", `Changed the plan ${plan.name}`, { details: { before, after: plan } });
     this.companies.forget();
-    return plan;
+    return { ...plan, features: plan.features.map((f) => STORED.feature.read(f)) };
   }
 
   async remove(actor: PlatformAdminUser, id: string) {
