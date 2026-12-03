@@ -12,6 +12,7 @@ import { PANEL_FORM, PanelBody, SidePanel, useClosePanel, WhatHappens, WindowFoo
 import { saveHref } from "@/components/window/doc-window";
 import type { ActionState } from "@/lib/actions";
 import { ignore } from "@/lib/quiet";
+import { useShareSheet } from "./share-sheet";
 
 /*
  * Email and Share (design "Email and Share", 26 Nov 2026): two buttons for everything that goes out, the same in
@@ -388,23 +389,12 @@ export interface ShareProps {
 
 const APP_WORD: Partial<Record<ShareVia, string>> = { whatsapp: "WhatsApp", wechat: "WeChat", telegram: "Telegram", share: "the app you chose", download: "" };
 
-/** Can this browser hand files to the system's share sheet (WhatsApp, WeChat, Mail…)? */
-const sheetFor = (files: File[]) => typeof navigator !== "undefined" && "canShare" in navigator && navigator.canShare({ files });
 const coarse = () => typeof window !== "undefined" && window.matchMedia("(max-width: 639px), (pointer: coarse)").matches;
-
-async function filesOf(items: Outgoing[]) {
-  return Promise.all(
-    items.map(async (x) => {
-      const res = await fetch(x.download);
-      if (!res.ok) throw new Error(`${x.name} could not be made (${res.status}).`);
-      return new File([await res.blob()], x.name, { type: res.headers.get("content-type") ?? "application/pdf" });
-    }),
-  );
-}
 
 /**
  * The Share menu's work, for a button or a row's ⋯: on a phone the phone's own share sheet (every app gets the
- * file itself); on a computer the app's menu (WhatsApp, WeChat, Telegram, other apps, Copy link, Download).
+ * file itself; a window shows it being made and downloaded first, share-sheet.tsx); on a computer the app's menu
+ * (WhatsApp, WeChat, Telegram, other apps, Copy link, Download).
  */
 export function useShare(p: ShareProps) {
   const phone = useIsPhone();
@@ -421,15 +411,11 @@ export function useShare(p: ShareProps) {
     if (p.ask) ask({ question: p.ask.question.replace("{via}", SHARE_VIA_TEXT[via]), confirmLabel: p.ask.confirmLabel }, () => void note());
     else void note();
   };
+  const sheet = useShareSheet({ items: p.items, message: p.message, onShared: () => shared("share") });
   const run = async (via: ShareVia) => {
     setAnchor(null);
+    if (via === "share") return sheet.open();
     try {
-      if (via === "share") {
-        const files = await filesOf(p.items);
-        if (!sheetFor(files)) throw new Error("This browser cannot share files: use Download, then attach it.");
-        await navigator.share({ files, text: p.message });
-        return shared("share");
-      }
       for (const x of p.items) saveHref(x.download, x.name);
       const digits = (p.to?.phone ?? "").replace(/\D/g, "");
       if (via === "whatsapp") window.open(`https://wa.me/${digits}?text=${encodeURIComponent(p.message)}`, "_blank", "noopener");
@@ -500,6 +486,7 @@ export function useShare(p: ShareProps) {
           {item("Download", <Download className="size-4" aria-hidden />, () => void run("download"))}
         </FloatingMenu>
       )}
+      {sheet.node}
       {dialog}
     </>
   );
