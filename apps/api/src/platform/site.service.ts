@@ -60,7 +60,7 @@ export class SiteService {
       period: p.period,
       maxUsers: p.maxUsers,
       maxStorageMb: p.maxStorageMb,
-      features: p.features.map((f) => f),
+      features: p.features,
     }));
   }
 

@@ -62,7 +62,7 @@ export class LimitsService {
             name: plan.name,
             maxUsers: plan.maxUsers,
             maxStorageMb: plan.maxStorageMb,
-            features: plan.features.map((f) => f),
+            features: plan.features,
             priceMinor: plan.priceMinor,
             currency: plan.currency,
             period: plan.period,

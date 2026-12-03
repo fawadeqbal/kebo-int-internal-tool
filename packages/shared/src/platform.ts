@@ -110,9 +110,7 @@ export const PLAN_FEATURE_KEYS = Object.keys(PLAN_FEATURES) as PlanFeature[];
  */
 export const companyFeatures = (planFeatures: readonly string[] | null, featuresOff: readonly string[] = []): string[] | null => {
   if (!planFeatures && !featuresOff.length) return null;
-  // A plan or a company saved before R3 of the rename says "factory_requests".
-  const off = featuresOff.map((f) => f);
-  return (planFeatures ?? PLAN_FEATURE_KEYS).map((f) => f).filter((f) => !off.includes(f));
+  return (planFeatures ?? PLAN_FEATURE_KEYS).filter((f) => !featuresOff.includes(f));
 };
 
 /** How long things last (days). */

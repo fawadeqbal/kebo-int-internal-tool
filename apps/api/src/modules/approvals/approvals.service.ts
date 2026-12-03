@@ -3,7 +3,7 @@ import { liveFile, isCustomer } from "@kebo/database";
 import { Injectable, Logger } from "@nestjs/common";
 import type { Prisma } from "@kebo/database";
 import { formatMinor, fromMinor, toMinor } from "@kebo/money";
-import { can, expenseInput, PAYMENT_METHOD_LABEL, paymentInput, rowsOf, type ExpenseInput, type Message, type PaymentInput, withNewNames, withOldNamesToo } from "@kebo/shared";
+import { can, expenseInput, PAYMENT_METHOD_LABEL, paymentInput, rowsOf, type ExpenseInput, type Message, type PaymentInput, STORED, withNewNames, withOldNamesToo } from "@kebo/shared";
 import { ConflictError, DomainError, ForbiddenError, NotFoundError } from "@kebo/utils";
 import { z } from "zod";
 import { removeProof, setProof } from "../../common/storage/proofs";
@@ -394,7 +394,8 @@ export class ApprovalsService {
       reason: extra.reason,
       newValues: {
         submission: row.id,
-        ...(row.kind === "expense" && typeof b.step === "string" ? { step: b.step } : {}),
+        // A submission saved before R3 of the rename may say "factory".
+        ...(row.kind === "expense" && typeof b.step === "string" ? { step: STORED.step.read(b.step) } : {}),
         ...extra.newValues,
       },
     });

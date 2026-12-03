@@ -217,10 +217,10 @@ export class PlatformCompaniesService {
       /** The company's own details (its Settings → Company), read-only here. */
       profile,
       /** Modules: what the plan includes (null: no plan, every one) and what is switched off for this company. */
-      planFeatures: c.plan ? c.plan.features.map((f) => f) : null,
-      featuresOff: c.featuresOff.map((f) => f),
+      planFeatures: c.plan ? c.plan.features : null,
+      featuresOff: c.featuresOff,
       /** When and by whom each module now off was switched off (from the platform log). */
-      modulesOff: modulesOffSince(c.featuresOff.map((f) => f), moduleLog),
+      modulesOff: modulesOffSince(c.featuresOff, moduleLog),
       activity,
       logCount,
       payments: payments.map((p) => ({
@@ -383,7 +383,7 @@ export class PlatformCompaniesService {
     if (input.contactPhone !== undefined) data.contactPhone = input.contactPhone;
     if (input.notes !== undefined) data.notes = input.notes;
     if (input.featuresOff !== undefined) {
-      const before = (c.featuresOff ?? []).map((f) => f);
+      const before = c.featuresOff ?? [];
       const off = [...new Set(input.featuresOff)];
       const changed = off.length !== before.length || off.some((f) => !before.includes(f));
       if (changed) {
