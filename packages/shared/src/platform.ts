@@ -3,6 +3,7 @@ import { addDays, type ISODate } from "@kebo/utils";
 import { isoDate, optionalDate, optionalText, text } from "./schemas/common";
 import { CURRENCIES } from "./enums";
 import { leadOrigin } from "./site";
+import { STORED, withOldKeys } from "./stored-values";
 
 /* ============================================================================
  * The platform: companies using the app, plans, client inquiries (leads),
@@ -15,7 +16,7 @@ import { leadOrigin } from "./site";
  * without a plan have every feature. Each one is hidden in the apps and refused
  * by the API when off.
  */
-export const PLAN_FEATURES = {
+export const PLAN_FEATURES = withOldKeys({
   excel: "Excel templates, uploads and exports",
   mobile_app: "Mobile app (sign in from the phone app)",
   expenses: "Expenses (costs per order, inquiry, customer and supplier)",
@@ -25,20 +26,20 @@ export const PLAN_FEATURES = {
   custom_roles: "Custom roles (beyond Super Admin, Manager and Staff)",
   audit_log: "Audit log (every change in one place)",
   website_form: "Website form (inquiries straight from their own website)",
-  factory_requests: "Ask suppliers (send the customer's list to suppliers and track who answered)",
+  supplier_requests: "Ask suppliers (send the customer's list to suppliers and track who answered)",
   bank_contracts: "Payment routes (bank contract / LC or direct payment, and the payment plan)",
   production: "Supplier production (ready dates and the supplier's steps)",
   shipping: "Shipping (shipments, packing, bill of lading or air waybill, shipping costs)",
   bank_documents: "Documents and bank (the document set and its way through the banks)",
   delivery_sat: "Delivery and SAT (arrival, customs, delivery, site acceptance, claims)",
   orders_board: "Orders board (every open order by stage)",
-} as const;
+} as const, STORED.feature);
 export type PlanFeature = keyof typeof PLAN_FEATURES;
 /** A plan feature's short name ("Expenses"), for badges. */
 export const planFeatureName = (f: string) => (PLAN_FEATURES[f as PlanFeature] ?? f).split(" (")[0];
 
 /** The order-flow modules, in every plan when they were added (the platform admin takes them out of a plan or a company). */
-export const ORDER_FLOW_FEATURES = ["factory_requests", "bank_contracts", "production", "shipping", "bank_documents", "delivery_sat", "orders_board"] as const satisfies readonly PlanFeature[];
+export const ORDER_FLOW_FEATURES = ["supplier_requests", "bank_contracts", "production", "shipping", "bank_documents", "delivery_sat", "orders_board"] as const satisfies readonly PlanFeature[];
 
 /**
  * One-click sets of the order-flow modules, for a plan or for one company
@@ -55,7 +56,7 @@ export const MODULE_PRESETS = [
     key: "simple",
     name: "Simple trading",
     hint: "Adds asking suppliers, production, shipping and the orders board. No bank contracts, bank documents or SAT.",
-    modules: ["factory_requests", "production", "shipping", "orders_board"] as readonly PlanFeature[],
+    modules: ["supplier_requests", "production", "shipping", "orders_board"] as readonly PlanFeature[],
   },
   {
     key: "full",
@@ -109,7 +110,9 @@ export const PLAN_FEATURE_KEYS = Object.keys(PLAN_FEATURES) as PlanFeature[];
  */
 export const companyFeatures = (planFeatures: readonly string[] | null, featuresOff: readonly string[] = []): string[] | null => {
   if (!planFeatures && !featuresOff.length) return null;
-  return (planFeatures ?? PLAN_FEATURE_KEYS).filter((f) => !featuresOff.includes(f));
+  // A plan or a company saved before R3 of the rename says "factory_requests".
+  const off = featuresOff.map((f) => STORED.feature.read(f));
+  return (planFeatures ?? PLAN_FEATURE_KEYS).map((f) => STORED.feature.read(f)).filter((f) => !off.includes(f));
 };
 
 /** How long things last (days). */
@@ -592,7 +595,7 @@ export const planInput = z.object({
   period: z.enum(["month", "year"]).default("month"),
   maxUsers: optionalInt,
   maxStorageMb: optionalInt,
-  features: z.array(z.enum(PLAN_FEATURE_KEYS as [PlanFeature, ...PlanFeature[]])).default([]),
+  features: z.array(z.preprocess(STORED.feature.input, z.enum(PLAN_FEATURE_KEYS as [PlanFeature, ...PlanFeature[]]))).default([]),
   isActive: z.boolean().default(true),
 });
 export type PlanInput = z.infer<typeof planInput>;
@@ -642,7 +645,7 @@ export const companyUpdateInput = z.object({
   contactPhone: optionalText(40).optional(),
   notes: optionalText(2000).optional(),
   /** Modules switched off for this company, whatever its plan includes. */
-  featuresOff: z.array(z.enum(Object.keys(PLAN_FEATURES) as [PlanFeature, ...PlanFeature[]])).max(40).optional(),
+  featuresOff: z.array(z.preprocess(STORED.feature.input, z.enum(Object.keys(PLAN_FEATURES) as [PlanFeature, ...PlanFeature[]]))).max(40).optional(),
 });
 
 export const companyStatusInput = z.object({

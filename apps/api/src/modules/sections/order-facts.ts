@@ -1,6 +1,6 @@
 import { fromDbDate, fromDbDateOrNull, livePart, type Prisma, routeOf } from "@kebo/database";
 import { fromMinor } from "@kebo/money";
-import { routeFromQuotation, type FatResult, type SectionFacts } from "@kebo/shared";
+import { routeFromQuotation, type FatResult, type SectionFacts, STORED } from "@kebo/shared";
 import { SHIPMENT_ORDER, shipFacts } from "../orders/shipment-facts";
 import { lcChecksOf, termsOf } from "../billing/api";
 import { readyByOf, readyOnOf, readySelect } from "@kebo/database";
@@ -118,7 +118,7 @@ export function orderFactsOf(o: FactsOrderRow, suppliers: SectionFacts["supplier
     deliveredOn: fromDbDateOrNull(o.delivery?.deliveredOn),
     satDoneOn: fromDbDateOrNull(o.delivery?.satDoneOn),
     satSignedBy: o.delivery?.satSignedBy ?? null,
-    claims: { open: o.claims.filter((c) => c.status === "open" || c.status === "with_factory").length, total: o.claims.length },
+    claims: { open: o.claims.filter((c) => c.status === "open" || STORED.claimStatus.read(c.status) === "with_supplier").length, total: o.claims.length },
     closedOn: o.status === "closed" ? (o.closedAt ? dateIn(o.closedAt, timeZone) : fromDbDate(o.orderedOn)) : null,
     // What the sections added.
     shipBy: fromDbDateOrNull(o.shipBy),

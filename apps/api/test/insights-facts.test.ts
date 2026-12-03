@@ -361,7 +361,7 @@ describe("Insights data: order, inquiry and supplier facts", () => {
       expect(await inOther(() => facts.rebuild(true))).toEqual({ orders: 0, inquiries: 0, supplierRows: 0, differences: [] });
       const boss = person(["reports.view", "expenses.manage"]);
       expect((await inOther(() => read.orderGroups(boss, { period: "month", by: "customer" }))).rows).toEqual([]);
-      expect((await inOther(() => read.supplierGroups(boss, { period: "all", by: "factory" }))).rows).toEqual([]);
+      expect((await inOther(() => read.supplierGroups(boss, { period: "all", by: "supplier" }))).rows).toEqual([]);
       expect(await inOther(() => read.funnel(boss, {}))).toMatchObject({ inquiries: 0, won: 0, lost: 0, lostReasons: [] });
       expect(await inOther(() => read.aging(boss, { side: "receivable" }))).toMatchObject({ total: "0.00", notDue: "0.00", over60: "0.00" });
       expect(await inOther(() => read.aging(boss, { side: "payable" }))).toMatchObject({ total: "0.00" });
@@ -411,7 +411,7 @@ describe("Insights data: order, inquiry and supplier facts", () => {
       expect(g.sales).not.toBeNull();
       expect(g.profitQuote).not.toBeNull();
       expect([g.cost, g.profitExpected, g.margin, g.expenses, g.costsOverPlan]).toEqual([null, null, null, null, null]);
-      const f = (await inKebo(() => read.supplierGroups(reader, { period: "all", by: "factory" }))).rows;
+      const f = (await inKebo(() => read.supplierGroups(reader, { period: "all", by: "supplier" }))).rows;
       expect(f.length).toBeGreaterThan(0);
       expect(f.every((r) => r.spend === null && r.toPay === null && r.own === null)).toBe(true);
       await expect(inKebo(() => read.aging(reader, { side: "payable" }))).rejects.toThrow("Only people who may see money");
@@ -427,7 +427,7 @@ describe("Insights data: order, inquiry and supplier facts", () => {
       const boss = person(["reports.view", "expenses.manage"]);
       const b = (await inKebo(() => read.orderGroups(boss, { period: "all", by: "company" }))).rows[0]!;
       expect([b.cost, b.profitExpected, b.expenses]).not.toContain(null);
-      expect((await inKebo(() => read.supplierGroups(boss, { period: "all", by: "factory" }))).rows.some((r) => r.spend !== null)).toBe(true);
+      expect((await inKebo(() => read.supplierGroups(boss, { period: "all", by: "supplier" }))).rows.some((r) => r.spend !== null)).toBe(true);
     });
 
     it("nobody without Reports reads them", async () => {

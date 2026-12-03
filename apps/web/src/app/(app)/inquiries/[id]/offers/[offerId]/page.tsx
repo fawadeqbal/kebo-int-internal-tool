@@ -47,7 +47,7 @@ export default async function OfferOwnPage({ params, searchParams }: { params: P
   const canEdit = d.allowed.source;
   const today = companyToday();
   const base = `/inquiries/${d.id}`;
-  const edits = await editsOf("factory_quote", x.id);
+  const edits = await editsOf("supplier_quote", x.id);
   const cover = coverOf(x, s.items);
   const asked = (requests?.items ?? []).find((r) => r.supplierQuoteId === x.id) ?? null;
   const lines = {

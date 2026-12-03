@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { livePurchase, livePart, decimalToMinor, fromDbDate, fromDbDateOrNull, toDbDate, type Prisma, isCustomer, isSupplier } from "@kebo/database";
 import { fromMinor, orderMoney, roundHalfAway } from "@kebo/money";
-import { can, shippedOnOf, type ExpenseCategory, type LostReason } from "@kebo/shared";
+import { can, shippedOnOf, type ExpenseCategory, type LostReason, STORED } from "@kebo/shared";
 import { addDays, dateIn, ForbiddenError, monthsBetween, NotFoundError, type ISODate } from "@kebo/utils";
 import { PrismaService } from "../../database/prisma.service";
 import { Clock } from "../../common/time/clock.service";
@@ -237,7 +237,7 @@ export class AccountsService {
         t.supplierPaid += order.supplierPaid.reduce((s, x) => s + inMain(convert(decimalToMinor(x.share), Number(x.movement.rate))), 0);
       } else if (d.stage === "lost") {
         t.lostDeals += spent.beforeSale + spent.onOrder;
-        const key = d.lostReason ?? "not_said";
+        const key = (STORED.lostReason.read(d.lostReason) as LostReason | null) ?? "not_said";
         const r = lost.get(key) ?? { deals: 0, spent: 0 };
         r.deals += 1;
         r.spent += spent.beforeSale + spent.onOrder;
@@ -250,7 +250,7 @@ export class AccountsService {
         refNo: d.refNo,
         title: d.title,
         stage: d.stage,
-        lostReason: d.lostReason,
+        lostReason: STORED.lostReason.read(d.lostReason),
         lostNote: d.lostNote,
         receivedOn: d.createdAt,
         closedAt: d.closedAt,
@@ -545,7 +545,7 @@ export class AccountsService {
       const lost = !e.orderId && e.inquiry?.stage === "lost" && e.inquiry.orders.length === 0;
       if (lost) {
         p.lost += v;
-        const key = e.inquiry!.lostReason ?? "not_said";
+        const key = STORED.lostReason.read(e.inquiry!.lostReason) ?? "not_said";
         const r = reasons.get(key) ?? { deals: new Set<string>(), spent: 0 };
         r.deals.add(e.inquiry!.id);
         r.spent += v;

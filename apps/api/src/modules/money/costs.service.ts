@@ -1,15 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { liveFile, livePart, decimalToMinor, fromDbDate, type Prisma } from "@kebo/database";
 import { fromMinor, multiplyMinor, orderCosting, orderMoney, roundHalfAway, toMinor, type Minor } from "@kebo/money";
-import {
-  can,
-  FLOW_STEPS,
-  plannedAndSpent,
-  type BasisStep,
-  type ExpenseBearer,
-  type ExpenseCategory,
-  type FlowStep,
-} from "@kebo/shared";
+import { can, FLOW_STEPS, plannedAndSpent, type BasisStep, type ExpenseBearer, type ExpenseCategory, type FlowStep, STORED } from "@kebo/shared";
 import { ForbiddenError } from "@kebo/utils";
 import { LimitsService } from "../../common/company/limits.service";
 import { PrismaService } from "../../database/prisma.service";
@@ -134,12 +126,12 @@ export class CostsService {
 
     const steps = Object.fromEntries(
       FLOW_STEPS.map((s) => {
-        const of = live.filter((e) => e.step === s);
+        const of = live.filter((e) => STORED.step.read(e.step) === s);
         return [s, { count: of.length, spent: fromMinor(sum(of)) }];
       }),
     ) as Record<FlowStep, { count: number; spent: string }>;
 
-    const bearer = (b: ExpenseBearer) => fromMinor(sum(live.filter((e) => e.borneBy === b)));
+    const bearer = (b: ExpenseBearer) => fromMinor(sum(live.filter((e) => STORED.bearer.read(e.borneBy) === b)));
 
     /* ----- The cost sheet (money, step 2): every cost the order has, known or paid, in one list. */
     const supplierNames = new Map(
@@ -156,7 +148,7 @@ export class CostsService {
       category: ExpenseCategory | null;
       owedTo: string | null;
       /** Where it comes from: the supplier order, a shipment, the customer's payments, the quotation, or typed here. */
-      from: "factory" | "shipment" | "payment" | "quotation" | "typed";
+      from: "supplier" | "shipment" | "payment" | "quotation" | "typed";
       amount: string;
       currency: string;
       /** In the order's currency (null: no rate). */
@@ -194,7 +186,7 @@ export class CostsService {
         label: "Goods",
         category: null,
         owedTo: supplierNames.get(r.supplierId) ?? "The supplier",
-        from: "factory",
+        from: "supplier",
         amount: fromMinor(r.owedMinor),
         currency: r.currency,
         inOrder: first && goodsOf.has(r.supplierId) ? fromMinor(goodsOf.get(r.supplierId)!) : null,
@@ -217,7 +209,7 @@ export class CostsService {
         label: "Goods",
         category: null,
         owedTo: null,
-        from: "factory",
+        from: "supplier",
         amount: fromMinor(costing.goodsCostMinor - goodsListed),
         currency: o.currency,
         inOrder: fromMinor(costing.goodsCostMinor - goodsListed),
@@ -248,7 +240,7 @@ export class CostsService {
         paidInOrder: counted ? fromMinor(open ? 0 : inOrder(e)) : null,
         toPayInOrder: counted ? fromMinor(open ? inOrder(e) : 0) : null,
         state: !open ? "paid" : e.ownMoney ? "to_repay" : "to_pay",
-        borneBy: e.borneBy as ExpenseBearer,
+        borneBy: STORED.bearer.read(e.borneBy) as ExpenseBearer,
         expenseId: e.id,
         on: fromDbDate(e.repaidOn ?? e.spentOn),
       });
@@ -321,7 +313,7 @@ export class CostsService {
         receiptsMissingAmounts: [...missingByCurrency].map(([currency, minor]) => ({ currency, amount: fromMinor(minor) })),
         borneByUs: bearer("us"),
         chargedToCustomer: bearer("customer"),
-        takenOffSupplier: bearer("factory"),
+        takenOffSupplier: bearer("supplier"),
       },
       planned: plan.rows.map((r) => ({
         key: r.key,
@@ -346,8 +338,8 @@ export class CostsService {
         inMain: fromMinor(convert(decimalToMinor(e.amount), Number(e.rate))),
         inOrder: fromMinor(inOrder(e)),
         spentOn: fromDbDate(e.spentOn),
-        step: (e.step as FlowStep | null) ?? null,
-        borneBy: e.borneBy as ExpenseBearer,
+        step: (STORED.step.read(e.step) as FlowStep | null) ?? null,
+        borneBy: STORED.bearer.read(e.borneBy) as ExpenseBearer,
         supplier: e.supplier,
         paidBy: e.paidBy,
         account: e.account,

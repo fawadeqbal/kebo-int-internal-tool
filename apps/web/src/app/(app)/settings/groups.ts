@@ -247,7 +247,7 @@ export const SETTING_GROUPS: SettingGroup[] = [
         fields: ["defaultMarginPercent", "marginFloorPercent", "quotationValidityDays", "leadSpareDays", "defaultDepositPercent", "defaultBalanceTerms", "defaultIncoterm", "quoteUnitPrices"],
       },
       {
-        key: "factory",
+        key: "supplier",
         title: "Supplier offers start with",
         description: "Tax and the deposit we pay when we order (each offer can say otherwise), and the export VAT refund taken off their tax in what a quotation costs us (0 when there is none).",
         fields: ["supplierTaxIncluded", "supplierTaxRate", "exportVatRefundPercent", "supplierAdvancePercent"],

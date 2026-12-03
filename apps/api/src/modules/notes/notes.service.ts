@@ -176,7 +176,7 @@ export class NotesService {
     if (!named.length) return;
     const link = type === "inquiry" ? `/inquiries/${id}` : type === "order" ? `/orders/${id}/history` : type === "customer" ? `/customers/${id}/notes` : `/factories/${id}/notes`;
     const [ref, ...rest] = label.split(" · ");
-    const what = { inquiry: "inquiry", order: "order", customer: "customer", factory: "supplier" }[type];
+    const what = { inquiry: "inquiry", order: "order", customer: "customer", supplier: "supplier" }[type];
     await this.notifications.send(
       {
         kind: `mention.${type}`,
@@ -205,7 +205,7 @@ export class NotesService {
   private async find(user: SessionUser, noteId: string) {
     const row = await this.prisma.db.note.findUnique({ where: { id: noteId }, include });
     if (!row) throw new NotFoundError("Note");
-    const type: RecordType = row.inquiryId ? "inquiry" : row.orderId ? "order" : row.customerId ? "customer" : "factory";
+    const type: RecordType = row.inquiryId ? "inquiry" : row.orderId ? "order" : row.customerId ? "customer" : "supplier";
     const target = await seeRecord(this.prisma.db, user, type, (row.inquiryId ?? row.orderId ?? row.customerId ?? row.supplierId)!).catch(hidden);
     return { row: row as NoteRow, target };
   }

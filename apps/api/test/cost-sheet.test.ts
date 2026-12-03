@@ -87,7 +87,7 @@ describe("the order's cost sheet", () => {
     const s = await sheet();
     expect(s.total).toBe("2000.00");
     expect(s.rows.map((r) => [r.kind, r.from, r.state])).toEqual([
-      ["goods", "factory", "to_pay"],
+      ["goods", "supplier", "to_pay"],
       ["estimate", "quotation", "estimate"],
     ]);
     const [goods, estimate] = s.rows;

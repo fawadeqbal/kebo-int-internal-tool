@@ -24,12 +24,13 @@ import { CouldNotLoad } from "@/components/common/could-not-load";
 
 export const metadata = { title: "Follow-ups" };
 
-const ON_LABEL = { inquiry: "Inquiry", order: "Order", customer: "Customer", factory: "Supplier" } as const;
+// "factory": the API of the day before (R3 of the rename), during a deploy.
+const ON_LABEL: Readonly<Record<string, string>> = { inquiry: "Inquiry", order: "Order", customer: "Customer", supplier: "Supplier", factory: "Supplier" };
 const ABOUT = [
   { value: "inquiry", label: "Inquiries" },
   { value: "order", label: "Orders" },
   { value: "customer", label: "Customers" },
-  { value: "factory", label: "Suppliers" },
+  { value: "supplier", label: "Suppliers" },
   { value: "none", label: "Nothing in particular" },
 ] as const;
 const DUE = [
@@ -84,7 +85,8 @@ export default async function FollowUpsPage({
   const viewAll = can(me, "followups.viewAll");
   const everyone = viewAll && sp.view === "everyone";
   const due = DUE.find((d) => d.value === sp.due)?.value;
-  const about = ABOUT.find((a) => a.value === sp.about)?.value;
+  // ?about=factory: a link from before R3 of the rename.
+  const about = ABOUT.find((a) => a.value === (sp.about === "factory" ? "supplier" : sp.about))?.value;
   const q = sp.q?.trim() || undefined;
   const filters = { ...dueRange(due, today), q, who: viewAll ? sp.who || undefined : undefined, about };
   const [list, peoplePart, ordersPart, inquiriesPart, customersPart, suppliersPart, otherPart] = await Promise.all([

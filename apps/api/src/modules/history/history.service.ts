@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { isSupplier } from "@kebo/database";
 import { z } from "zod";
-import { can, FLOW_STEPS, STEP_OF_ACTION } from "@kebo/shared";
+import { can, FLOW_STEPS, STEP_OF_ACTION, STORED } from "@kebo/shared";
 import { ForbiddenError, NotFoundError } from "@kebo/utils";
 import { changesOf } from "../../common/audit/changes";
 import { savedHistory } from "../../common/names/old-names";
@@ -13,10 +13,12 @@ import { CustomersService } from "../parties/customers.service";
 import { LimitsService } from "../../common/company/limits.service";
 
 export const historyQuery = z.object({
-  type: z.enum(["deal", "order", "customer", "factory"]),
+  // "factory": an address from before R3 of the rename.
+  type: z.preprocess((v) => (v === "factory" ? "supplier" : v), z.enum(["deal", "order", "customer", "supplier"])),
   id: z.uuid("Unknown record"),
   /** An order's changes in one of its steps (see @kebo/shared STEP_OF_ACTION). */
-  step: z.enum(FLOW_STEPS).optional(),
+  // "factory": a link from before R3 of the rename.
+  step: z.preprocess(STORED.step.input, z.enum(FLOW_STEPS).optional()),
   limit: z.coerce.number().int().min(1).max(100).optional(),
   /** A page of it (the History tab, Pager): with page, the answer is { rows, total, page, pageSize }. */
   page: z.coerce.number().int().min(1).optional(),
@@ -58,7 +60,7 @@ export class HistoryService {
       const seeCosts = can(user, "sourcing.manage");
       return [
         { entityType: "inquiry", ids: [i.id] },
-        { entityType: "factory_quote", ids: seeCosts ? i.supplierQuotes.map((f) => f.id) : [] },
+        { entityType: "supplier_quote", ids: seeCosts ? i.supplierQuotes.map((f) => f.id) : [] },
         // Every quotation's revisions (A, B, C…).
         { entityType: "quotation", ids: i.quotations.flatMap((q) => q.revisions.map((r) => r.id)) },
         // A supplier offer's files only for people who see supplier prices.
@@ -78,7 +80,7 @@ export class HistoryService {
     if (!can(user, "sourcing.manage")) throw new ForbiddenError("You cannot see suppliers.");
     const f = await db.party.findFirst({ where: { ...isSupplier, id: q.id }, select: { id: true } });
     if (!f) throw new NotFoundError("Supplier");
-    return [{ entityType: "factory", ids: [f.id] }];
+    return [{ entityType: "supplier", ids: [f.id] }];
   }
 
   async list(user: SessionUser, q: HistoryQuery) {
@@ -91,7 +93,8 @@ export class HistoryService {
     ];
     const words = q.q ? { OR: [{ summary: { contains: q.q, mode: "insensitive" as const } }, { action: { contains: q.q, mode: "insensitive" as const } }, { reason: { contains: q.q, mode: "insensitive" as const } }] } : {};
     const where = {
-      OR: scope.map((s) => ({ entityType: s.entityType, entityId: { in: s.ids } })),
+      // A history row is classified the old way or the new (R3 of the rename).
+      OR: scope.map((s) => ({ entityType: { in: STORED.entityType.forms(s.entityType) }, entityId: { in: s.ids } })),
       // A card's first save is kept for its "Edited n×" only: the change itself is already in the history.
       NOT: [{ action: "card.first" }, ...hidden.map((h) => ({ action: { startsWith: h } }))],
       ...(q.who ? { userId: q.who === "system" ? null : q.who } : {}),
@@ -116,8 +119,8 @@ export class HistoryService {
       step: STEP_OF_ACTION(r.action, r.newValues),
       at: r.createdAt,
       by: (r.userId && people.get(r.userId)) || null,
-      action: r.action,
-      entityType: r.entityType,
+      action: STORED.auditAction.read(r.action),
+      entityType: STORED.entityType.read(r.entityType),
       summary: r.summary,
       reason: r.reason,
       // A card's edit says its changes in its summary; its fields (count, keys, lines) are bookkeeping, not changes

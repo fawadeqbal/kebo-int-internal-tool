@@ -1,13 +1,5 @@
 import { divideMinor, expenseIn, supplierPosition, type Minor, type Rates } from "@kebo/money";
-import {
-  EXPENSE_CATEGORY_LABEL,
-  ledgerAccount as acc,
-  PAYMENT_KIND_LABEL,
-  type ExpenseCategory,
-  type LedgerEntryType,
-  type LedgerSource,
-  type PaymentKind,
-} from "@kebo/shared";
+import { EXPENSE_CATEGORY_LABEL, ledgerAccount as acc, PAYMENT_KIND_LABEL, type ExpenseCategory, type LedgerEntryType, type LedgerSource, type PaymentKind, STORED } from "@kebo/shared";
 import type { ISODate } from "@kebo/utils";
 
 /**
@@ -189,7 +181,7 @@ export function purchasePlan(
     if (r.owedMinor <= 0) continue;
     const rate = liveRate(ctx, r.currency);
     out.push({ account: "goods_cost", side: "debit", minor: r.owedMinor, currency: r.currency, rate });
-    out.push({ account: acc.factory(supplier.id), side: "credit", minor: r.owedMinor, currency: r.currency, rate });
+    out.push({ account: acc.supplier(supplier.id), side: "credit", minor: r.owedMinor, currency: r.currency, rate });
   }
   return {
     sourceType: "purchase_order",
@@ -450,7 +442,7 @@ export function supplierPaymentPlan(p: SupplierPaymentDoc, ctx: RuleCtx): DocPla
         memo: `${PAYMENT_KIND_LABEL[p.kind] ?? "Payment"} to ${p.factory.name} for ${p.order.refNo}`,
         dims: dims({ orderId: p.order.id, customerId: p.order.customerId, supplierId: p.factory.id }),
         lines: [
-          { account: acc.factory(p.factory.id), side: "debit", minor: p.amountMinor, currency: p.currency, rate },
+          { account: acc.supplier(p.factory.id), side: "debit", minor: p.amountMinor, currency: p.currency, rate },
           { ...moneyLine(p.accountId, p.currency), side: "credit", minor: p.amountMinor, currency: p.currency, rate },
         ],
       },
@@ -516,7 +508,7 @@ export function expensePlan(e: ExpenseDoc, ctx: RuleCtx): DocPlan {
     !e.ownMoney &&
     !e.payLater &&
     e.borneBy === "us" &&
-    e.step === "factory"
+    STORED.step.read(e.step) === "supplier"
   );
   const bill = e.payLater && !staff;
   const from: Line = staff
@@ -524,7 +516,7 @@ export function expensePlan(e: ExpenseDoc, ctx: RuleCtx): DocPlan {
     : bill
       ? { account: "bills", side: "credit", minor: e.amountMinor, currency: e.currency, rate: ownRate }
       : lossOnCancel
-      ? { account: acc.factory(e.supplierId!), side: "credit", minor: e.amountMinor, currency: e.currency, rate: ownRate }
+      ? { account: acc.supplier(e.supplierId!), side: "credit", minor: e.amountMinor, currency: e.currency, rate: ownRate }
       : { ...moneyLine(e.accountId, e.currency), side: "credit", minor: e.amountMinor, currency: e.currency, rate: ownRate };
   const lines: Line[] = [
     { account: acc.expense(e.category), side: "debit", minor: e.amountMinor, currency: e.currency, rate: ownRate },
@@ -542,7 +534,7 @@ export function expensePlan(e: ExpenseDoc, ctx: RuleCtx): DocPlan {
       memo += " (charged to the customer)";
     }
   }
-  if (ctx.expensesOn && o && !o.cancelled && e.borneBy === "factory" && e.supplierId) {
+  if (ctx.expensesOn && o && !o.cancelled && STORED.bearer.read(e.borneBy) === "supplier" && e.supplierId) {
     // Its currency when the supplier is owed in it, else the supplier's first currency (A→Z), as supplierPosition.
     const owedIn = [...(o.supplierCurrencies.get(e.supplierId) ?? [])].sort();
     const target = owedIn.includes(e.currency) ? e.currency : owedIn[0];
@@ -550,7 +542,7 @@ export function expensePlan(e: ExpenseDoc, ctx: RuleCtx): DocPlan {
       const per = liveRate(ctx, target);
       const m = expenseIn({ amountMinor: e.amountMinor, currency: e.currency, rate: String(e.rate) }, target, per);
       if (m !== null && m > 0) {
-        lines.push({ account: acc.factory(e.supplierId), side: "debit", minor: m, currency: target, rate: per, takesRest: true }, recovered);
+        lines.push({ account: acc.supplier(e.supplierId), side: "debit", minor: m, currency: target, rate: per, takesRest: true }, recovered);
         memo += " (the supplier bears it)";
       }
     }
@@ -695,7 +687,7 @@ export function openingPlan(
  * exchange difference (a gain when we got more than it was worth when it was posted, a loss when less).
  */
 export function fxPlan(
-  source: "fx_order" | "fx_factory",
+  source: "fx_order" | "fx_supplier",
   sourceId: string,
   a: { account: string; currency: string; dims: Dims; ref: string; memo: string },
   sums: { minor: Minor; baseMinor: Minor; rows: number; lastDate: ISODate | null },

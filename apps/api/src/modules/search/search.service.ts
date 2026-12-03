@@ -57,7 +57,7 @@ function best<T>(rows: T[], term: string, text: (r: T) => string[]): T[] {
 const PAPER_TAB: Record<string, string> = {
   ...Object.fromEntries(Object.entries(PAPER_PREFIX).map(([kind, prefix]) => [prefix, PAPER_STEP[kind as PaperKind]])),
   // A supplier payment's number (FP-2026-0004-1) and the packing list (PL-2026-0004).
-  FP: "factory",
+  FP: "supplier",
   PL: "packing",
 };
 
@@ -415,6 +415,6 @@ export class SearchService {
     if (order.refNo.toUpperCase() === `${prefix}-${tail}`) return { kind: "orders", label: order.refNo, href: `/orders/${order.id}` };
     const tab = PAPER_TAB[prefix!];
     if (!tab) return null;
-    return { kind: tab === "factory" && prefix === "FP" ? "payments" : "orders", label: t, href: `/orders/${order.id}/${orderTabPath(tab)}` };
+    return { kind: tab === "supplier" && prefix === "FP" ? "payments" : "orders", label: t, href: `/orders/${order.id}/${orderTabPath(tab)}` };
   }
 }

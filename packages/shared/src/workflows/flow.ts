@@ -1,3 +1,4 @@
+import { STORED, withOldKeys } from "../stored-values";
 import type {
   BankContractStatus,
   BankStepKind,
@@ -129,8 +130,8 @@ export function deliveryConditionOf(
 export const SAT_RESULT_LABEL: Record<SatResult, string> = { pending: "Not checked", pass: "Pass", fail: "Fail", not_applicable: "N/A" };
 export const SAT_RESULT_TONE: Record<SatResult, Tone> = { pending: "neutral", pass: "ok", fail: "bad", not_applicable: "neutral" };
 
-export const CLAIM_STATUS_LABEL: Record<ClaimStatus, string> = { open: "Open", with_factory: "With the supplier", resolved: "Resolved", rejected: "Rejected" };
-export const CLAIM_STATUS_TONE: Record<ClaimStatus, Tone> = { open: "bad", with_factory: "warn", resolved: "ok", rejected: "neutral" };
+export const CLAIM_STATUS_LABEL: Record<ClaimStatus, string> = withOldKeys({ open: "Open", with_supplier: "With the supplier", resolved: "Resolved", rejected: "Rejected" }, STORED.claimStatus);
+export const CLAIM_STATUS_TONE: Record<ClaimStatus, Tone> = withOldKeys({ open: "bad", with_supplier: "warn", resolved: "ok", rejected: "neutral" }, STORED.claimStatus);
 
 /** What a site acceptance test usually checks; a new order's SAT list starts from these. */
 export const DEFAULT_SAT_CHECKS = [
@@ -163,25 +164,25 @@ export function bankStepsFor(route: PaymentRoute | null): BankStepKind[] {
   return isBank(route) ? ["sent_to_our_bank", "couriered_to_customer_bank", "copies_to_customer", "customer_paid_bank", "bank_paid_us"] : ["copies_to_customer"];
 }
 
-export const FLOW_STEPS = ["payment", "factory", "production", "shipping", "documents", "delivery"] as const;
+export const FLOW_STEPS = ["payment", "supplier", "production", "shipping", "documents", "delivery"] as const;
 export type FlowStep = (typeof FLOW_STEPS)[number];
 
-export const FLOW_STEP_LABEL: Record<FlowStep, string> = {
+export const FLOW_STEP_LABEL: Record<FlowStep, string> = withOldKeys({
   payment: "Payment",
-  factory: "Purchase order",
+  supplier: "Purchase order",
   production: "Production",
   shipping: "Shipping",
   documents: "Documents & bank",
   delivery: "Delivery & SAT",
-};
+}, STORED.step);
 
 /** The module each step belongs to; with it switched off the step is left out. Payment and the supplier order are always there. */
-export const FLOW_STEP_FEATURE: Partial<Record<FlowStep, PlanFeature>> = {
+export const FLOW_STEP_FEATURE: Partial<Record<FlowStep, PlanFeature>> = withOldKeys({
   production: "production",
   shipping: "shipping",
   documents: "bank_documents",
   delivery: "delivery_sat",
-};
+}, STORED.step);
 
 export type FlowState = "done" | "current" | "todo" | "off";
 
@@ -227,7 +228,7 @@ export function flowSteps(f: FlowFacts, features: readonly string[] | null): Flo
   const done: Record<FlowStep, boolean> = {
     // The route is asked for, never a gate: an order paid (or past Confirmed) has its payment step done.
     payment: f.depositIn || after(f.stage, "confirmed"),
-    factory: f.supplierOrderedOn !== null || after(f.stage, "confirmed"),
+    supplier: f.supplierOrderedOn !== null || after(f.stage, "confirmed"),
     production: (f.production.lines > 0 && f.production.received === f.production.lines) || shippedStage,
     shipping: f.shipments.total > 0 ? f.shipments.arrived === f.shipments.total : f.stage === "done",
     documents: f.documents.required > 0 && f.documents.ready >= f.documents.required && f.bankSteps.done >= f.bankSteps.required,
@@ -235,7 +236,7 @@ export function flowSteps(f: FlowFacts, features: readonly string[] | null): Flo
   };
   const sub: Record<FlowStep, string> = {
     payment: f.depositIn ? (f.route === null ? "Deposit received · route not chosen" : "Deposit received") : f.route === null ? "Choose how the customer pays" : "Waiting for the deposit",
-    factory: f.supplierOrderedOn ? `Ordered ${f.supplierOrderedOn}` : "Place the order with the supplier",
+    supplier: f.supplierOrderedOn ? `Ordered ${f.supplierOrderedOn}` : "Place the order with the supplier",
     production: f.production.lines > 0 && f.production.received === f.production.lines ? "Goods received" : f.readyOn ? `Ready ${f.readyOn}` : "No ready date yet",
     shipping: f.shipments.total
       ? f.shipments.arrived === f.shipments.total

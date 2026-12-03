@@ -1,4 +1,5 @@
 import { Injectable } from "@nestjs/common";
+import { STORED } from "@kebo/shared";
 import type { Prisma } from "@kebo/database";
 import type { Tx } from "../../database/prisma.service";
 
@@ -21,8 +22,9 @@ export class AuditService {
     await tx.auditLog.create({
       data: {
         userId: e.userId,
-        action: e.action,
-        entityType: e.entityType,
+        // A history row is classified the old way until R3b of the rename ("factory_quote", "flow.factory_order").
+        action: STORED.auditAction.write(e.action),
+        entityType: STORED.entityType.write(e.entityType),
         entityId: e.entityId ?? null,
         summary: e.summary,
         oldValues: (e.oldValues ?? undefined) as Prisma.InputJsonValue | undefined,

@@ -62,7 +62,9 @@ enum Priority {
 enum LostReason {
   price_too_high
   no_reply
+  /// Stored until R3c of the rename; supplier_cannot_supply is written from R3b.
   factory_cannot_supply
+  supplier_cannot_supply
   bought_elsewhere
   customer_cancelled
   duplicate_or_spam
@@ -260,7 +262,9 @@ enum SatResult {
 
 enum ClaimStatus {
   open
+  /// Stored until R3c of the rename; with_supplier is written from R3b.
   with_factory
+  with_supplier
   resolved
   rejected
 }

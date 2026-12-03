@@ -10,7 +10,7 @@ import { issueStatementAction, type IssuedStatement } from "@/app/(app)/finance/
 import { emailOutAction } from "@/app/(app)/send-actions";
 
 /** What the activity log puts a statement's email under. */
-const ABOUT: Partial<Record<LedgerPartyKind, string>> = { customer: "customer", factory: "supplier" };
+const ABOUT: Partial<Record<LedgerPartyKind, string>> = { customer: "customer", supplier: "supplier" };
 
 /**
  * The statement of a customer, supplier or person, for the period on screen: "Statement PDF" gives it its number

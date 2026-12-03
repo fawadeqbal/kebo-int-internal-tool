@@ -52,7 +52,7 @@ const linesOf = (o: OrderView, supplier: string) => o.lines.filter((l) => l.type
 export default async function PurchaseOrderPage({ params }: { params: Promise<{ order: string; supplier: string }> }) {
   const { order, supplier } = await params;
   await requirePermission("sourcing.manage");
-  const d = await stageData(order, "factory");
+  const d = await stageData(order, "supplier");
   const { o, flow, now, defaults } = d;
   const [m, pos, rows, people, settings, files] = await Promise.all([
     orderMoneyOf(order),
@@ -263,7 +263,7 @@ export default async function PurchaseOrderPage({ params }: { params: Promise<{ 
 
           {lines.length > 0 ? (
             <Section title="Items" state={`${lines.length} item${lines.length === 1 ? "" : "s"}`}>
-              <OrderLinesView set="factory" lines={lines} label={`${o.refNo} · items to the supplier`} />
+              <OrderLinesView set="supplier" lines={lines} label={`${o.refNo} · items to the supplier`} />
             </Section>
           ) : (
             <EmptySection title="Items" text="This supplier's items are on the order." />

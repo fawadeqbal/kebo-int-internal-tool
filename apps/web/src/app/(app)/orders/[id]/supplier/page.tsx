@@ -42,7 +42,7 @@ export const generateMetadata = orderTitle("Purchase order");
  */
 export default async function OrderSupplier({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const d = await stageData(id, "factory");
+  const d = await stageData(id, "supplier");
   const { me, o, flow, now, defaults } = d;
   const seesMoney = can(me, "sourcing.manage");
   const [m, pos, people, settings] = await Promise.all([
@@ -349,7 +349,7 @@ export default async function OrderSupplier({ params }: { params: Promise<{ id: 
                   <SupplierOrderWindow
                     orderId={o.id}
                     sub={`${po.number} · ${po.supplier.name}`}
-                    action={fieldsAction.bind(null, o.id, "factory")}
+                    action={fieldsAction.bind(null, o.id, "supplier")}
                     today={now}
                     orderNo={orderNo}
                     orderedOn={orderedOn}
@@ -400,7 +400,7 @@ export default async function OrderSupplier({ params }: { params: Promise<{ id: 
 
       {priced.length > 0 && (
         <Section title="Items to the supplier" state={`${priced.length} item${priced.length === 1 ? "" : "s"}`}>
-          <OrderLinesView set="factory" lines={priced} label={`${o.refNo} · items to the supplier`} />
+          <OrderLinesView set="supplier" lines={priced} label={`${o.refNo} · items to the supplier`} />
         </Section>
       )}
 
@@ -456,7 +456,7 @@ export default async function OrderSupplier({ params }: { params: Promise<{ id: 
             title="Payments made"
             state={`${live.length} payment${live.length === 1 ? "" : "s"}`}
             actions={payAny}
-            files={<SectionFiles orderId={o.id} section="factory_payments" canAdd={false} />}
+            files={<SectionFiles orderId={o.id} section="supplier_payments" canAdd={false} />}
           >
             <PaymentsList
               name="Payments made"

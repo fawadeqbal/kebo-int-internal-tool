@@ -1,3 +1,4 @@
+import { STORED, withOldKeys } from "./stored-values";
 import type {
   AttachmentKind,
   Currency,
@@ -54,15 +55,15 @@ export const CHANNEL_LABEL: Record<InquiryChannel, string> = {
 
 export const PRIORITY_LABEL: Record<Priority, string> = { low: "Low", normal: "Normal", high: "High", urgent: "Urgent" };
 
-export const LOST_REASON_LABEL: Record<LostReason, string> = {
+export const LOST_REASON_LABEL: Record<LostReason, string> = withOldKeys({
   price_too_high: "Price too high",
   no_reply: "No reply from customer",
-  factory_cannot_supply: "Supplier can't make it or meet the date",
+  supplier_cannot_supply: "Supplier can't make it or meet the date",
   bought_elsewhere: "Customer bought elsewhere",
   customer_cancelled: "Customer cancelled",
   duplicate_or_spam: "Duplicate or spam",
   other: "Other",
-};
+}, STORED.lostReason);
 
 /** Country "ZZ" means not known yet (e.g. a website inquiry): the screens ask for it. */
 export const UNKNOWN_COUNTRY = "ZZ";
@@ -84,7 +85,7 @@ export const REVISION_STATUS_LABEL: Record<RevisionStatus, string> = {
   not_chosen: "Not chosen",
 };
 
-export const ATTACHMENT_KIND_LABEL: Record<AttachmentKind, string> = { urs: "URS", drawing: "Drawing", photo: "Photo", specification: "Specification", factory_quote: "Supplier offer", other: "Other" };
+export const ATTACHMENT_KIND_LABEL: Record<AttachmentKind, string> = withOldKeys({ urs: "URS", drawing: "Drawing", photo: "Photo", specification: "Specification", supplier_quote: "Supplier offer", other: "Other" }, STORED.attachmentKind);
 
 export const LINE_TYPE_LABEL: Record<LineType, string> = { goods: "Goods", service: "Service", charge: "Charge (freight, fees)" };
 

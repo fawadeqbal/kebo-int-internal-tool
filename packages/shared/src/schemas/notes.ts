@@ -13,7 +13,7 @@ export const NOTE_KIND_LABEL: Record<NoteKind, string> = {
 };
 
 /** The records that have notes. Inquiries keep theirs apart (inquiry_notes), with the same fields. */
-export const NOTE_TARGETS = ["inquiry", "order", "customer", "factory"] as const;
+export const NOTE_TARGETS = ["inquiry", "order", "customer", "supplier"] as const;
 export type NoteTarget = (typeof NOTE_TARGETS)[number];
 
 /** A planned call, visit or meeting. */
@@ -22,7 +22,7 @@ export type FollowUpKind = (typeof FOLLOW_UP_KINDS)[number];
 export const FOLLOW_UP_KIND_LABEL: Record<FollowUpKind, string> = { call: "Call", visit: "Visit", meeting: "Meeting", other: "Other" };
 
 /** The records a follow-up can be on (none: a general one). */
-export const FOLLOW_UP_TARGETS = ["inquiry", "order", "customer", "factory"] as const;
+export const FOLLOW_UP_TARGETS = ["inquiry", "order", "customer", "supplier"] as const;
 export type FollowUpTarget = (typeof FOLLOW_UP_TARGETS)[number];
 
 /** "" and null: not given. */
@@ -183,7 +183,8 @@ export const followUpListQuery = z
     /** Only those for this person. */
     who: z.preprocess(blank, z.uuid().optional()),
     /** Only those on this kind of record ("none": on nothing). */
-    about: z.preprocess(blank, z.enum(["inquiry", "order", "customer", "factory", "none"]).optional()),
+    // "factory": a link from before R3 of the rename (a bookmark keeps it).
+    about: z.preprocess((v) => (v === "factory" ? "supplier" : blank(v)), z.enum(["inquiry", "order", "customer", "supplier", "none"]).optional()),
     ...targets,
     page: z.coerce.number().int().min(1).default(1),
     pageSize: z.coerce.number().int().min(1).max(100).default(100),

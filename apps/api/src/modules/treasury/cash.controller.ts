@@ -138,7 +138,8 @@ class CashController {
     @Param("id", ParseUUIDPipe) id: string,
     @Body(Validate(z.object({ accountId: z.uuid().nullable() }))) body: { accountId: string | null },
   ) {
-    const k = z.enum(["in", "factory", "expense"]).parse(kind);
+    // "factory": an address from a page of before R3 of the rename.
+    const k = z.preprocess((v) => (v === "factory" ? "supplier" : v), z.enum(["in", "supplier", "expense"])).parse(kind);
     return this.cash.setAccount(user, k, id, body.accountId);
   }
 

@@ -1,4 +1,4 @@
-import { isMobileApp, newName, withBareOldNamesToo, withNewNames, withOldNamesToo } from "@kebo/shared";
+import { isMobileApp, newName, withBareOldNamesToo, withNewNames, withOldNamesToo, STORED } from "@kebo/shared";
 
 /**
  * The API's side of the old names (see @kebo/shared old-names): history rows saved before "factory" became
@@ -6,8 +6,11 @@ import { isMobileApp, newName, withBareOldNamesToo, withNewNames, withOldNamesTo
  */
 
 /** A history row as it was saved: its before and after snapshots read with the new names. */
-export const savedHistory = <T extends { oldValues?: unknown; newValues?: unknown }>(row: T): T => ({
+export const savedHistory = <T extends { oldValues?: unknown; newValues?: unknown; entityType?: string; action?: string }>(row: T): T => ({
   ...row,
+  // A row classified before R3 of the rename ("factory_quote", "flow.factory_order") reads as today's.
+  ...(typeof row.entityType === "string" ? { entityType: STORED.entityType.read(row.entityType) } : {}),
+  ...(typeof row.action === "string" ? { action: STORED.auditAction.read(row.action) } : {}),
   ...("oldValues" in row ? { oldValues: withNewNames(row.oldValues) } : {}),
   ...("newValues" in row ? { newValues: withNewNames(row.newValues) } : {}),
 });
@@ -25,12 +28,28 @@ interface NamedResponse {
 
 /**
  * Says it reads the new names. `x-names: supplier`: the compound ones (`supplierId`), the web from 27 Nov.
- * `x-names: supplier.2`: the bare word too (`supplier` for `factory`), the web from step B (28 Nov). No phone build
- * says either yet (the next release will).
+ * `x-names: supplier.2`: the bare word too (`supplier` for `factory`), the web from step B (28 Nov) and the phone
+ * app from 3.0.0-beta.8. `x-names: supplier.3`: the stored values too (R3 of the rename: `supplier_cannot_supply`),
+ * the web from R3a.
  */
 const namesOf = (headers: NamedRequest["headers"]) => String(headers["x-names"] ?? "");
-const knowsNewNames = (headers: NamedRequest["headers"]): boolean => ["supplier", "supplier.2"].includes(namesOf(headers));
-const knowsBareNames = (headers: NamedRequest["headers"]): boolean => namesOf(headers) === "supplier.2";
+const knowsNewNames = (headers: NamedRequest["headers"]): boolean => ["supplier", "supplier.2", "supplier.3"].includes(namesOf(headers));
+const knowsBareNames = (headers: NamedRequest["headers"]): boolean => ["supplier.2", "supplier.3"].includes(namesOf(headers));
+const knowsStoredValues = (headers: NamedRequest["headers"]): boolean => namesOf(headers) === "supplier.3";
+
+/**
+ * R3 of the rename: the one stored value a phone app shows by its own words is a deal's lost reason. An app that does
+ * not say `supplier.3` gets the old value, whose words it knows.
+ */
+export function withLostReasonsAs<T>(as: "old" | "new", value: T, depth = 0): T {
+  if (depth > 64) return value;
+  if (Array.isArray(value)) return value.map((v) => withLostReasonsAs(as, v, depth + 1)) as T;
+  if (value === null || typeof value !== "object" || Object.getPrototypeOf(value) !== Object.prototype) return value;
+  const word = (v: string) => (as === "old" ? STORED.lostReason.old(v) : STORED.lostReason.read(v));
+  return Object.fromEntries(
+    Object.entries(value).map(([k, v]) => [k, k === "lostReason" && typeof v === "string" ? word(v) : withLostReasonsAs(as, v, depth + 1)]),
+  ) as T;
+}
 
 /**
  * Step R1b (28 Nov 2026): the API's addresses say supplier. The old ones are read as the new, from anyone: a phone
@@ -97,6 +116,11 @@ export function oldNames() {
       const compound = !knowsNewNames(req.headers);
       const json = res.json.bind(res);
       res.json = (body: unknown) => json(withBareOldNamesToo(compound ? withOldNamesToo(body) : body));
+    }
+    // Today's web reads either value (stored the old way until R3b): only an app that does not say so is walked.
+    if (!knowsStoredValues(req.headers)) {
+      const json = res.json.bind(res);
+      res.json = (body: unknown) => json(withLostReasonsAs("old", body));
     }
     next();
   };

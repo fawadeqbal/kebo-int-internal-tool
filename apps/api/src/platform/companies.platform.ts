@@ -14,6 +14,7 @@ import {
   type subscriptionPaymentInput,
   PLAN_FEATURE_KEYS,
   planFeatureName,
+  STORED,
   companyOrigin,
   companyLogKind,
   COMPANY_LOG_KINDS,
@@ -44,7 +45,7 @@ export function modulesOffSince(
 ): { feature: string; at: Date | null; by: string | null }[] {
   const offIn = (e: (typeof log)[number]): string[] | null => {
     const d = (e.details as { modules?: { now?: string[] } } | null)?.modules;
-    if (d?.now) return d.now;
+    if (d?.now) return d.now.map((f) => STORED.feature.read(f));
     if (/every module of the plan switched on/.test(e.summary)) return [];
     const m = e.summary.match(/modules switched off: ([^;]*)/);
     if (!m) return null;
@@ -216,10 +217,10 @@ export class PlatformCompaniesService {
       /** The company's own details (its Settings → Company), read-only here. */
       profile,
       /** Modules: what the plan includes (null: no plan, every one) and what is switched off for this company. */
-      planFeatures: c.plan ? c.plan.features : null,
-      featuresOff: c.featuresOff,
+      planFeatures: c.plan ? c.plan.features.map((f) => STORED.feature.read(f)) : null,
+      featuresOff: c.featuresOff.map((f) => STORED.feature.read(f)),
       /** When and by whom each module now off was switched off (from the platform log). */
-      modulesOff: modulesOffSince(c.featuresOff, moduleLog),
+      modulesOff: modulesOffSince(c.featuresOff.map((f) => STORED.feature.read(f)), moduleLog),
       activity,
       logCount,
       payments: payments.map((p) => ({
@@ -382,12 +383,14 @@ export class PlatformCompaniesService {
     if (input.contactPhone !== undefined) data.contactPhone = input.contactPhone;
     if (input.notes !== undefined) data.notes = input.notes;
     if (input.featuresOff !== undefined) {
-      const before = c.featuresOff ?? [];
+      const before = (c.featuresOff ?? []).map((f) => STORED.feature.read(f));
       const off = [...new Set(input.featuresOff)];
       const changed = off.length !== before.length || off.some((f) => !before.includes(f));
       if (changed) {
-        data.featuresOff = off;
-        modules = { off: off.filter((f) => !before.includes(f)), on: before.filter((f) => !(off as string[]).includes(f)), now: off };
+        data.featuresOff = off.map((f) => STORED.feature.write(f));
+        // Kept in the platform log as stored (the old key until R3b of the rename).
+        const kept = (list: readonly string[]) => list.map((f) => STORED.feature.write(f));
+        modules = { off: kept(off.filter((f) => !before.includes(f))), on: kept(before.filter((f) => !(off as string[]).includes(f))), now: kept(off) };
         said.push(off.length ? `modules switched off: ${off.map((f) => planFeatureName(f).toLowerCase()).join(", ")}` : "every module of the plan switched on");
       }
     }

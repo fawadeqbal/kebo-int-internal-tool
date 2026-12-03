@@ -172,7 +172,7 @@ function payload(s: QuoteState, convertible?: boolean) {
     leadTime: days === null ? s.leadTime : null,
     moq: s.moq,
     paymentTerms: s.paymentTerms,
-    paymentParts: partsPayload(s.parts, "factory"),
+    paymentParts: partsPayload(s.parts, "supplier"),
     warranty: s.warranty,
     warrantyMonths: wholeOrNull(s.warrantyMonths),
     warrantyFrom: s.warrantyFrom,
@@ -233,7 +233,7 @@ export function SupplierPicker({
   const known = value ? asked.find((a) => a.id === value.id) : undefined;
   return (
     <Picker<AskedSupplier>
-      inputId="factory"
+      inputId="supplier"
       placeholder="Search suppliers"
       listLabel="Suppliers"
       icon={<Factory />}
@@ -259,12 +259,12 @@ export function SupplierPicker({
  * The offer's steps (design 18 Nov, the inquiry's rules): Supplier (who sent it, when, and their paper) · Prices (the
  * currency and tax above the lines) · Delivery & payment · Warranty & conditions, then Review (a new offer) or Changes (an edit).
  */
-export type OfferStep = "factory" | "prices" | "terms" | "conditions" | "review" | "changes";
+export type OfferStep = "supplier" | "prices" | "terms" | "conditions" | "review" | "changes";
 /** The offer's parts: the steps that hold its fields, and its page's boxes. */
 export type OfferPart = Exclude<OfferStep, "review" | "changes">;
-export const OFFER_PART_LABEL: Record<OfferPart, string> = { factory: "Supplier", prices: "Prices", terms: "Delivery & payment", conditions: "Warranty & conditions" };
+export const OFFER_PART_LABEL: Record<OfferPart, string> = { supplier: "Supplier", prices: "Prices", terms: "Delivery & payment", conditions: "Warranty & conditions" };
 const STEP_ICON: Record<OfferStep, typeof Factory> = {
-  factory: Factory,
+  supplier: Factory,
   prices: Tag,
   terms: Truck,
   conditions: ShieldCheck,
@@ -283,20 +283,20 @@ export function offerChanges(a: QuoteState, b: QuoteState): OfferChange[] {
     const r = Number(x.taxRate || 0);
     return r > 0 ? `${r}% ${x.taxIncluded ? "included" : "added"}` : "no tax";
   };
-  const lead = (x: QuoteState) => (x.leadDays.trim() ? leadWords(Number(x.leadDays) || 0, x.leadFrom, "factory") : x.leadTime.trim() );
+  const lead = (x: QuoteState) => (x.leadDays.trim() ? leadWords(Number(x.leadDays) || 0, x.leadFrom, "supplier") : x.leadTime.trim() );
   const plan = (x: QuoteState) => (x.parts.length ? x.parts.map((p) => `${p.share}%`).join(" / ") : "");
   const warranty = (x: QuoteState) => (x.warrantyMonths.trim() ? `${x.warrantyMonths.trim()} months from ${WARRANTY_FROM_LABEL[x.warrantyFrom]}` : "");
   const all: (OfferChange & { same: boolean })[] = [
-    { key: "factory", label: "Supplier", from: a.supplier?.name ?? "", to: b.supplier?.name ?? "", part: "factory", same: (a.supplier?.id ?? a.supplier?.name) === (b.supplier?.id ?? b.supplier?.name) },
-    { key: "receivedOn", label: "Received on", from: day(a.receivedOn), to: day(b.receivedOn), part: "factory", same: a.receivedOn === b.receivedOn },
-    { key: "validUntil", label: "Valid until", from: day(a.validUntil), to: day(b.validUntil), part: "factory", same: a.validUntil === b.validUntil },
-    { key: "reference", label: "Their reference", from: short(a.reference), to: short(b.reference), part: "factory", same: a.reference.trim() === b.reference.trim() },
+    { key: "supplier", label: "Supplier", from: a.supplier?.name ?? "", to: b.supplier?.name ?? "", part: "supplier", same: (a.supplier?.id ?? a.supplier?.name) === (b.supplier?.id ?? b.supplier?.name) },
+    { key: "receivedOn", label: "Received on", from: day(a.receivedOn), to: day(b.receivedOn), part: "supplier", same: a.receivedOn === b.receivedOn },
+    { key: "validUntil", label: "Valid until", from: day(a.validUntil), to: day(b.validUntil), part: "supplier", same: a.validUntil === b.validUntil },
+    { key: "reference", label: "Their reference", from: short(a.reference), to: short(b.reference), part: "supplier", same: a.reference.trim() === b.reference.trim() },
     { key: "currency", label: "Currency", from: a.currency.toUpperCase(), to: b.currency.toUpperCase(), part: "prices", same: a.currency.trim().toUpperCase() === b.currency.trim().toUpperCase() },
     { key: "tax", label: "Tax", from: tax(a), to: tax(b), part: "prices", same: tax(a) === tax(b) },
     { key: "basis", label: "Incoterm", from: a.basis , to: b.basis , part: "terms", same: a.basis === b.basis },
     { key: "basisPlace", label: b.basis === "EXW" ? "Town" : "Port", from: short(a.basisPlace), to: short(b.basisPlace), part: "terms", same: a.basisPlace.trim() === b.basisPlace.trim() },
     { key: "lead", label: "Lead time", from: lead(a), to: lead(b), part: "terms", same: lead(a) === lead(b) },
-    { key: "parts", label: "Payment", from: plan(a), to: plan(b), part: "terms", same: JSON.stringify(partsPayload(a.parts, "factory")) === JSON.stringify(partsPayload(b.parts, "factory")) },
+    { key: "parts", label: "Payment", from: plan(a), to: plan(b), part: "terms", same: JSON.stringify(partsPayload(a.parts, "supplier")) === JSON.stringify(partsPayload(b.parts, "supplier")) },
     { key: "paymentTerms", label: "Payment note", from: short(a.paymentTerms), to: short(b.paymentTerms), part: "terms", same: a.paymentTerms.trim() === b.paymentTerms.trim() },
     { key: "warrantyMonths", label: "Warranty", from: warranty(a), to: warranty(b), part: "conditions", same: warranty(a) === warranty(b) },
     { key: "warranty", label: "What it covers", from: short(a.warranty), to: short(b.warranty), part: "conditions", same: a.warranty.trim() === b.warranty.trim() },
@@ -411,7 +411,7 @@ export function OfferHeaderForm({
   const newSupplier = useRef<{ save: () => void } | null>(null);
   const set = <K extends keyof QuoteState>(k: K, v: QuoteState[K]) => setS((st) => ({ ...st, [k]: v }));
   const STEPS = OFFER_STEPS.filter((x) => x.key !== (create ? "changes" : "review"));
-  const [stepOwn, setStepOwn] = useState<OfferStep>(startStep ?? (create ? "factory" : "prices"));
+  const [stepOwn, setStepOwn] = useState<OfferStep>(startStep ?? (create ? "supplier" : "prices"));
   const step = stepAsked ?? stepOwn;
   const setStep = onStep ?? setStepOwn;
   const at = Math.max(0, STEPS.findIndex((x) => x.key === step));
@@ -442,7 +442,7 @@ export function OfferHeaderForm({
   const changesIn = (k: OfferStep) =>
     k === "changes"
       ? total
-      : fieldChanges.filter((c) => c.part === k).length + (k === "prices" ? linesChanges.length : 0) + (k === "factory" ? filesAdded.length : 0);
+      : fieldChanges.filter((c) => c.part === k).length + (k === "prices" ? linesChanges.length : 0) + (k === "supplier" ? filesAdded.length : 0);
   const [why, setWhy] = useState("");
   const needWhy = !create && counts.changed > 0;
   // Something changed: Save asks why, once, in a sheet (canvas board "Why the change? at Save").
@@ -477,8 +477,8 @@ export function OfferHeaderForm({
         ? { taxIncluded: start.taxIncluded, taxRate: start.taxRate }
         : k === "lead"
           ? { leadDays: start.leadDays, leadFrom: start.leadFrom, leadTime: start.leadTime }
-          : // The supplier's change keeps its stored key, "factory" (kept in the offer's history; R3 renames it).
-            k === "factory"
+          : // The supplier's change (its key in history saved before R3 of the rename: "factory").
+            k === "supplier"
             ? { supplier: start.supplier }
             : k === "warrantyMonths"
             ? { warrantyMonths: start.warrantyMonths, warrantyFrom: start.warrantyFrom }
@@ -518,7 +518,7 @@ export function OfferHeaderForm({
   const warrantyWordsWere = quote && quote.warrantyMonths === null && quote.warranty && parseWarranty(quote.warranty) ? quote.warranty : null;
 
   // The one steps footer (StepsFooter): ‹ Back (or a note), Cancel, a quiet jump, Next — or the strong save.
-  const footer = step === "factory" && adding !== null ? (
+  const footer = step === "supplier" && adding !== null ? (
     <StepsFooter
       cancel={false}
       onBack={() => setAdding(null)}
@@ -607,7 +607,7 @@ export function OfferHeaderForm({
               label: x.label,
               icon: STEP_ICON[x.key],
               // Ticked only when it has what Save needs: a supplier, a plan that adds up (review 24 Nov, S-08).
-              done: create && k < at && !(x.key === "factory" ? !s.supplier : x.key === "terms" ? !!partsBad : false),
+              done: create && k < at && !(x.key === "supplier" ? !s.supplier : x.key === "terms" ? !!partsBad : false),
               count: create ? undefined : changesIn(x.key) || undefined,
               apart: x.key === "review" || x.key === "changes",
             }))}
@@ -620,7 +620,7 @@ export function OfferHeaderForm({
             {/* A refused field on another part: every step, at that one. */}
             <JumpToError st={st} onJump={setStep} />
 
-            {step === "factory" && adding !== null && (
+            {step === "supplier" && adding !== null && (
               <NewSupplierForm
                 initialName={adding}
                 add={quickSupplierAction}
@@ -636,17 +636,17 @@ export function OfferHeaderForm({
                 }}
               />
             )}
-            {step === "factory" && adding === null && (
+            {step === "supplier" && adding === null && (
               <PanelSection quiet title="Who sent it, and when" first className={grid}>
                 <Field
                   label="Supplier"
-                  htmlFor="factory"
+                  htmlFor="supplier"
                   required
                   error={st.errors?.supplierId ?? st.errors?.newSupplierName}
-                  className={cn("md:col-span-2", changedField("factory"))}
+                  className={cn("md:col-span-2", changedField("supplier"))}
                 >
                   <SupplierPicker value={s.supplier} search={searchSuppliers} asked={asked} error={st.errors?.supplierId} onChange={(f) => set("supplier", f)} onNew={setAdding} contact={addedContact} />
-                  {changedNote("factory")}
+                  {changedNote("supplier")}
                 </Field>
                 <Field label="Received on" htmlFor="receivedOn" required error={st.errors?.receivedOn} className={changedField("receivedOn")}>
                   <Input id="receivedOn" type="date" value={s.receivedOn} max={today} onChange={(e) => set("receivedOn", e.target.value)} />
@@ -748,7 +748,7 @@ export function OfferHeaderForm({
                     id="leadDays"
                     label="Lead time"
                     className={cn("md:col-span-2", changedField("lead"))}
-                    side="factory"
+                    side="supplier"
                     days={s.leadDays}
                     from={s.leadFrom}
                     onDays={(v) => set("leadDays", v)}
@@ -775,7 +775,7 @@ export function OfferHeaderForm({
                     <PartsField
                       id="fq-parts"
                       idPrefix="fq-part"
-                      side="factory"
+                      side="supplier"
                       rows={s.parts}
                       onChange={(rows) => set("parts", rows)}
                       presets={OFFER_PRESETS}
@@ -829,7 +829,7 @@ export function OfferHeaderForm({
             {step === "review" && (
               <div className="flex flex-col gap-3.5">
                 <div className="grid gap-3.5 md:grid-cols-2 md:items-start">
-                  <ReviewBox title="Supplier" onEdit={() => setStep("factory")}>
+                  <ReviewBox title="Supplier" onEdit={() => setStep("supplier")}>
                     <Facts
                       rows={[
                         ["Supplier", s.supplier?.name ?? <span className="font-semibold text-bad">Not chosen yet</span>],
@@ -844,7 +844,7 @@ export function OfferHeaderForm({
                     <Facts
                       rows={[
                         ["Delivery", s.basis ? basisText(s.basis, s.basisPlace) : "—"],
-                        ["Lead time", daysTyped ? leadWords(Number(s.leadDays) || 0, s.leadFrom, "factory") : s.leadTime || "—"],
+                        ["Lead time", daysTyped ? leadWords(Number(s.leadDays) || 0, s.leadFrom, "supplier") : s.leadTime || "—"],
                         ["Payment", s.parts.length ? s.parts.map((p) => `${p.share}%`).join(" / ") : "—"],
                         ["Payment note", s.paymentTerms.trim() || "—"],
                       ]}
@@ -995,7 +995,7 @@ function TaxChoice({ id, included, rate, onChange }: { id: string; included: boo
 }
 
 const OFFER_STEPS: { key: OfferStep; label: string }[] = [
-  { key: "factory", label: "Supplier" },
+  { key: "supplier", label: "Supplier" },
   { key: "prices", label: "Prices" },
   { key: "terms", label: "Delivery & payment" },
   { key: "conditions", label: "Warranty & conditions" },
@@ -1005,11 +1005,11 @@ const OFFER_STEPS: { key: OfferStep; label: string }[] = [
 
 /** Where each field the API can refuse is typed. */
 const FIELD_STEP: Record<string, OfferStep> = {
-  supplierId: "factory",
-  newSupplierName: "factory",
-  reference: "factory",
-  receivedOn: "factory",
-  validUntil: "factory",
+  supplierId: "supplier",
+  newSupplierName: "supplier",
+  reference: "supplier",
+  receivedOn: "supplier",
+  validUntil: "supplier",
   currency: "prices",
   convertPrices: "prices",
   taxRate: "prices",

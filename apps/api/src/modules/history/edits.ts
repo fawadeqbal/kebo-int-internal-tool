@@ -1,7 +1,7 @@
 import { Body, Controller, Get, HttpCode, Injectable, Post, Query } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import { z } from "zod";
-import { can, editCardLabel, newNames } from "@kebo/shared";
+import { can, editCardLabel, newNames, STORED } from "@kebo/shared";
 import { DomainError, ForbiddenError, NotFoundError } from "@kebo/utils";
 import { isSupplier } from "@kebo/database";
 import { PrismaService } from "../../database/prisma.service";
@@ -14,11 +14,12 @@ import { orderAccess } from "../../common/auth/order-access";
 import { savedHistory } from "../../common/names/old-names";
 
 /** The records whose cards count their edits (their history shows them too). */
-const EDIT_TYPES = ["inquiry", "factory_quote", "quotation", "order", "customer", "factory"] as const;
+const EDIT_TYPES = ["inquiry", "supplier_quote", "quotation", "order", "customer", "supplier"] as const;
 type EditType = (typeof EDIT_TYPES)[number];
 
 export const editInput = z.object({
-  type: z.enum(EDIT_TYPES),
+  // A page from before R3 of the rename says "factory_quote" / "factory".
+  type: z.preprocess(STORED.entityType.input, z.enum(EDIT_TYPES)),
   id: z.uuid("Unknown record"),
   /** The card on the record ("items", "lines.packing", "shipment"…). */
   card: z.string().trim().min(1).max(60),
@@ -33,7 +34,7 @@ export const editInput = z.object({
   lines: z.record(z.string().trim().max(80), z.array(z.string().trim().max(300)).max(20)).optional(),
 });
 export type EditInput = z.infer<typeof editInput>;
-const editQuery = z.object({ type: z.enum(EDIT_TYPES), id: z.uuid("Unknown record") });
+const editQuery = z.object({ type: z.preprocess(STORED.entityType.input, z.enum(EDIT_TYPES)), id: z.uuid("Unknown record") });
 
 const FIRST = "card.first";
 const EDIT = "card.edit";
@@ -56,7 +57,7 @@ export class EditsService {
     const found =
       type === "inquiry"
         ? await db.inquiry.findFirst({ where: { id, deletedAt: null, ...inquiryAccess(user) }, select: { id: true } })
-        : type === "factory_quote"
+        : type === "supplier_quote"
           ? can(user, "sourcing.manage")
             ? await db.supplierQuote.findFirst({ where: { id, inquiry: { deletedAt: null, ...inquiryAccess(user) } }, select: { id: true } })
             : null
@@ -64,13 +65,13 @@ export class EditsService {
             ? await db.quotationRevision.findFirst({ where: { id, quotation: { inquiry: { deletedAt: null, ...inquiryAccess(user) } } }, select: { id: true } })
             : type === "order"
               ? await db.order.findFirst({ where: { id, ...orderAccess(user) }, select: { id: true } })
-              : type === "factory"
+              : type === "supplier"
                 ? can(user, "sourcing.manage")
                   ? await db.party.findFirst({ where: { id, ...isSupplier }, select: { id: true } })
                   : null
                 : await db.party.findFirst({ where: { id }, select: { id: true } });
     if (!found) {
-      if ((type === "factory_quote" || type === "factory") && !can(user, "sourcing.manage")) throw new ForbiddenError("You cannot see supplier prices.");
+      if ((type === "supplier_quote" || type === "supplier") && !can(user, "sourcing.manage")) throw new ForbiddenError("You cannot see supplier prices.");
       throw new NotFoundError("Record");
     }
   }
@@ -81,7 +82,15 @@ export class EditsService {
     return this.prisma.tx(async (tx) => {
       const n =
         input.kind === "edit"
-          ? (await tx.auditLog.count({ where: { entityType: input.type, entityId: input.id, action: EDIT, newValues: { path: ["card"], equals: input.card } } })) + 1
+          ? (await tx.auditLog.count({
+              where: {
+                entityType: { in: STORED.entityType.forms(input.type) },
+                entityId: input.id,
+                action: EDIT,
+                // A card saved before R3 of the rename says "offer.factory".
+                OR: STORED.editCard.forms(input.card).map((card) => ({ newValues: { path: ["card"], equals: card } })),
+              },
+            })) + 1
           : 0;
       await this.audit.record(tx, {
         userId: user.id,
@@ -93,7 +102,8 @@ export class EditsService {
           input.kind === "edit"
             ? `${editCardLabel(input.card)} edited (edit ${n})${input.changes.length ? `: ${input.changes[0]}${input.changes.length > 1 ? `, and ${input.changes.length - 1} more` : ""}` : ""}`
             : `${editCardLabel(input.card)} first saved`,
-        newValues: { card: input.card, n, changes: input.changes, keys: input.keys, ...(input.lines ? { lines: input.lines } : {}) },
+        // Stored the old way until R3b of the rename.
+        newValues: { card: STORED.editCard.write(input.card), n, changes: input.changes, keys: input.keys, ...(input.lines ? { lines: input.lines } : {}) },
         reason: input.reason,
       });
       return { card: input.card, n };
@@ -105,7 +115,7 @@ export class EditsService {
     await this.check(user, type, id);
     const rows = (
       await this.prisma.db.auditLog.findMany({
-      where: { entityType: type, entityId: id, action: { in: [FIRST, EDIT] } },
+      where: { entityType: { in: STORED.entityType.forms(type) }, entityId: id, action: { in: [FIRST, EDIT] } },
       orderBy: { createdAt: "desc" },
       include: { user: { select: { id: true, name: true } } },
     })
@@ -122,7 +132,7 @@ export class EditsService {
     for (const r of rows) {
       const v = (r.newValues ?? {}) as { card?: string; n?: number; changes?: string[]; keys?: string[]; lines?: Record<string, string[]> };
       if (!v.card) continue;
-      const c = (cards[v.card] ??= { count: 0, first: null, edits: [], keys: {} });
+      const c = (cards[STORED.editCard.read(v.card)] ??= { count: 0, first: null, edits: [], keys: {} });
       if (r.action === FIRST) {
         c.first = { by: r.user?.name ?? null, at: r.createdAt.toISOString() };
         continue;

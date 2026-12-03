@@ -1,55 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { decimalToMinor, livePart, fromDbDate, fromDbDateOrNull, toDbDate, toDbDateOrNull, type Prisma, routeOf, termsSelect, type WithTerms } from "@kebo/database";
-import {
-  bankStepsFor,
-  BANK_STEP_LABEL,
-  can,
-  CLAIM_STATUS_LABEL,
-  documentDone,
-  DEFAULT_SAT_CHECKS,
-  deliveryConditionOf,
-  flowSteps,
-  ORDER_DOCUMENT_LABEL,
-  portsOf,
-  appMakesDocument,
-  PAYMENT_ROUTE_SHORT,
-  balanceWhenOf,
-  lcChecksLine,
-  documentsInUse,
-  routeFromQuotation,
-  routeSummary,
-  type BankContractInput,
-  type BankStepInput,
-  type BankStepKind,
-  type ClaimStatus,
-  type FlowFacts,
-  type OrderStage,
-  type SatResult,
-  type ShipMode,
-  type ShipmentStatus,
-  type ClaimInput,
-  type ClaimUpdateInput,
-  type DeliveryAllGoodInput,
-  type DeliveryInput,
-  type SatAllPassedInput,
-  type SupplierOrderInput,
-  type OrderDocumentInput,
-  type OrderDocumentKind,
-  type OrderDocumentStatus,
-  type OrderDocumentUpdateInput,
-  type PaymentRouteInput,
-  type Permission,
-  type PlanFeature,
-  type SatInput,
-  type ShipmentInput,
-  type ShipmentUpdateInput,
-  type SendPurchaseOrderInput,
-  type SupplierTermsInput,
-  leadWords,
-  warrantyLine,
-  shipmentIn,
-  shipmentLeft,
-} from "@kebo/shared";
+import { bankStepsFor, BANK_STEP_LABEL, can, CLAIM_STATUS_LABEL, documentDone, DEFAULT_SAT_CHECKS, deliveryConditionOf, flowSteps, ORDER_DOCUMENT_LABEL, portsOf, appMakesDocument, PAYMENT_ROUTE_SHORT, balanceWhenOf, lcChecksLine, documentsInUse, routeFromQuotation, routeSummary, type BankContractInput, type BankStepInput, type BankStepKind, type ClaimStatus, type FlowFacts, type OrderStage, type SatResult, type ShipMode, type ShipmentStatus, type ClaimInput, type ClaimUpdateInput, type DeliveryAllGoodInput, type DeliveryInput, type SatAllPassedInput, type SupplierOrderInput, type OrderDocumentInput, type OrderDocumentKind, type OrderDocumentStatus, type OrderDocumentUpdateInput, type PaymentRouteInput, type Permission, type PlanFeature, type SatInput, type ShipmentInput, type ShipmentUpdateInput, type SendPurchaseOrderInput, type SupplierTermsInput, leadWords, warrantyLine, shipmentIn, shipmentLeft, STORED } from "@kebo/shared";
 import { fromMinor } from "@kebo/money";
 import { addDays, daysBetween, DomainError, ForbiddenError, GateError, NotFoundError } from "@kebo/utils";
 import { PrismaService, type Tx } from "../../database/prisma.service";
@@ -76,7 +27,7 @@ import { ShipmentCosts } from "../money/shipment-costs.service";
 const num = (d: Prisma.Decimal | null) => (d === null ? null : Number(d));
 
 type FlowAction =
-  "route" | "bank_contract" | "factory_order" | "purchase_order" | "production" | "shipment" | "document" | "bank_step" | "delivery" | "sat" | "claim";
+  "route" | "bank_contract" | "supplier_order" | "purchase_order" | "production" | "shipment" | "document" | "bank_step" | "delivery" | "sat" | "claim";
 
 /** The words an order's history says when what was agreed with a supplier changes (and counts them by). */
 export const SUPPLIER_TERMS_CHANGED = "what was agreed with";
@@ -100,7 +51,8 @@ interface FlowRows {
   documents: { kind: OrderDocumentKind; status: OrderDocumentStatus }[];
   bankSteps: { step: BankStepKind }[];
   satChecks: { result: SatResult }[];
-  claims: { status: ClaimStatus }[];
+  // As stored: "with_factory" until R3c of the rename.
+  claims: { status: string }[];
 }
 
 /** Why a kind the app makes is not recorded by hand. */
@@ -152,7 +104,7 @@ export function factsOf(o: FlowRows, depositIn: boolean, papersOff: readonly str
       failed: o.satChecks.filter((c) => c.result === "fail").length,
       doneOn: fromDbDateOrNull(o.delivery?.satDoneOn),
     },
-    openClaims: o.claims.filter((c) => c.status === "open" || c.status === "with_factory").length,
+    openClaims: o.claims.filter((c) => c.status === "open" || STORED.claimStatus.read(c.status) === "with_supplier").length,
   };
 }
 
@@ -349,14 +301,14 @@ export class FlowService {
       id: c.id,
       title: c.title,
       detail: c.detail,
-      status: c.status,
-      statusLabel: CLAIM_STATUS_LABEL[c.status],
+      status: STORED.claimStatus.read(c.status) as ClaimStatus,
+      statusLabel: CLAIM_STATUS_LABEL[STORED.claimStatus.read(c.status) as ClaimStatus],
       openedOn: fromDbDate(c.openedOn),
       resolvedOn: fromDbDateOrNull(c.resolvedOn),
       resolution: c.resolution,
       amount: c.amount === null ? null : c.amount.toFixed(2),
       currency: c.currency,
-      bearer: c.bearer,
+      bearer: STORED.bearer.read(c.bearer),
     }));
     const steps = flowSteps(factsOf(o, depositIn, settings.papers.off), features);
 
@@ -668,7 +620,7 @@ export class FlowService {
             : "their order no. cleared"
           : null,
       ].filter(Boolean);
-      await this.log(tx, user, id, "factory_order", `${o.refNo}: ${parts.join(", ") || "purchase order saved"}`, was, input);
+      await this.log(tx, user, id, "supplier_order", `${o.refNo}: ${parts.join(", ") || "purchase order saved"}`, was, input);
       // Ordered from the supplier: the order is in production.
       return input.supplierOrderedOn && ordered ? this.orders.followFlow(tx, user, id, "in_production", "ordered from the supplier") : null;
     });
@@ -813,7 +765,7 @@ export class FlowService {
       const warrantyFrom = next.warrantyMonths === null ? null : (next.warrantyFrom ?? "shipment");
       const same = (a: unknown, b: unknown) => (a ?? null) === (b ?? null) || (typeof a === "string" && typeof b === "string" && a.trim() === b.trim());
       const q = was.offered;
-      const lead = (d: number | null, f: string | null) => (d === null ? "none" : leadWords(d, f, "factory"));
+      const lead = (d: number | null, f: string | null) => (d === null ? "none" : leadWords(d, f, "supplier"));
       const now: { what: string; fromOffer: boolean }[] = [];
       if (!same(next.basis, was.basis) || !same(next.basisPlace, was.basisPlace))
         now.push({ what: `basis ${[next.basis, next.basisPlace].filter(Boolean).join(" ") || "none"}`, fromOffer: !same(next.basis, q.basis) || !same(next.basisPlace, q.basisPlace) });
@@ -831,7 +783,7 @@ export class FlowService {
       const differs = now.filter((c) => c.fromOffer).map((c) => c.what);
       // Sent: the purchase order's own day, or (before it was kept) the day the order went to the supplier.
       const sent = po.sentOn ?? o.supplierOrderedOn;
-      const reason = sent && differs.length ? requireReason(input.reason, "factory_terms", `what was agreed with ${po.supplier.name} changes from their offer`) : input.reason;
+      const reason = sent && differs.length ? requireReason(input.reason, "supplierTerms", `what was agreed with ${po.supplier.name} changes from their offer`) : input.reason;
       await tx.purchaseOrder.update({
         where: { id: poId },
         data: {
@@ -850,7 +802,7 @@ export class FlowService {
       });
       const snap = (t: { basis: string | null; basisPlace: string | null; leadDays: number | null; leadFrom: string | null; warrantyMonths: number | null; warrantyFrom: string | null; warranty: string | null; paymentNote: string | null; moq: string | null; notes: string | null }) => ({
         basis: [t.basis, t.basisPlace].filter(Boolean).join(" ") || null,
-        leadTime: t.leadDays === null ? null : leadWords(t.leadDays, t.leadFrom, "factory"),
+        leadTime: t.leadDays === null ? null : leadWords(t.leadDays, t.leadFrom, "supplier"),
         warranty: warrantyLineOf(t),
         paymentNote: t.paymentNote,
         moq: t.moq,
@@ -858,12 +810,12 @@ export class FlowService {
       });
       await this.audit.record(tx, {
         userId: user.id,
-        action: "flow.factory_order",
+        action: "flow.supplier_order",
         entityType: "order",
         entityId: id,
         summary: `${po.number}: ${SUPPLIER_TERMS_CHANGED} ${po.supplier.name} changed (${now.map((c) => c.what).join(", ")})`,
-        oldValues: { ...snap(was), step: "factory" },
-        newValues: { ...snap({ ...next, leadFrom, warrantyFrom }), step: "factory" },
+        oldValues: { ...snap(was), step: STORED.step.write("supplier") },
+        newValues: { ...snap({ ...next, leadFrom, warrantyFrom }), step: STORED.step.write("supplier") },
         reason: reason ?? null,
       });
     });
@@ -1441,7 +1393,7 @@ export class FlowService {
           openedOn: toDbDate(input.openedOn ?? this.clock.today()),
           amount: input.amount ?? null,
           currency: input.amount !== null && input.amount !== undefined ? o.currency : null,
-          bearer: input.bearer ?? null,
+          bearer: STORED.bearer.write(input.bearer ?? null),
         },
       });
       await this.log(tx, user, id, "claim", `${o.refNo}: claim opened: ${input.title}`, undefined, input);
@@ -1455,8 +1407,8 @@ export class FlowService {
     await this.prisma.tx(async (tx) => {
       const o = await this.lockOrder(tx, user, orderId);
       const before = await tx.orderClaim.findUniqueOrThrow({ where: { id: claimId } });
-      const status = input.status ?? before.status;
-      const closing = (status === "resolved" || status === "rejected") && before.status !== status;
+      const status = input.status ?? (STORED.claimStatus.read(before.status) as ClaimStatus);
+      const closing = (status === "resolved" || status === "rejected") && STORED.claimStatus.read(before.status) !== status;
       const resolution = input.resolution !== undefined ? input.resolution : before.resolution;
       if (closing && !resolution) throw new DomainError("Say how the claim was settled.");
       const resolvedOn =
@@ -1464,7 +1416,7 @@ export class FlowService {
           ? input.resolvedOn
           : closing
             ? this.clock.today()
-            : status === "open" || status === "with_factory"
+            : status === "open" || status === "with_supplier"
               ? null
               : fromDbDateOrNull(before.resolvedOn);
       if (resolvedOn && resolvedOn < fromDbDate(before.openedOn)) throw new DomainError("A claim cannot be settled before it was opened.");
@@ -1474,8 +1426,8 @@ export class FlowService {
           ...(input.title !== undefined && { title: input.title }),
           ...(input.detail !== undefined && { detail: input.detail }),
           ...(input.amount !== undefined && { amount: input.amount, currency: input.amount === null ? null : (before.currency ?? o.currency) }),
-          ...(input.bearer !== undefined && { bearer: input.bearer }),
-          status,
+          ...(input.bearer !== undefined && { bearer: STORED.bearer.write(input.bearer) }),
+          status: STORED.claimStatus.write(status),
           resolution,
           resolvedOn: toDbDateOrNull(resolvedOn),
         },
@@ -1598,7 +1550,7 @@ export class FlowService {
     const ci = (v: string) => ({ equals: v.trim(), mode: "insensitive" as const });
 
     // The forwarder: same port pair first, then the same supplier.
-    let forwarder: { name: string; refNo: string; why: "route" | "factory" } | null = null;
+    let forwarder: { name: string; refNo: string; why: "route" | "supplier" } | null = null;
     if (has("shipping")) {
       // Shipment 1's ports, else what the terms give (E/F terms load at the place, C/D terms discharge there).
       const { portOfLoading: pol, portOfDischarge: pod } = portsOf(o, o.shipments[0]);
@@ -1621,7 +1573,7 @@ export class FlowService {
             })
           : null;
       const hit = byRoute ?? bySupplier;
-      if (hit?.forwarder) forwarder = { name: hit.forwarder, refNo: hit.order.refNo, why: byRoute ? "route" : "factory" };
+      if (hit?.forwarder) forwarder = { name: hit.forwarder, refNo: hit.order.refNo, why: byRoute ? "route" : "supplier" };
     }
 
     // The banks of this customer's last LC or bank contract.

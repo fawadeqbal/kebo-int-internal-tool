@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { livePurchase, decimalToMinor, fromDbDate, toDbDate, type Prisma } from "@kebo/database";
 import { formatMinor, fromMinor, roundHalfAway, toMinor, type Minor } from "@kebo/money";
-import { can, LOST_REASON_LABEL, type LostReason } from "@kebo/shared";
+import { can, LOST_REASON_LABEL, type LostReason, STORED } from "@kebo/shared";
 import { daysBetween, ForbiddenError, lastMonths, monthStart, type ISODate } from "@kebo/utils";
 import { PrismaService } from "../../database/prisma.service";
 import { Clock } from "../../common/time/clock.service";
@@ -139,7 +139,7 @@ export class LeaksService {
     const reasons = new Map<string, { deals: number; spent: number }>();
     const lostRows = lost.map((d) => {
       const spent = spentOn.get(d.id)?.all ?? 0;
-      const key = d.lostReason ?? "not_said";
+      const key = STORED.lostReason.read(d.lostReason) ?? "not_said";
       const r = reasons.get(key) ?? { deals: 0, spent: 0 };
       r.deals += 1;
       r.spent += spent;
@@ -149,7 +149,7 @@ export class LeaksService {
         refNo: d.refNo,
         title: d.title,
         customer: { id: d.customerId, name: d.customerName },
-        reason: d.lostReason,
+        reason: STORED.lostReason.read(d.lostReason),
         assignee: nameOf(d.assigneeId),
         spentMinor: spent,
       };

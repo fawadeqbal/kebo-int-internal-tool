@@ -28,6 +28,7 @@ import { LEAD_FROMS, OFFER_PART_RULES, PART_RULE_DAYS, partsAddUp, QUOTE_PART_RU
 import { PLAN_DUE_RULES } from "../workflows/money-route";
 import { CANCEL_CUSTOMER_MONEY, CANCEL_SUPPLIER_MONEY, SUPPLIER_DUE_RULES } from "../workflows/money-route";
 import { FLOW_STEPS } from "../workflows/flow";
+import { STORED } from "../stored-values";
 
 /** A yes/no that may be left out (left out on a change: kept as it was). */
 const optionalBool = z.preprocess(
@@ -159,7 +160,7 @@ export type InquiryInput = z.infer<typeof inquiryInput>;
 export const stageMoveInput = z
   .object({
     to: z.enum(INQUIRY_STAGES),
-    lostReason: z.enum(LOST_REASONS).nullish(),
+    lostReason: z.preprocess(STORED.lostReason.input, z.enum(LOST_REASONS).nullish()),
     note: optionalText(2000),
     reason: reasonField,
   })
@@ -181,7 +182,7 @@ export type SplitItemInput = z.infer<typeof splitItemInput>;
 
 /** A file's type and note (URS & Documents). */
 export const attachmentInput = z.object({
-  kind: z.enum(ATTACHMENT_KINDS).default("other"),
+  kind: z.preprocess(STORED.attachmentKind.input, z.enum(ATTACHMENT_KINDS).default("other")),
   note: optionalText(300),
   /** Evidence for a supplier offer (only people who see supplier prices see it). */
   supplierQuoteId: optionalId,
@@ -230,7 +231,7 @@ export const offerPartInput = z
     rule: z.enum(OFFER_PART_RULES, "Choose when it is paid"),
     days: keptInt(0, 3650),
   })
-  .transform(partDays("factory"));
+  .transform(partDays("supplier"));
 export const quotePartsInput = z.array(quotePartInput).min(1, "Add a part").max(8, "Use at most 8 parts").refine(partsAddUp, "The parts must add up to 100%");
 export const offerPartsInput = z.array(offerPartInput).min(1, "Add a part").max(8, "Use at most 8 parts").refine(partsAddUp, "The parts must add up to 100%");
 
@@ -941,9 +942,9 @@ export const expenseInput = z.object({
    * On an order: the step it belongs to (null: none). Left out on a change: kept;
    * on a new expense: the usual step of its kind.
    */
-  step: z.enum(FLOW_STEPS).nullish(),
+  step: z.preprocess(STORED.step.input, z.enum(FLOW_STEPS).nullish()),
   /** Who bears it: us (profit), the customer (added to what they owe) or the supplier (taken off what we owe it; needs `supplierId`). */
-  borneBy: z.enum(EXPENSE_BEARERS).optional(),
+  borneBy: z.preprocess(STORED.bearer.input, z.enum(EXPENSE_BEARERS).optional()),
   /** Paid by `paidById` from their own money: shows under "To repay" until it is repaid. */
   ownMoney: optionalBool,
   /** A cost known and not paid yet (a forwarder's bill): it counts at once and shows as "to pay" until it is paid. */

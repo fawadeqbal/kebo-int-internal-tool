@@ -46,7 +46,8 @@ function entityHref(r: AuditRow, canUsers: boolean): string | null {
       return `/inquiries/${r.entityId}`;
     case "customer":
       return `/customers/${r.entityId}`;
-    case "factory":
+    case "supplier":
+    case "factory": // classified before R3 of the rename
       return `/suppliers/${r.entityId}`;
     case "order":
       return `/orders/${r.entityId}`;

@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { ConflictError, NotFoundError } from "@kebo/utils";
-import type { PlanInput } from "@kebo/shared";
+import { STORED, type PlanInput } from "@kebo/shared";
 import { PrismaService } from "../database/prisma.service";
 import { CompaniesService } from "../common/company/companies.service";
 import { PlatformCompaniesService } from "./companies.platform";
@@ -20,7 +20,7 @@ export class PlansService {
       orderBy: [{ isActive: "desc" }, { priceMinor: "asc" }],
       include: { _count: { select: { companies: { where: { status: { not: "deleted" } } } } } },
     });
-    return plans.map(({ _count, ...p }) => ({ ...p, companies: _count.companies }));
+    return plans.map(({ _count, ...p }) => ({ ...p, features: p.features.map((f) => STORED.feature.read(f)), companies: _count.companies }));
   }
 
   private data(input: PlanInput) {
@@ -32,7 +32,7 @@ export class PlansService {
       period: input.period,
       maxUsers: input.maxUsers,
       maxStorageMb: input.maxStorageMb,
-      features: input.features,
+      features: input.features.map((f) => STORED.feature.write(f)),
       isActive: input.isActive,
     };
   }

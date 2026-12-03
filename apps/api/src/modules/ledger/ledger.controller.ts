@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, ParseEnumPipe, ParseUUIDPipe, Post, Query } from "@nestjs/common";
+import { BadRequestException, Body, Controller, Get, Param, ParseUUIDPipe, Post, Query, type PipeTransform } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import { z } from "zod";
 import { CURRENCIES, isoDate, LEDGER_ENTRY_TYPES, LEDGER_PARTY_KINDS, type LedgerPartyKind } from "@kebo/shared";
@@ -40,6 +40,16 @@ const issueInput = z.object({ year: z.coerce.number().int().min(2000).max(2100) 
 const ageingQuery = z.object({ side: z.enum(["receivable", "payable", "staff"]).default("receivable") });
 const accountsQuery = z.object({ to: day.optional() });
 
+/** A party's kind in the address; "factory" (a supplier) is a page or a link from before R3 of the rename. */
+class PartyKindPipe implements PipeTransform<string, LedgerPartyKind> {
+  transform(value: string): LedgerPartyKind {
+    const kind = value === "factory" ? "supplier" : value;
+    if (!(LEDGER_PARTY_KINDS as readonly string[]).includes(kind)) throw new BadRequestException("Validation failed (enum string is expected)");
+    return kind as LedgerPartyKind;
+  }
+}
+const partyKind = new PartyKindPipe();
+
 /**
  * Finance › Ledger (read only; ledger.view). Rows are posted by the documents themselves (LedgerPosting), never here.
  */
@@ -69,7 +79,7 @@ export class LedgerController {
   /** A customer's, supplier's or person's ledger: opening, rows with the running balance, closing, ageing. */
   @Get("parties/:kind/:id")
   party(
-    @Param("kind", new ParseEnumPipe(LEDGER_PARTY_KINDS)) kind: LedgerPartyKind,
+    @Param("kind", partyKind) kind: LedgerPartyKind,
     @Param("id", ParseUUIDPipe) id: string,
     @Query(Validate(partyQuery)) q: z.infer<typeof partyQuery>,
   ) {
@@ -82,7 +92,7 @@ export class LedgerController {
    */
   @Get("parties/:kind/:id/statement")
   statement(
-    @Param("kind", new ParseEnumPipe(LEDGER_PARTY_KINDS)) kind: LedgerPartyKind,
+    @Param("kind", partyKind) kind: LedgerPartyKind,
     @Param("id", ParseUUIDPipe) id: string,
     @Query(Validate(statementQuery)) q: z.infer<typeof statementQuery>,
   ) {
@@ -92,7 +102,7 @@ export class LedgerController {
   /** { year } → the next statement number for the party in that year: { no, number } (ST-F-2026-0012). */
   @Post("parties/:kind/:id/statement")
   issue(
-    @Param("kind", new ParseEnumPipe(LEDGER_PARTY_KINDS)) kind: LedgerPartyKind,
+    @Param("kind", partyKind) kind: LedgerPartyKind,
     @Param("id", ParseUUIDPipe) id: string,
     @Body(Validate(issueInput)) input: z.infer<typeof issueInput>,
   ) {

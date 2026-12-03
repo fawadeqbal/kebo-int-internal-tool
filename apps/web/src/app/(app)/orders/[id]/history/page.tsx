@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { can, FLOW_STEPS, ORDER_TAB_LABEL, type FlowStep } from "@kebo/shared";
+import { can, FLOW_STEPS, ORDER_TAB_LABEL, type FlowStep, STORED } from "@kebo/shared";
 import { api } from "@/lib/api";
 import { requireUser } from "@/lib/session";
 import { orderNotesOf, orderOf, orderPeopleOf, orderSectionsOf } from "@/features/orders/data";
@@ -31,7 +31,9 @@ export default async function OrderHistory({
 }) {
   const { id } = await params;
   const sp = await searchParams;
-  const step = (FLOW_STEPS as readonly string[]).includes(sp.step ?? "") ? (sp.step as FlowStep) : undefined;
+  // ?step=factory: a link from before R3 of the rename.
+  const asked = STORED.step.read(sp.step);
+  const step = (FLOW_STEPS as readonly string[]).includes(asked ?? "") ? (asked as FlowStep) : undefined;
   const me = await requireUser();
   const o = await orderOf(id);
   const [history, sections, notes, followUps, people, deal] = await Promise.all([
@@ -49,7 +51,7 @@ export default async function OrderHistory({
   const stageOf = Object.fromEntries(
     rows.map((e) => [
       e.id,
-      e.step && (FLOW_STEPS as readonly string[]).includes(e.step) ? ORDER_TAB_LABEL[e.step as FlowStep] : ORDER_TAB_LABEL.overview,
+      e.step && (FLOW_STEPS as readonly string[]).includes(STORED.step.read(e.step)) ? ORDER_TAB_LABEL[STORED.step.read(e.step) as FlowStep] : ORDER_TAB_LABEL.overview,
     ]),
   );
   return (

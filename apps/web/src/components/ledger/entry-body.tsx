@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { STORED } from "@kebo/shared";
 import { THead, Th, buttonClass, cn, linkClass, capsClass } from "@kebo/ui";
 import { dateTime, money } from "@/lib/format";
 import type { LedgerEntry } from "@/lib/types-ledger";
@@ -6,7 +7,8 @@ import { amount, TypeBadge } from "./ledger-parts";
 
 /** Where a posting's document is in the app. */
 export function sourceHref(s: LedgerEntry["source"]): { href: string; label: string } | null {
-  switch (s.type) {
+  // A source stored before R3b of the rename ("fx_factory") is read as today's.
+  switch (STORED.ledgerSource.read(s.type)) {
     // A payment entry (or what it paid later from credit): to a supplier, the order's money; from a customer, the
     // order it pays, else the customer; a move between our accounts, the cash book.
     case "movement":
@@ -27,7 +29,7 @@ export function sourceHref(s: LedgerEntry["source"]): { href: string; label: str
     case "fx_order":
       return s.orderId ? { href: `/orders/${s.orderId}`, label: "Open the order" } : null;
     case "purchase_order":
-    case "fx_factory":
+    case "fx_supplier":
       return s.orderId ? { href: `/orders/${s.orderId}/supplier`, label: "Open the supplier step" } : null;
     default:
       return null;
