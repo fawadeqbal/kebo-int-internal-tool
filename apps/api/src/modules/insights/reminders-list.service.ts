@@ -330,7 +330,8 @@ export class RemindersListService {
           title: `${r.supplier.name} hasn't answered ${r.inquiry.refNo} for ${days(sent)} days`,
           detail: replyBy && replyBy < today ? `They were to reply by ${replyBy}` : "A short message usually gets the price",
           due: replyBy ?? addDays(sent, 3),
-          href: `/inquiries/${r.inquiry.id}#suppliers-asked`,
+          // The deal's Sourcing tab, where the suppliers asked are listed (the app on a phone opens the deal).
+          href: `/inquiries/${r.inquiry.id}/sourcing`,
           action: "Message",
           who: nameOf(r.inquiry.assignee),
         });
