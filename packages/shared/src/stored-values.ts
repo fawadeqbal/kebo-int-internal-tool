@@ -12,13 +12,13 @@
  * a party whose kind was always "supplier" is never touched.
  */
 
-/** R3b turns this on: from then on, what is written is the new value. */
-export const WRITES_NEW = false;
+/** On since R3b: what is written is the new value (R3a wrote the old one, for the version before it). */
+export const WRITES_NEW = true;
 
 export interface StoredFamily<New extends string> {
   /** A stored value, old or new, as the code says it now. Anything else comes back as it is. */
   read<V extends string | null | undefined>(value: V): V;
-  /** What to store for a value the code says now: the old value until R3b. */
+  /** What to store for a value the code says now: the old value in R3a, today's since R3b. */
   write<V extends string | null | undefined>(value: V): V;
   /** Every way a value may be stored (for a filter): the value, and its old form when it has one. */
   forms(value: New | (string & {})): string[];

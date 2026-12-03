@@ -388,7 +388,7 @@ export class PlatformCompaniesService {
       const changed = off.length !== before.length || off.some((f) => !before.includes(f));
       if (changed) {
         data.featuresOff = off.map((f) => STORED.feature.write(f));
-        // Kept in the platform log as stored (the old key until R3b of the rename).
+        // Kept in the platform log as stored (R3 of the rename).
         const kept = (list: readonly string[]) => list.map((f) => STORED.feature.write(f));
         modules = { off: kept(off.filter((f) => !before.includes(f))), on: kept(before.filter((f) => !(off as string[]).includes(f))), now: kept(off) };
         said.push(off.length ? `modules switched off: ${off.map((f) => planFeatureName(f).toLowerCase()).join(", ")}` : "every module of the plan switched on");

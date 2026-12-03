@@ -55,7 +55,7 @@ const saved = (body: Prisma.JsonValue): Record<string, unknown> => withNewNames(
 
 /**
  * A body to save: both names for now, so the API from before the change can still read it if the deploy falls back;
- * a step or who bears it the old way until R3b of the rename, for the same reason (it is read back as today's).
+ * a step or who bears it as stored (R3 of the rename), read back as today's.
  */
 const toSave = (body: Record<string, unknown>): Prisma.InputJsonValue =>
   withOldNamesToo({

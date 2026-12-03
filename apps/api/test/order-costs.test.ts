@@ -188,24 +188,24 @@ describe("order costs", () => {
     expect(payable?.toPay).toBe(row.toPay);
   });
 
-  it("R3a of the rename: a cost the supplier bears is stored the old way, and one stored the new way reads the same", async () => {
+  it("R3b of the rename: a cost the supplier bears is stored the new way, and one stored the old way (R3a) reads the same", async () => {
     const db = prisma.company(FIRST_COMPANY_ID);
     const borne = await db.expense.findMany({ where: { orderId, description: { contains: tag }, supplierId }, select: { id: true, borneBy: true } });
-    expect(borne.map((e) => e.borneBy)).toEqual(["factory", "factory"]);
+    expect(borne.map((e) => e.borneBy)).toEqual(["supplier", "supplier"]);
     const ledgerRows = await db.ledgerEntry.findMany({ where: { orderId, supplierId }, select: { account: true, sourceType: true } });
     expect(ledgerRows.length).toBeGreaterThan(0);
-    expect(ledgerRows.every((r) => !r.account.startsWith("supplier:") && r.sourceType !== "fx_supplier")).toBe(true);
+    expect(ledgerRows.every((r) => !r.account.startsWith("factory:") && r.sourceType !== "fx_factory")).toBe(true);
     const before = await costs();
     const owedBefore = (await money()).factories.rows[0];
-    // As R3b will store them: what is read does not change.
-    await db.expense.updateMany({ where: { id: { in: borne.map((e) => e.id) } }, data: { borneBy: "supplier" } });
+    // As R3a stored them (until R3c converts what it wrote during R3b's deploy): what is read does not change.
+    await db.expense.updateMany({ where: { id: { in: borne.map((e) => e.id) } }, data: { borneBy: "factory" } });
     try {
       const after = await costs();
       expect(after.totals.takenOffSupplier).toBe(before.totals.takenOffSupplier);
       expect(after.expenses.filter((e) => borne.some((b) => b.id === e.id)).map((e) => e.borneBy)).toEqual(["supplier", "supplier"]);
       expect((await money()).factories.rows[0]).toEqual(owedBefore);
     } finally {
-      await db.expense.updateMany({ where: { id: { in: borne.map((e) => e.id) } }, data: { borneBy: "factory" } });
+      await db.expense.updateMany({ where: { id: { in: borne.map((e) => e.id) } }, data: { borneBy: "supplier" } });
     }
     // An old phone app or page sends "factory": read as the supplier.
     const old = (await add({ category: "courier", description: `Old page ${tag}`, amount: 1, borneBy: "factory", supplierId }).expect(201)).body;

@@ -143,7 +143,7 @@ describe("supplier offer items, one change at a time", () => {
         .expect(201)
     ).body;
     const a: Offer = (await api(app, sana).get(`/factory-quotes/${offerA}`).expect(200)).body;
-    expect(a.files.map((f) => `${f.kind} ${f.fileName}`)).toEqual(["factory_quote Jiangsu quote.pdf"]);
+    expect(a.files.map((f) => `${f.kind} ${f.fileName}`)).toEqual(["supplier_quote Jiangsu quote.pdf"]);
     // Not among the deal's documents (which can go to anyone working on the deal).
     const d = (await api(app, sana).get(`/inquiries/${inquiryId}`).expect(200)).body;
     expect(d.files ?? d.attachments ?? []).toEqual([]);

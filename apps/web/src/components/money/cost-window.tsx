@@ -230,7 +230,7 @@ export function CostForm({
 
   // On an order: who bears it, and the supplier (visited, or the one that bears it).
   const onSetupOrder = place === "order" && !!s0.order && orderId === (s0.for?.place === "order" ? s0.for.id : null);
-  // An expense saved before R3b of the rename says "factory".
+  // An expense stored before R3 of the rename says "factory".
   const [bearer, setBearer] = useState<ExpenseBearer>((STORED.bearer.read(from?.borneBy) as ExpenseBearer | undefined) ?? "us");
   const [supplierId, setSupplierId] = useState(from?.supplier?.id ?? "");
   const [repeats, setRepeats] = useState(false);
