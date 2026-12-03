@@ -118,7 +118,7 @@ export async function supplierPositionsSql(db: Db, fx: MoneyCtx, orderIds?: stri
                (select min(w.currency) from owed w where w.order_id = e.order_id and w.supplier_id = e.supplier_id)
              ) as currency
       from expenses e
-      where e.voided_at is null and e.borne_by = 'factory' and e.supplier_id is not null and e.order_id is not null and ${fx.expensesOn}
+      where e.voided_at is null and e.borne_by in ('supplier', 'factory') and e.supplier_id is not null and e.order_id is not null and ${fx.expensesOn}
     ),
     taken as (
       select t.order_id, t.supplier_id, t.currency,

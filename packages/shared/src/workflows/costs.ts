@@ -1,3 +1,4 @@
+import { STORED, withOldKeys } from "../stored-values";
 import type { BasisStep, ExpenseBearer, ExpenseCategory } from "../enums";
 import { EXPENSE_CATEGORY_LABEL } from "../labels";
 import { BASIS_STEP_LABEL } from "./basis";
@@ -18,18 +19,24 @@ export const BASIS_STEP_OF_CATEGORY: Partial<Record<ExpenseCategory, BasisStep>>
   customs: "duties",
 };
 
-export const EXPENSE_BEARER_LABEL: Record<ExpenseBearer, string> = {
-  us: "Us",
-  customer: "The customer",
-  factory: "The supplier",
-};
+export const EXPENSE_BEARER_LABEL: Record<ExpenseBearer, string> = withOldKeys(
+  {
+    us: "Us",
+    customer: "The customer",
+    supplier: "The supplier",
+  },
+  STORED.bearer,
+);
 
 /** The line under each choice on the expense form. */
-export const EXPENSE_BEARER_HINT: Record<ExpenseBearer, string> = {
-  us: "cuts the order's profit",
-  customer: "added to what they owe",
-  factory: "taken off what we owe them",
-};
+export const EXPENSE_BEARER_HINT: Record<ExpenseBearer, string> = withOldKeys(
+  {
+    us: "cuts the order's profit",
+    customer: "added to what they owe",
+    supplier: "taken off what we owe them",
+  },
+  STORED.bearer,
+);
 
 /** The kinds the order's expense form offers first, as chips (the rest stay under "Other"). */
 export const ORDER_EXPENSE_CHIPS: readonly ExpenseCategory[] = [

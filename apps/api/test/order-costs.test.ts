@@ -188,6 +188,31 @@ describe("order costs", () => {
     expect(payable?.toPay).toBe(row.toPay);
   });
 
+  it("R3a of the rename: a cost the supplier bears is stored the old way, and one stored the new way reads the same", async () => {
+    const db = prisma.company(FIRST_COMPANY_ID);
+    const borne = await db.expense.findMany({ where: { orderId, description: { contains: tag }, supplierId }, select: { id: true, borneBy: true } });
+    expect(borne.map((e) => e.borneBy)).toEqual(["factory", "factory"]);
+    const ledgerRows = await db.ledgerEntry.findMany({ where: { orderId, supplierId }, select: { account: true, sourceType: true } });
+    expect(ledgerRows.length).toBeGreaterThan(0);
+    expect(ledgerRows.every((r) => !r.account.startsWith("supplier:") && r.sourceType !== "fx_supplier")).toBe(true);
+    const before = await costs();
+    const owedBefore = (await money()).factories.rows[0];
+    // As R3b will store them: what is read does not change.
+    await db.expense.updateMany({ where: { id: { in: borne.map((e) => e.id) } }, data: { borneBy: "supplier" } });
+    try {
+      const after = await costs();
+      expect(after.totals.takenOffSupplier).toBe(before.totals.takenOffSupplier);
+      expect(after.expenses.filter((e) => borne.some((b) => b.id === e.id)).map((e) => e.borneBy)).toEqual(["supplier", "supplier"]);
+      expect((await money()).factories.rows[0]).toEqual(owedBefore);
+    } finally {
+      await db.expense.updateMany({ where: { id: { in: borne.map((e) => e.id) } }, data: { borneBy: "factory" } });
+    }
+    // An old phone app or page sends "factory": read as the supplier.
+    const old = (await add({ category: "courier", description: `Old page ${tag}`, amount: 1, borneBy: "factory", supplierId }).expect(201)).body;
+    expect(old.borneBy).toBe("supplier");
+    await api(app, manager).post(`/expenses/${old.id}/void`, { reason: "Test of an old page" });
+  });
+
   it("keeps who to repay when someone paid from their own money, until it is repaid", async () => {
     await add({ category: "hotel", description: "Hotel", amount: 860, currency: "CNY", rate: 7.1, ownMoney: true }).expect(400);
     const hotel = (

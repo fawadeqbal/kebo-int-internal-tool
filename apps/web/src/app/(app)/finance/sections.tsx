@@ -276,7 +276,7 @@ export async function CashBody({ sp, today }: { sp: Search; today: string }) {
   const open = accounts.filter((a) => !a.archived);
   const byCurrency = new Map<string, number>();
   for (const a of open) byCurrency.set(a.currency, (byCurrency.get(a.currency) ?? 0) + Number(a.balance));
-  const kindOf = (k: CashRow["kind"]) => (k === "in" ? "From a customer" : k === "factory" ? "To a supplier" : k === "expense" ? "Expense" : "Between our accounts");
+  const kindOf = (k: CashRow["kind"]) => (k === "in" ? "From a customer" : k === "supplier" ? "To a supplier" : k === "expense" ? "Expense" : "Between our accounts");
 
   return (
     <div className={RULES.page.stack}>
@@ -423,7 +423,7 @@ export async function CashBody({ sp, today }: { sp: Search; today: string }) {
                   }
                   status={one && r.balance ? <span className="tabular">Balance {money(r.balance, r.currency)}</span> : undefined}
                   extra={
-                    !one && !r.account && (r.kind === "in" || r.kind === "factory" || r.kind === "expense") ? (
+                    !one && !r.account && (r.kind === "in" || r.kind === "supplier" || r.kind === "expense") ? (
                       <PutOnAccount kind={r.kind} id={r.id} currency={r.currency} accounts={accounts} />
                     ) : undefined
                   }
@@ -479,7 +479,7 @@ export async function CashBody({ sp, today }: { sp: Search; today: string }) {
                         <Td className="text-sm">
                           {r.account ? (
                             r.account.name
-                          ) : r.kind === "in" || r.kind === "factory" || r.kind === "expense" ? (
+                          ) : r.kind === "in" || r.kind === "supplier" || r.kind === "expense" ? (
                             <PutOnAccount kind={r.kind} id={r.id} currency={r.currency} accounts={accounts} />
                           ) : null}
                         </Td>

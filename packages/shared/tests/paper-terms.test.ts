@@ -20,7 +20,7 @@ const offer = {
 describe("papers", () => {
   it("read a supplier offer: each row in its words, nothing said is null", () => {
     const p = PAPER.ofOffer(offer);
-    expect(p.side).toBe("factory");
+    expect(p.side).toBe("supplier");
     const rows = Object.fromEntries([...PAPER.kinds.offer.terms, ...PAPER.kinds.offer.conditions].map((r) => [r, PAPER.text(p, r)]));
     expect(rows).toEqual({
       incoterm: "FOB Qingdao",

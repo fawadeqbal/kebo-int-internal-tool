@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 export { GroupCard, type GroupValue } from "@/components/platform/group-card";
 import { useRouter } from "next/navigation";
-import { MODULE_PRESETS, ORDER_FLOW_FEATURES, PLAN_FEATURE_KEYS, PLAN_FEATURES, planFeatureName, withPreset } from "@kebo/shared";
+import { MODULE_PRESETS, ORDER_FLOW_FEATURES, PLAN_FEATURE_KEYS, PLAN_FEATURES, planFeatureName, withPreset, STORED } from "@kebo/shared";
 import { Badge, Button, cn } from "@kebo/ui";
 import { toast } from "@kebo/ui/client";
 import { Switch } from "@/components/common/switch-list";
@@ -33,8 +33,9 @@ export function ModulesList({
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
-  const [off, setOff] = useState<string[]>(featuresOff);
-  const inPlan = (f: string) => !planFeatures || planFeatures.includes(f);
+  // The API of the day before (R3 of the rename) says "factory_requests": read as today's.
+  const [off, setOff] = useState<string[]>(() => featuresOff.map((f) => STORED.feature.read(f)));
+  const inPlan = (f: string) => !planFeatures || planFeatures.some((p) => STORED.feature.read(p) === f);
 
   const save = (next: string[], said: string, back: string[]) => {
     setOff(next);

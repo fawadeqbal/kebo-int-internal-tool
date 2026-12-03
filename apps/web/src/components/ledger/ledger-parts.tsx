@@ -34,8 +34,8 @@ export function asRecorded(r: { currency: string; debit: string; credit: string;
   return `${money(v, r.currency)}${r.rate ? ` @ ${Number(r.rate.toFixed(4))}` : ""}`;
 }
 
-/** The parties' ledger pages: /finance/ledger/customers/<id>, …/factories/<id>, …/staff/<id>. */
-export const PARTY_PATH: Record<LedgerPartyKind, string> = { customer: "customers", factory: "factories", staff: "staff" };
+/** The parties' ledger pages: /finance/ledger/customers/<id>, …/suppliers/<id>, …/staff/<id>. */
+export const PARTY_PATH: Record<LedgerPartyKind, string> = { customer: "customers", supplier: "suppliers", staff: "staff" };
 export const partyHref = (kind: LedgerPartyKind, id: string) => `/finance/ledger/${PARTY_PATH[kind]}/${id}`;
 
 /* ---------------------------------------------------------------- the period */

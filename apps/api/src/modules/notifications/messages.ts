@@ -1,4 +1,4 @@
-import { CHANNEL_LABEL, LOST_REASON_LABEL, rowsOf, SENT_VIA_LABEL, type Message, type MessageListRow } from "@kebo/shared";
+import { CHANNEL_LABEL, LOST_REASON_LABEL, rowsOf, SENT_VIA_LABEL, type Message, type MessageListRow, STORED, type LostReason } from "@kebo/shared";
 import { day, money, type InquiryFacts, type OrderFacts, type RevisionFacts } from "./facts";
 import { companyClock, companyDayOf } from "../../common/time/clock.service";
 
@@ -64,7 +64,7 @@ export function inquiryYours(i: InquiryFacts, by: string | null): Message {
 }
 
 export function inquiryLost(i: InquiryFacts, by: string | null, lastQuoted: string | null, orderCancelled: string | null): Message {
-  const reason = i.lostReason ? LOST_REASON_LABEL[i.lostReason] : null;
+  const reason = i.lostReason ? LOST_REASON_LABEL[STORED.lostReason.read(i.lostReason) as LostReason] : null;
   return {
     kind: "inquiry.lost",
     group: "sales",
@@ -436,7 +436,7 @@ export function supplierPayment(
   const what = row.label.toLowerCase();
   const when = row.lateBy !== null ? late(row.lateBy) : row.due ? `due ${day(row.due)}` : "due";
   return {
-    kind: row.lateBy !== null ? "reminder.factoryLate" : "reminder.factoryDue",
+    kind: row.lateBy !== null ? "reminder.supplierLate" : "reminder.supplierDue",
     group: "orders",
     tag: "Pay the supplier",
     subject: `Pay ${f.factory}: ${amount} ${what} (${o.refNo}) — ${when}`,

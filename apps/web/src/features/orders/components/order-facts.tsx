@@ -103,7 +103,7 @@ export function orderStepFacts(
     // Not known (the flow did not load): nothing to ask for.
     routeChosen: flow ? !!flow.payment.route : true,
     depositDue: depositDue > 0 ? depositDue : 0,
-    production: uses("factory") && (flow?.modules.production ?? true),
+    production: uses("supplier") && (flow?.modules.production ?? true),
     poSent: !!flow?.factory.orderedOn || o.word !== "Confirmed",
     // The supplier's part due when we order, still open (people who see supplier money only).
     supplierDepositDue: (more.money?.suppliers?.plans ?? [])

@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { Prisma, isCustomer, isSupplier, wordFactsByOrder } from "@kebo/database";
 import { fromMinor, roundHalfAway, toMinor } from "@kebo/money";
-import { can, LOST_REASON_LABEL, orderWord, type LostReason } from "@kebo/shared";
+import { can, LOST_REASON_LABEL, orderWord, type LostReason, STORED } from "@kebo/shared";
 import { addDays, addMonths, ForbiddenError, type ISODate } from "@kebo/utils";
 import { PrismaService } from "../../../database/prisma.service";
 import { Clock } from "../../../common/time/clock.service";
@@ -15,7 +15,19 @@ import { FactsService } from "./facts.service";
 export const PERIODS = ["month", "quarter", "year", "all"] as const;
 export type Period = (typeof PERIODS)[number];
 export const ORDER_GROUPS = ["company", "customer", "person", "channel", "country", "category"] as const;
-export const SUPPLIER_GROUPS = ["company", "factory"] as const;
+/** Counts per lost reason, a reason stored the old way (before R3 of the rename) counted with today's. */
+const sameReasons = (rows: { reason: string | null; count: number }[]) => {
+  const by = new Map<string | null, { reason: string | null; count: number }>();
+  for (const r of rows) {
+    const reason = STORED.lostReason.read(r.reason);
+    const was = by.get(reason);
+    if (was) was.count += r.count;
+    else by.set(reason, { reason, count: r.count });
+  }
+  return [...by.values()].sort((a, b) => b.count - a.count);
+};
+
+export const SUPPLIER_GROUPS = ["company", "supplier"] as const;
 export type OrderGroup = (typeof ORDER_GROUPS)[number];
 export type SupplierGroup = (typeof SUPPLIER_GROUPS)[number];
 
@@ -66,7 +78,7 @@ const groupSql = (by: OrderGroup | SupplierGroup) => {
       return Prisma.sql`f.country::text`;
     case "category":
       return Prisma.sql`f.category`;
-    case "factory":
+    case "supplier":
       return Prisma.sql`f.supplier_id::text`;
     default:
       return Prisma.sql`'company'`;
@@ -117,10 +129,10 @@ export class FactsReadService {
     return Prisma.sql`${q.from ? Prisma.sql`and ${c} >= ${q.from}::date` : Prisma.empty} ${q.to ? Prisma.sql`and ${c} <= ${q.to}::date` : Prisma.empty}`;
   }
 
-  private filter(f: FactsFilter, table: "order" | "inquiry" | "factory") {
+  private filter(f: FactsFilter, table: "order" | "inquiry" | "supplier") {
     const parts: Prisma.Sql[] = [];
-    if (f.customerId) parts.push(table === "factory" ? Prisma.sql`exists (select 1 from orders o where o.id = f.order_id and o.customer_id = ${f.customerId}::uuid)` : Prisma.sql`f.customer_id = ${f.customerId}::uuid`);
-    if (table !== "factory") {
+    if (f.customerId) parts.push(table === "supplier" ? Prisma.sql`exists (select 1 from orders o where o.id = f.order_id and o.customer_id = ${f.customerId}::uuid)` : Prisma.sql`f.customer_id = ${f.customerId}::uuid`);
+    if (table !== "supplier") {
       if (f.personId) parts.push(f.personId === "nobody" ? Prisma.sql`f.handled_by is null` : Prisma.sql`f.handled_by = ${f.personId}::uuid`);
       if (f.channel) parts.push(Prisma.sql`f.channel::text = ${f.channel}`);
       if (f.country) parts.push(Prisma.sql`f.country = ${f.country}`);
@@ -130,7 +142,7 @@ export class FactsReadService {
       parts.push(
         table === "order"
           ? Prisma.sql`exists (select 1 from supplier_order_facts x where x.order_id = f.order_id and x.supplier_id = ${f.supplierId}::uuid)`
-          : table === "factory"
+          : table === "supplier"
             ? Prisma.sql`f.supplier_id = ${f.supplierId}::uuid`
             : Prisma.sql`exists (select 1 from supplier_quotes x where x.inquiry_id = f.inquiry_id and x.supplier_id = ${f.supplierId}::uuid and x.deleted_at is null)`,
       );
@@ -147,7 +159,7 @@ export class FactsReadService {
         ? await db.party.findMany({ where: { ...isCustomer, id: { in: ids } }, select: { id: true, name: true } })
         : by === "person"
           ? await db.user.findMany({ where: { id: { in: ids } }, select: { id: true, name: true } })
-          : by === "factory"
+          : by === "supplier"
             ? await db.party.findMany({ where: { ...isSupplier, id: { in: ids } }, select: { id: true, name: true } })
             : [];
     return new Map([...rows.map((r) => [r.id, r.name] as [string, string]), ["nobody", "Nobody"]]);
@@ -315,7 +327,7 @@ export class FactsReadService {
       winRate: totals?.winRate ?? null,
       medianDaysToFirstQuote: totals?.medianDaysToFirstQuote ?? null,
       medianDaysToClose: totals?.medianDaysToClose ?? null,
-      lostReasons: reasons.map((r) => ({
+      lostReasons: sameReasons(reasons).map((r) => ({
         reason: r.reason ?? "not_said",
         label: r.reason ? LOST_REASON_LABEL[r.reason as LostReason] : "No reason given",
         count: r.count,
@@ -337,12 +349,12 @@ export class FactsReadService {
              count(*) filter (where f.offer_won)::int as "offersWon", coalesce(sum(f.claims), 0)::int as claims,
              to_char(min(f.ordered_on), 'YYYY-MM-DD') as "firstOrderedOn", to_char(max(f.ordered_on), 'YYYY-MM-DD') as "lastOrderedOn"
       from supplier_order_facts f
-      where f.status <> 'cancelled' ${this.span(q, "f.ordered_on")} ${this.filter(q, "factory")}
+      where f.status <> 'cancelled' ${this.span(q, "f.ordered_on")} ${this.filter(q, "supplier")}
       group by 1, 2 order by 1, 2`;
     const own = await this.prisma.db.$queryRaw<{ period: string; key: string; currency: string; owed: string; toPay: string }[]>`
       select ${periodSql(q.period, "f.ordered_on")} as period, ${groupSql(q.by)} as key, f.currency, sum(f.owed)::text as owed, sum(f.to_pay)::text as "toPay"
       from supplier_order_facts f
-      where f.status <> 'cancelled' and f.currency is not null ${this.span(q, "f.ordered_on")} ${this.filter(q, "factory")}
+      where f.status <> 'cancelled' and f.currency is not null ${this.span(q, "f.ordered_on")} ${this.filter(q, "supplier")}
       group by 1, 2, 3 order by 1, 2, 3`;
     // Offers sent, straight from the offers (dated by when they came in).
     const sent = await this.prisma.db.$queryRaw<{ period: string; key: string; n: number }[]>`

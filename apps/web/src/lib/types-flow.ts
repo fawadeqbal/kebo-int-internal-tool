@@ -218,7 +218,7 @@ export interface SupplierRequests {
 
 /** GET /orders/:id/defaults — what a step's row fills in from earlier orders and the quote. */
 export interface OrderDefaults {
-  forwarder: { name: string; refNo: string; why: "route" | "factory" } | null;
+  forwarder: { name: string; refNo: string; why: "route" | "supplier" } | null;
   banks: { customerBank: string | null; ourBank: string | null; refNo: string } | null;
   leadTime: { text: string; days: number | null; from: string; readyOn: string | null } | null;
   priceBasis: { basis: string; place: string | null } | null;

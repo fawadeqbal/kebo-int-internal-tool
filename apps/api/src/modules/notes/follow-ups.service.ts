@@ -22,10 +22,10 @@ const TARGET_KEYS = [
   ["inquiry", "inquiryId"],
   ["order", "orderId"],
   ["customer", "customerId"],
-  ["factory", "supplierId"],
+  ["supplier", "supplierId"],
 ] as const satisfies readonly (readonly [RecordType, string])[];
 type TargetIds = { inquiryId?: string | null; orderId?: string | null; customerId?: string | null; supplierId?: string | null };
-/** The column that links a follow-up to each kind of record ("factory" is the stored word for a supplier). */
+/** The column that links a follow-up to each kind of record. */
 const TARGET_KEY = Object.fromEntries(TARGET_KEYS) as Record<RecordType, keyof TargetIds>;
 
 /** The record a row or an input names: { type, id } or null (a general one). */
@@ -37,7 +37,7 @@ const columnsFor = (t: { type: RecordType; id: string } | null) => ({
   inquiryId: t?.type === "inquiry" ? t.id : null,
   orderId: t?.type === "order" ? t.id : null,
   customerId: t?.type === "customer" ? t.id : null,
-  supplierId: t?.type === "factory" ? t.id : null,
+  supplierId: t?.type === "supplier" ? t.id : null,
 });
 
 /** "09:05": the time of day of a moment in a time zone. */

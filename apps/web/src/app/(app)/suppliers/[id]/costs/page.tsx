@@ -48,7 +48,7 @@ export default async function SupplierCosts({ params }: { params: Promise<{ id: 
     part("its other costs", () => api.get<ExpenseList>("/expenses", { supplierId: id })),
     supplierPayablesOf(id),
     insights ? part("its orders", () => api.get<SupplierOrders>("/insights/facts/supplier-orders", { supplierId: id })) : null,
-    ledgerOn ? part("the statement from the books", () => api.get<LedgerParty>(`/ledger/parties/factory/${id}`, { from: "2000-01-01", to: today })) : null,
+    ledgerOn ? part("the statement from the books", () => api.get<LedgerParty>(`/ledger/parties/supplier/${id}`, { from: "2000-01-01", to: today })) : null,
   ]);
   const costs = dataOf(costsPart);
   const pos = dataOf(posPart);
@@ -113,7 +113,7 @@ export default async function SupplierCosts({ params }: { params: Promise<{ id: 
             <span className="flex flex-wrap gap-2">
               {ledgerOn && (
                 <ButtonLink
-                  href={`/print/ledger/factory/${f.id}?from=${first}&to=${today}&cur=${cur}`}
+                  href={`/print/ledger/supplier/${f.id}?from=${first}&to=${today}&cur=${cur}`}
                   size="sm"
                   prefetch={false}
                 >

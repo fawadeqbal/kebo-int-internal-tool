@@ -56,12 +56,12 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Pr
     panel === "edit-factory" ? part("the supplier to edit", () => api.get<SupplierDetail>(`/suppliers/${sp.id}`)) : null,
     // What we owe each supplier and what we bought from it (people who see money, with Insights).
     money ? part("what we owe suppliers", () => api.get<Owed>("/insights/facts/owed", { side: "payable" })) : null,
-    money ? part("what we bought from each supplier", () => api.get<SupplierGroups>("/insights/facts/suppliers/groups", { period: "all", by: "factory" })) : null,
+    money ? part("what we bought from each supplier", () => api.get<SupplierGroups>("/insights/facts/suppliers/groups", { period: "all", by: "supplier" })) : null,
     money
       ? part("this year's buying", () =>
           api.get<SupplierGroups>("/insights/facts/suppliers/groups", {
             period: "all",
-            by: "factory",
+            by: "supplier",
             from: `${year}-01-01`,
             to: `${year}-12-31`,
           }),
@@ -71,7 +71,7 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Pr
       ? part("last year's buying", () =>
           api.get<SupplierGroups>("/insights/facts/suppliers/groups", {
             period: "all",
-            by: "factory",
+            by: "supplier",
             from: `${year - 1}-01-01`,
             to: `${year - 1}-12-31`,
           }),

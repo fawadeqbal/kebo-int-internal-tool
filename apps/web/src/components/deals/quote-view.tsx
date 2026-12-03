@@ -28,7 +28,7 @@ export function checksOf(r: RevisionView, o: OptionView | undefined): TermsCheck
   const supplierMinor = o.costing ? o.costing.costMinor - o.costing.extraCostMinor : 0;
   return termsChecks(
     { leadDays: o.leadDays, leadFrom: o.leadFrom, parts: r.paymentParts, warrantyMonths: r.warrantyMonths, warrantyFrom: r.warrantyFrom, totalMinor: toMinor(o.total), currency: r.currency },
-    { factory: shortName(o.supplier.name), ...o.supplierTerms, costMinor: supplierMinor > 0 ? supplierMinor : null },
+    { supplier: shortName(o.supplier.name), ...o.supplierTerms, costMinor: supplierMinor > 0 ? supplierMinor : null },
   );
 }
 

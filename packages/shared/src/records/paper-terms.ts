@@ -85,7 +85,7 @@ function ofOffer(q: {
   notes: string | null;
 }): PaperTerms {
   return {
-    side: "factory",
+    side: "supplier",
     incoterm: q.basis,
     place: q.basisPlace,
     leadWords: q.leadTime,

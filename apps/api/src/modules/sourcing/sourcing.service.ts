@@ -263,7 +263,7 @@ export class SourcingService {
     await this.audit.record(tx, {
       userId: user.id,
       action: "create",
-      entityType: "factory",
+      entityType: "supplier",
       entityId: f.id,
       summary: `Added supplier ${f.name}`,
     });
@@ -332,7 +332,7 @@ export class SourcingService {
       currency: input.currency,
       basis: input.basis,
       basisPlace: input.basisPlace,
-      leadTime: leadDays === null ? input.leadTime : leadWords(leadDays, leadFrom, "factory"),
+      leadTime: leadDays === null ? input.leadTime : leadWords(leadDays, leadFrom, "supplier"),
       leadDays,
       leadFrom,
       moq: input.moq,
@@ -370,11 +370,11 @@ export class SourcingService {
       await this.audit.record(tx, {
         userId: user.id,
         action: "create",
-        entityType: "factory_quote",
+        entityType: "supplier_quote",
         entityId: q.id,
         summary: `${inquiry.refNo}: offer from ${supplier.name} (${input.currency}, tax ${offerTaxText(tax.taxRate, tax.taxIncluded)}${input.lines ? `, ${countText(input.lines.length, "items")}` : ""})`,
       });
-      const moved = await this.stages.after(tx, inquiry, "factory_price_added", user.id);
+      const moved = await this.stages.after(tx, inquiry, "supplier_price_added", user.id);
       if (moved) events.push(moved);
       return q;
     });
@@ -465,7 +465,7 @@ export class SourcingService {
       await this.audit.record(tx, {
         userId: user.id,
         action: "update",
-        entityType: "factory_quote",
+        entityType: "supplier_quote",
         entityId: quoteId,
         summary: `${inquiry.refNo}: edited the offer from ${supplier.name}${changes.length ? ` (${changes.join("; ")})` : ""}`,
         reason,
@@ -486,7 +486,7 @@ export class SourcingService {
       await this.audit.record(tx, {
         userId: user.id,
         action: "delete",
-        entityType: "factory_quote",
+        entityType: "supplier_quote",
         entityId: quoteId,
         summary: `${inquiry.refNo}: removed supplier prices`,
         reason,
@@ -603,7 +603,7 @@ export class SourcingService {
         await this.audit.record(tx, {
           userId: user.id,
           action: "update",
-          entityType: "factory_quote",
+          entityType: "supplier_quote",
           entityId: quoteId,
           summary: `${inquiry.refNo}: added ${input.lines.length} items to the offer`,
         });
@@ -639,7 +639,7 @@ export class SourcingService {
         await this.audit.record(tx, {
           userId: user.id,
           action: "update",
-          entityType: "factory_quote",
+          entityType: "supplier_quote",
           entityId: q.id,
           summary: `${inquiry.refNo}: ${line.description.split("\n")[0]}: ${changes.join(", ")}`,
           reason,
@@ -663,7 +663,7 @@ export class SourcingService {
         await this.audit.record(tx, {
           userId: user.id,
           action: "update",
-          entityType: "factory_quote",
+          entityType: "supplier_quote",
           entityId: q.id,
           summary: `${inquiry.refNo}: removed ${line.description.split("\n")[0]} from the offer`,
           reason,
@@ -719,7 +719,7 @@ export class SourcingService {
         await this.audit.record(tx, {
           userId: user.id,
           action: "update",
-          entityType: "factory_quote",
+          entityType: "supplier_quote",
           entityId: q.id,
           summary: `${inquiry.refNo}: moved ${line.description.split("\n")[0]} (${input.to})`,
           reason,
@@ -769,7 +769,7 @@ export class SourcingService {
       await this.audit.record(tx, {
         userId: user.id,
         action: "update",
-        entityType: "factory_quote",
+        entityType: "supplier_quote",
         entityId: quoteId,
         summary: `${inquiry.refNo}: copied ${source.length} items from ${from.supplier.name}'s offer`,
       });

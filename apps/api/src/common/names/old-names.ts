@@ -1,4 +1,4 @@
-import { isMobileApp, newName, withBareOldNamesToo, withNewNames, withOldNamesToo } from "@kebo/shared";
+import { isMobileApp, newName, withBareOldNamesToo, withNewNames, withOldNamesToo, STORED } from "@kebo/shared";
 
 /**
  * The API's side of the old names (see @kebo/shared old-names): history rows saved before "factory" became
@@ -6,8 +6,11 @@ import { isMobileApp, newName, withBareOldNamesToo, withNewNames, withOldNamesTo
  */
 
 /** A history row as it was saved: its before and after snapshots read with the new names. */
-export const savedHistory = <T extends { oldValues?: unknown; newValues?: unknown }>(row: T): T => ({
+export const savedHistory = <T extends { oldValues?: unknown; newValues?: unknown; entityType?: string; action?: string }>(row: T): T => ({
   ...row,
+  // A row classified before R3 of the rename ("factory_quote", "flow.factory_order") reads as today's.
+  ...(typeof row.entityType === "string" ? { entityType: STORED.entityType.read(row.entityType) } : {}),
+  ...(typeof row.action === "string" ? { action: STORED.auditAction.read(row.action) } : {}),
   ...("oldValues" in row ? { oldValues: withNewNames(row.oldValues) } : {}),
   ...("newValues" in row ? { newValues: withNewNames(row.newValues) } : {}),
 });
@@ -25,12 +28,57 @@ interface NamedResponse {
 
 /**
  * Says it reads the new names. `x-names: supplier`: the compound ones (`supplierId`), the web from 27 Nov.
- * `x-names: supplier.2`: the bare word too (`supplier` for `factory`), the web from step B (28 Nov). No phone build
- * says either yet (the next release will).
+ * `x-names: supplier.2`: the bare word too (`supplier` for `factory`), the web from step B (28 Nov) and the phone
+ * app from 3.0.0-beta.8. `x-names: supplier.3`: the stored values too (R3 of the rename: `supplier_cannot_supply`),
+ * the web from R3a. A client that sends none and is not a phone app (a script, the API's tests) gets today's.
  */
 const namesOf = (headers: NamedRequest["headers"]) => String(headers["x-names"] ?? "");
-const knowsNewNames = (headers: NamedRequest["headers"]): boolean => ["supplier", "supplier.2"].includes(namesOf(headers));
-const knowsBareNames = (headers: NamedRequest["headers"]): boolean => namesOf(headers) === "supplier.2";
+const knowsNewNames = (headers: NamedRequest["headers"]): boolean => ["supplier", "supplier.2", "supplier.3"].includes(namesOf(headers));
+const knowsBareNames = (headers: NamedRequest["headers"]): boolean => ["supplier.2", "supplier.3"].includes(namesOf(headers));
+const knowsStoredValues = (headers: NamedRequest["headers"]): boolean => namesOf(headers) === "supplier.3";
+
+/**
+ * R3 of the rename: answers say the stored values in today's words ("with_supplier", a "supplier" step). A client from
+ * before (the web of the day before, which says `supplier.2`, during a deploy; a phone app) knows only the old words:
+ * its forms would show an empty choice and save it so. Each key below holds one kind of stored value; only values that
+ * changed are given back the old way (a claim's status "open" stays "open").
+ */
+const OLD_VALUE_KEYS: Readonly<Record<string, { old(value: string): string }>> = {
+  lostReason: STORED.lostReason,
+  status: STORED.claimStatus,
+  bearer: STORED.bearer,
+  borneBy: STORED.bearer,
+  step: STORED.step,
+  kind: STORED.attachmentKind,
+  section: STORED.section,
+  source: STORED.fileSource,
+  entityType: STORED.entityType,
+  action: STORED.auditAction,
+  features: STORED.feature,
+  featuresOff: STORED.feature,
+  planFeatures: STORED.feature,
+};
+
+const isPlain = (v: unknown): v is Record<string, unknown> => {
+  if (v === null || typeof v !== "object") return false;
+  const proto: unknown = Object.getPrototypeOf(v);
+  return proto === Object.prototype || proto === null;
+};
+
+/** An answer with the old stored values, all the way down, for a client from before R3. */
+export function withOldStoredValues<T>(value: T, depth = 0): T {
+  if (depth > 64) return value;
+  if (Array.isArray(value)) return value.map((v) => withOldStoredValues(v, depth + 1)) as T;
+  if (!isPlain(value)) return value;
+  return Object.fromEntries(
+    Object.entries(value).map(([k, v]) => {
+      const family = Object.hasOwn(OLD_VALUE_KEYS, k) ? OLD_VALUE_KEYS[k] : undefined;
+      if (family && typeof v === "string") return [k, family.old(v)];
+      if (family && Array.isArray(v) && v.every((x) => typeof x === "string")) return [k, v.map((x: string) => family.old(x))];
+      return [k, withOldStoredValues(v, depth + 1)];
+    }),
+  ) as T;
+}
 
 /**
  * Step R1b (28 Nov 2026): the API's addresses say supplier. The old ones are read as the new, from anyone: a phone
@@ -97,6 +145,11 @@ export function oldNames() {
       const compound = !knowsNewNames(req.headers);
       const json = res.json.bind(res);
       res.json = (body: unknown) => json(withBareOldNamesToo(compound ? withOldNamesToo(body) : body));
+    }
+    // R3: a client from before (an older web, a phone app) gets the old stored values. Today's web says supplier.3.
+    if (!knowsStoredValues(req.headers) && (knowsNewNames(req.headers) || isMobileApp(String(req.headers["user-agent"] ?? "")))) {
+      const json = res.json.bind(res);
+      res.json = (body: unknown) => json(withOldStoredValues(body));
     }
     next();
   };

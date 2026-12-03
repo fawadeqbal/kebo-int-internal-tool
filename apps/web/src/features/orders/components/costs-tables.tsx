@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { FileSpreadsheet, Loader2 } from "lucide-react";
-import { expenseShort, lineNumbers } from "@kebo/shared";
+import { expenseShort, lineNumbers, STORED } from "@kebo/shared";
 import { Button, Notice } from "@kebo/ui";
 import { useExcelAllowed } from "@/components/common/features";
 import type { LineColumn, LineRow } from "@/components/lines/line-table";
@@ -42,7 +42,7 @@ export function CostsExcel({ costs }: { costs: OrderCosts }) {
               inOrder: n2(r.inOrder),
               paid: n2(r.paidInOrder),
               toPay: n2(r.toPayInOrder),
-              state: r.borneBy === "customer" ? "Charged to the customer" : r.borneBy === "factory" ? "Taken off the supplier" : costState(r),
+              state: r.borneBy === "customer" ? "Charged to the customer" : STORED.bearer.read(r.borneBy) === "supplier" ? "Taken off the supplier" : costState(r),
             },
           }));
           const numbers = lineNumbers(rows.map((r) => ({ key: r.key, parentKey: null })));

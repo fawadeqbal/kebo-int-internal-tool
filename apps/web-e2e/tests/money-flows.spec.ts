@@ -23,7 +23,7 @@ async function orderWith(page: Page, tab: string, has: (page: Page) => Locator, 
 test("Purchase order: what was agreed with the supplier, the plan with Pay on the next part, and the payments made, as the customer's are", async ({ page }) => {
   const errors = watchErrors(page);
   // A part paid (its Receipt) and one still to pay (its Pay).
-  await orderWith(page, "factory", (p) => p.getByRole("region", { name: /^Payment plan/ }).filter({ has: p.getByRole("link", { name: /^Receipt/ }) }).getByRole("button", { name: "Pay", exact: true }));
+  await orderWith(page, "supplier", (p) => p.getByRole("region", { name: /^Payment plan/ }).filter({ has: p.getByRole("link", { name: /^Receipt/ }) }).getByRole("button", { name: "Pay", exact: true }));
 
   // Its payment is in what was agreed with the supplier (the "How we pay them" card went there: design "terms that travel").
   const how = page.getByRole("region", { name: /^Agreed with the supplier/ }).first();
@@ -77,7 +77,7 @@ test("Payment: the payments received are the same list, cards on a phone", async
 test("Edit plan, a supplier's: a paid part stays, the bar adds up, Save checks it, a usual plan in one tap", async ({ page }) => {
   const errors = watchErrors(page);
   // A part paid in full, and one still to pay.
-  await orderWith(page, "factory", (p) => p.getByRole("region", { name: /^Payment plan/ }).filter({ hasText: /Paid \d/ }).getByRole("button", { name: "Pay", exact: true }));
+  await orderWith(page, "supplier", (p) => p.getByRole("region", { name: /^Payment plan/ }).filter({ hasText: /Paid \d/ }).getByRole("button", { name: "Pay", exact: true }));
   const plan = page.getByRole("region", { name: /^Payment plan/ }).first();
   await plan.getByRole("button", { name: "Edit plan", exact: true }).click();
   const form = page.getByRole("dialog", { name: /^Supplier payment plan/ });

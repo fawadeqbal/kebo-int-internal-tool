@@ -1,3 +1,4 @@
+import { STORED } from "../stored-values";
 import { EXPENSE_CATEGORY_LABEL } from "../labels";
 import type { ExpenseCategory } from "../enums";
 
@@ -48,7 +49,7 @@ export const LEDGER_SOURCES = [
   "expense",
   "account",
   "fx_order",
-  "fx_factory",
+  "fx_supplier",
 ] as const;
 export type LedgerSource = (typeof LEDGER_SOURCES)[number];
 
@@ -68,7 +69,7 @@ export const LEDGER_FIXED_ACCOUNT_LABEL: Record<LedgerFixedAccount, string> = {
 };
 
 /** The kinds of account, as the key starts ("money:…", "customer:…"); fixed ones are their own kind. */
-export type LedgerAccountKind = "money" | "customer" | "credit" | "factory" | "staff" | "expense" | LedgerFixedAccount;
+export type LedgerAccountKind = "money" | "customer" | "credit" | "supplier" | "staff" | "expense" | LedgerFixedAccount;
 
 /** Account keys: one per money account (or "not on an account" per currency), customer, supplier, person, expense kind. */
 export const ledgerAccount = {
@@ -76,14 +77,15 @@ export const ledgerAccount = {
   noAccount: (currency: string) => `money:none:${currency}`,
   customer: (id: string) => `customer:${id}`,
   credit: (customerId: string) => `credit:${customerId}`,
-  factory: (id: string) => `factory:${id}`,
+  supplier: (id: string) => `supplier:${id}`,
   staff: (userId: string) => `staff:${userId}`,
   expense: (category: string) => `expense:${category}`,
 } as const;
 
 /** "customer:…" → { kind: customer, id }; "sales" → { kind: sales, id: null }; "money:none:USD" → { kind: money, id: null, currency: USD }. */
 export function parseLedgerAccount(key: string): { kind: LedgerAccountKind; id: string | null; currency?: string } {
-  const [kind, id, rest] = key.split(":");
+  // A supplier's account stored before R3 of the rename says "factory:<id>".
+  const [kind, id, rest] = STORED.ledgerAccount.read(key).split(":");
   if (kind === "money" && id === "none") return { kind: "money", id: null, currency: rest };
   return { kind: kind as LedgerAccountKind, id: id ?? null };
 }
@@ -91,7 +93,7 @@ export function parseLedgerAccount(key: string): { kind: LedgerAccountKind; id: 
 /** The name of an account, given the names of the records its key points at. */
 export function ledgerAccountLabel(
   key: string,
-  names: { money?: Map<string, string>; customer?: Map<string, string>; factory?: Map<string, string>; user?: Map<string, string> } = {},
+  names: { money?: Map<string, string>; customer?: Map<string, string>; supplier?: Map<string, string>; user?: Map<string, string> } = {},
 ): string {
   const a = parseLedgerAccount(key);
   switch (a.kind) {
@@ -101,8 +103,8 @@ export function ledgerAccountLabel(
       return names.customer?.get(a.id ?? "") ?? "Customer";
     case "credit":
       return `Credit · ${names.customer?.get(a.id ?? "") ?? "customer"}`;
-    case "factory":
-      return names.factory?.get(a.id ?? "") ?? "Supplier";
+    case "supplier":
+      return names.supplier?.get(a.id ?? "") ?? "Supplier";
     case "staff":
       return `${names.user?.get(a.id ?? "") ?? "Staff"} (to repay)`;
     case "expense":
@@ -117,7 +119,7 @@ export const LEDGER_ACCOUNT_GROUP: Record<LedgerAccountKind, string> = {
   money: "Money",
   customer: "Customers",
   credit: "Customer credit",
-  factory: "Suppliers",
+  supplier: "Suppliers",
   staff: "Staff (to repay)",
   expense: "Expenses",
   sales: "Sales",
@@ -130,7 +132,7 @@ export const LEDGER_ACCOUNT_GROUP: Record<LedgerAccountKind, string> = {
 };
 
 /** Parties with their own ledger page. */
-export const LEDGER_PARTY_KINDS = ["customer", "factory", "staff"] as const;
+export const LEDGER_PARTY_KINDS = ["customer", "supplier", "staff"] as const;
 export type LedgerPartyKind = (typeof LEDGER_PARTY_KINDS)[number];
 
 /** Ageing buckets: by how late an open amount is, from its plan row's due date. */

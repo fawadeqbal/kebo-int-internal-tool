@@ -102,7 +102,7 @@ async function saveShipment(orderId: string, shipmentId: string | null, v: Recor
 
 /**
  * One value ("+ Add") or a whole card (Edit) of a step's view. `target`:
- * shipment:<id> | shipment:new | contract | factory | order | delivery.
+ * shipment:<id> | shipment:new | contract | supplier | order | delivery.
  */
 export async function fieldsAction(orderId: string, target: string, _prev: ActionState, form: FormData): Promise<ActionState> {
   const v = formValues(form);
@@ -121,7 +121,7 @@ export async function fieldsAction(orderId: string, target: string, _prev: Actio
           if (body.amount !== null && body.amount !== "" && !body.currency) body.currency = (await api.get<OrderView>(`/orders/${orderId}`)).currency;
           return api.put(`/orders/${orderId}/bank-contract`, body);
         }
-        case "factory": {
+        case "supplier": {
           const fo = pick(v, ["supplierOrderedOn", "supplierOrderNo"]);
           const details: Record<string, unknown> = pick(v, ["readyOn", "shipBy"]);
           // One ready date per supplier: "readyOn__<supplier id>" fields are each supplier's own.

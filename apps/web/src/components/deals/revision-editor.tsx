@@ -632,7 +632,7 @@ export function RevisionEditor({
     const c = totalsOf(o).costing;
     // What the supplier is paid: the option's cost without the costs to reach our basis (freight and the like).
     const supplierMinor = c.costMinor - c.extraCostMinor;
-    return { factory: shortName(off.supplier.name), ...off.terms, costMinor: supplierMinor > 0 ? supplierMinor : null };
+    return { supplier: shortName(off.supplier.name), ...off.terms, costMinor: supplierMinor > 0 ? supplierMinor : null };
   };
   const checksOf = (key: "payment" | "warranty") =>
     s.options.flatMap((o, i) => {

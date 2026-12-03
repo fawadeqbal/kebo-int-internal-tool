@@ -299,7 +299,7 @@ export function PutOnAccount({
   currency,
   accounts,
 }: {
-  kind: "in" | "factory" | "expense";
+  kind: "in" | "supplier" | "expense";
   id: string;
   currency: string;
   accounts: AccountOption[];

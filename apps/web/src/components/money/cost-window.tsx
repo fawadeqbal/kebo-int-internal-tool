@@ -5,18 +5,7 @@ import { ChoiceChips } from "@/components/common/choice-chips";
 import { useEffect, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Copy, Paperclip, Pencil, Plus, Trash2, X } from "lucide-react";
-import {
-  EXPENSE_BEARER_HINT,
-  EXPENSE_BEARER_LABEL,
-  EXPENSE_BEARERS,
-  EXPENSE_CATEGORIES,
-  EXPENSE_CATEGORY_LABEL,
-  INQUIRY_STAGE_LABEL,
-  ORDER_EXPENSE_CHIPS,
-  type ExpenseBearer,
-  type ExpenseCategory,
-  type InquiryStage,
-} from "@kebo/shared";
+import { EXPENSE_BEARER_HINT, EXPENSE_BEARER_LABEL, EXPENSE_BEARERS, EXPENSE_CATEGORIES, EXPENSE_CATEGORY_LABEL, INQUIRY_STAGE_LABEL, ORDER_EXPENSE_CHIPS, type ExpenseBearer, type ExpenseCategory, type InquiryStage, STORED } from "@kebo/shared";
 import { Button, cn, Field, Input, Select, Textarea, Notice, RULES, linkClass } from "@kebo/ui";
 import { SubmitButton } from "@kebo/ui/client";
 import { ActionForm } from "@/components/common/action-form";
@@ -241,7 +230,8 @@ export function CostForm({
 
   // On an order: who bears it, and the supplier (visited, or the one that bears it).
   const onSetupOrder = place === "order" && !!s0.order && orderId === (s0.for?.place === "order" ? s0.for.id : null);
-  const [bearer, setBearer] = useState<ExpenseBearer>(from?.borneBy ?? "us");
+  // An expense saved before R3b of the rename says "factory".
+  const [bearer, setBearer] = useState<ExpenseBearer>((STORED.bearer.read(from?.borneBy) as ExpenseBearer | undefined) ?? "us");
   const [supplierId, setSupplierId] = useState(from?.supplier?.id ?? "");
   const [repeats, setRepeats] = useState(false);
   const [file, setFile] = useState<File | null>(null);
@@ -285,11 +275,11 @@ export function CostForm({
   })();
 
   const suppliers = (() => {
-    if (bearer === "factory" && onSetupOrder) return s0.order!.suppliers;
+    if (bearer === "supplier" && onSetupOrder) return s0.order!.suppliers;
     const all = choices?.suppliers ?? s0.order?.suppliers ?? [];
     return from?.supplier && !all.some((f) => f.id === from.supplier!.id) ? [from.supplier, ...all] : all;
   })();
-  const asksSupplier = !send && (bearer === "factory" || VISITS.includes(category) || !!from?.supplier) && (suppliers.length > 0 || bearer === "factory");
+  const asksSupplier = !send && (bearer === "supplier" || VISITS.includes(category) || !!from?.supplier) && (suppliers.length > 0 || bearer === "supplier");
 
   const base = send ? submitCostAction : expenseAction.bind(null, null, expense?.id ?? null, expense?.updatedAt ?? null);
   const save = useSaveThenSend(
@@ -620,14 +610,14 @@ export function CostForm({
             <div className="grid gap-3 sm:grid-cols-2">
               {asksSupplier ? (
                 <Field
-                  label={bearer === "factory" ? "Which supplier" : "Supplier visited"}
+                  label={bearer === "supplier" ? "Which supplier" : "Supplier visited"}
                   htmlFor="cost-factory"
-                  optional={bearer !== "factory"}
+                  optional={bearer !== "supplier"}
                   error={st.errors?.supplierId}
                   
                 >
                   <Select id="cost-factory" name="supplierId" value={supplierId} onChange={(e) => setSupplierId(e.target.value)}>
-                    <option value="">{bearer === "factory" ? "Choose the supplier…" : "None"}</option>
+                    <option value="">{bearer === "supplier" ? "Choose the supplier…" : "None"}</option>
                     {suppliers.map((f) => (
                       <option key={f.id} value={f.id}>
                         {f.name}
@@ -642,10 +632,10 @@ export function CostForm({
                   <ChoiceChips
                     labelledBy="cost-bearer-label"
                     value={bearer}
-                    items={EXPENSE_BEARERS.filter((b) => b !== "factory" || (onSetupOrder && s0.order!.suppliers.length > 0) || bearer === "factory").map((b) => ({ value: b, label: EXPENSE_BEARER_LABEL[b] }))}
+                    items={EXPENSE_BEARERS.filter((b) => b !== "supplier" || (onSetupOrder && s0.order!.suppliers.length > 0) || bearer === "supplier").map((b) => ({ value: b, label: EXPENSE_BEARER_LABEL[b] }))}
                     onChange={(b) => {
                       setBearer(b);
-                      if (b === "factory" && onSetupOrder && s0.order!.suppliers.length === 1) setSupplierId(s0.order!.suppliers[0]!.id);
+                      if (b === "supplier" && onSetupOrder && s0.order!.suppliers.length === 1) setSupplierId(s0.order!.suppliers[0]!.id);
                     }}
                   />
                   <p className="text-xs text-text-2">

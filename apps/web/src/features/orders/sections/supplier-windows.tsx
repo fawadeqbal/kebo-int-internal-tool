@@ -182,7 +182,7 @@ function SupplierAgreedFields({ state, values, payment, sent }: { state: ActionS
         <Field label="Place" htmlFor="fac-place" optional error={e.basisPlace}>
           <Input id="fac-place" name="basisPlace" maxLength={60} defaultValue={v("basisPlace")} />
         </Field>
-        <LeadField id="fac-lead" side="factory" days={leadDays} from={leadFrom} onDays={setLeadDays} onFrom={setLeadFrom} error={e.leadDays ?? e.leadFrom} className="sm:col-span-2" />
+        <LeadField id="fac-lead" side="supplier" days={leadDays} from={leadFrom} onDays={setLeadDays} onFrom={setLeadFrom} error={e.leadDays ?? e.leadFrom} className="sm:col-span-2" />
       </PanelSection>
 
       <PanelSection title="Payment" sub="its parts are its plan's" className="sm:grid-cols-1">

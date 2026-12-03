@@ -15,7 +15,7 @@ const sinceMonth = (d: string | null | undefined) =>
   d ? `since ${new Date(`${d}T00:00:00Z`).toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "UTC" })}` : "none yet";
 const n = (v: string | number | null | undefined) => (v === null || v === undefined ? 0 : Number(v));
 
-type Kind = "customer" | "factory" | "user";
+type Kind = "customer" | "supplier" | "user";
 
 /**
  * Performance (design system: Record frame): how a customer, a supplier or a person has done, this year or
@@ -48,7 +48,7 @@ export async function PerformanceCard({
   const description =
     kind === "customer"
       ? "what they ordered, earned us and how they pay · from Reports"
-      : kind === "factory"
+      : kind === "supplier"
         ? "what we bought, how they deliver and win our orders · from Reports"
         : "the inquiries they handle, how fast and how well they sell · from Reports";
   return (
@@ -109,9 +109,9 @@ async function figures(kind: Kind, id: string, span: { from?: string; to?: strin
       },
     ];
   }
-  if (kind === "factory") {
+  if (kind === "supplier") {
     const [f, last] = await Promise.all([
-      facts<SupplierGroups>("suppliers/groups", { ...span, period: "all", by: "factory", supplierId: id }),
+      facts<SupplierGroups>("suppliers/groups", { ...span, period: "all", by: "supplier", supplierId: id }),
       facts<FactOrders>("orders", { ...span, supplierId: id, limit: 1 }),
     ]);
     const r = f.rows[0];

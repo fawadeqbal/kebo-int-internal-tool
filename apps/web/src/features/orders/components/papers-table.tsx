@@ -69,7 +69,7 @@ function fromOf(r: PaperRow): { label: string; tone: "primary" | "info" | "neutr
 
 const GROUPS: { label: string; steps: FlowStep[] }[] = [
   { label: "Payment", steps: ["payment"] },
-  { label: "Purchase order and production", steps: ["factory", "production"] },
+  { label: "Purchase order and production", steps: ["supplier", "production"] },
   { label: "Shipping and the bank", steps: ["shipping", "documents"] },
   { label: "Delivery", steps: ["delivery"] },
 ];

@@ -21,7 +21,8 @@ const filters = {
 const period = z.enum(PERIODS).default("month");
 const orderQuery = z.object({ ...span, ...filters, period, by: z.enum(ORDER_GROUPS).default("company") });
 const inquiryQuery = orderQuery.extend({ on: z.enum(["received", "closed"]).default("received") });
-const supplierQuery = z.object({ ...span, supplierId: id, period, by: z.enum(SUPPLIER_GROUPS).default("factory") });
+// by=factory: an address from before R3 of the rename.
+const supplierQuery = z.object({ ...span, supplierId: id, period, by: z.preprocess((v) => (v === "factory" ? "supplier" : v), z.enum(SUPPLIER_GROUPS).default("supplier")) });
 const agingQuery = z.object({
   side: z.enum(["receivable", "payable"]).default("receivable"),
   bucket: z.enum(["notDue", "d30", "d60", "d90", "older"]).optional(),

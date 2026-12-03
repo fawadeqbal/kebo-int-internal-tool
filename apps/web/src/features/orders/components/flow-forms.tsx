@@ -3,22 +3,7 @@
 import { ChoiceChips } from "@/components/common/choice-chips";
 import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
-import {
-  BANK_CONTRACT_STATUS_LABEL,
-  BANK_CONTRACT_STATUSES,
-  CLAIM_STATUS_LABEL,
-  CLAIM_BEARER_LABEL,
-  CLAIM_BEARERS,
-  CLAIM_STATUSES,
-  CURRENCIES,
-  PAYMENT_ROUTE_LABEL,
-  SAT_RESULT_LABEL,
-  SAT_RESULTS,
-  type BalanceWhen,
-  type LcTerms,
-  type PaymentRoute,
-  type SatResult,
-} from "@kebo/shared";
+import { BANK_CONTRACT_STATUS_LABEL, BANK_CONTRACT_STATUSES, CLAIM_STATUS_LABEL, CLAIM_BEARER_LABEL, CLAIM_BEARERS, CLAIM_STATUSES, CURRENCIES, PAYMENT_ROUTE_LABEL, SAT_RESULT_LABEL, SAT_RESULTS, type BalanceWhen, type LcTerms, type PaymentRoute, type SatResult, STORED } from "@kebo/shared";
 import { Button, cn, Field, Input, Select, SelectCard, SelectCardList, Textarea } from "@kebo/ui";
 import { SubmitButton } from "@kebo/ui/client";
 import { ConfirmSubmit } from "@/components/common/dialog";
@@ -350,7 +335,8 @@ export function ClaimForm({ action, today, onDone }: { action: Action; today: st
 }
 
 export function ClaimUpdateForm({ action, claim, onDone }: { action: Action; claim: ClaimView; onDone: () => void }) {
-  const [status, setStatus] = useState(claim.status);
+  // The API of the day before (R3 of the rename) says "with_factory" / "factory": read as today's.
+  const [status, setStatus] = useState(STORED.claimStatus.read(claim.status) as typeof claim.status);
   const closing = status === "resolved" || status === "rejected";
   return (
     <ActionForm action={action} onDone={onDone} className={cn(framed, "mt-2")}>
@@ -370,7 +356,7 @@ export function ClaimUpdateForm({ action, claim, onDone }: { action: Action; cla
               <Input id={`ca-${claim.id}`} name="amount" inputMode="decimal" defaultValue={s.values?.amount ?? claim.amount ?? ""} />
             </Field>
             <Field label="Who pays" htmlFor={`cb-${claim.id}`} optional error={s.errors?.bearer}>
-              <Select id={`cb-${claim.id}`} name="bearer" defaultValue={s.values?.bearer ?? claim.bearer ?? ""}>
+              <Select id={`cb-${claim.id}`} name="bearer" defaultValue={s.values?.bearer ?? STORED.bearer.read(claim.bearer) ?? ""}>
                 <option value="">Not decided</option>
                 {CLAIM_BEARERS.map((b) => (
                   <option key={b} value={b}>

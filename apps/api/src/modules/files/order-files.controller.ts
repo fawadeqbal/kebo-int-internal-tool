@@ -19,7 +19,7 @@ import { ApiTags } from "@nestjs/swagger";
 import type { Response } from "express";
 import { z } from "zod";
 import {
-  ORDER_FILE_SOURCES,
+  orderFileSource,
   orderFileAttachInput,
   orderFilesShareInput,
   orderFilesZipQuery,
@@ -39,7 +39,7 @@ import { OrderFilesService } from "./order-files.service";
 
 const MAX_UPLOAD = 200 * 1024 * 1024; // hard ceiling; the configured limit is checked in the service
 const uuid = new ParseUUIDPipe();
-const sourceParam = Validate(z.enum(ORDER_FILE_SOURCES));
+const sourceParam = Validate(orderFileSource);
 const noFile = () => new z.ZodError([{ code: "custom", path: ["file"], message: "Choose a file to upload", input: undefined }]);
 
 /**

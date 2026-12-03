@@ -20,7 +20,7 @@ import { bodyOf } from "@/lib/quiet";
  *   /pdf/proforma|invoice|packing-list/<order id> the order's documents
  *   /pdf/<paper>/<order id>?v=&ref=              a paper the app makes (sales-contract, commercial-invoice…)
  *   /pdf/report/summary?from&to&staff            the Reports page (any UUID works in place of "summary")
- *   /pdf/ledger-customer|factory|staff/<id>?from&to&cur&no   a statement of account (Finance › Ledger)
+ *   /pdf/ledger-customer|supplier|staff/<id>?from&to&cur&no   a statement of account (Finance › Ledger; ledger-factory: a link from before R3)
  *   /pdf/voucher-supplier|expense/<id>          a supplier payment's or an expense's voucher (Finance › Payments)
  *
  * The session is the kebo_session cookie, or `Authorization: Bearer <token>`
@@ -107,6 +107,7 @@ const KINDS: Record<string, { id: (id: string) => boolean; target: Kind }> = {
   "voucher-supplier": { id: (id) => UUID.test(id), target: voucher("supplier") },
   "voucher-expense": { id: (id) => UUID.test(id), target: voucher("expense") },
   ...Object.fromEntries(LEDGER_PARTY_KINDS.map((k) => [`ledger-${k}`, { id: (id: string) => UUID.test(id), target: statement(k) }])),
+  "ledger-factory": { id: (id) => UUID.test(id), target: statement("supplier") },
   ...Object.fromEntries(PAPER_KINDS.map((k) => [k, { id: (id: string) => UUID.test(id), target: paper(k) }])),
   revisions: {
     id: (id) => UUID.test(id),
