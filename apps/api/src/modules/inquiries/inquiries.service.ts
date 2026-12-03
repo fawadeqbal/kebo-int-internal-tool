@@ -700,7 +700,7 @@ export class InquiriesService {
             mimeType: file.mimetype || "application/octet-stream",
             size: file.size,
             storageKey: key,
-            // Stored the old way until R3b of the rename ("factory_quote").
+            // As stored (R3 of the rename: "factory_quote" before R3b).
             kind: STORED.attachmentKind.write(meta.kind),
             note: meta.note,
             supplierQuoteId: meta.supplierQuoteId ?? null,

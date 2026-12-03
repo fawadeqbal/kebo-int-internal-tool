@@ -17,7 +17,7 @@ export interface AuditEntry {
 
 /**
  * A history row's values as stored: the step and the edited card the history reads back (STEP_OF_ACTION) are written
- * the old way until R3b of the rename, so the version before reads them (a "supplier" step from a paper, a card).
+ * as stored (R3 of the rename: the old way before R3b, so the version before read them; today's since).
  */
 function stored(values: object | null | undefined) {
   if (!values || Array.isArray(values)) return values;
@@ -37,7 +37,7 @@ export class AuditService {
     await tx.auditLog.create({
       data: {
         userId: e.userId,
-        // A history row is classified the old way until R3b of the rename ("factory_quote", "flow.factory_order").
+        // A history row's kind and action as stored (R3 of the rename: "factory_quote", "flow.factory_order" before R3b).
         action: STORED.auditAction.write(e.action),
         entityType: STORED.entityType.write(e.entityType),
         entityId: e.entityId ?? null,

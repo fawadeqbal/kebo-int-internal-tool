@@ -6,11 +6,11 @@ import { PrismaService } from "../src/database/prisma.service";
 import { withOldStoredValues } from "../src/common/names/old-names";
 
 /**
- * R3a of the rename (stored values): what the API writes is stored the old way ("factory…"), so the version before
- * reads it; what it reads may be stored either way (R3b stores the new one, and the version before R3b may write
- * the old during its deploy). Old phone apps send and read the old values.
+ * R3b of the rename (stored values): what the API writes is stored the new way ("supplier…"); what it reads may still
+ * be stored the old way (R3a wrote it during this deploy, until R3c converts it). Old phone apps send and read the
+ * old values.
  */
-describe("stored values: written the old way, read either way (R3a)", () => {
+describe("stored values: written the new way, read either way (R3b)", () => {
   let app: INestApplication;
   let prisma: PrismaService;
   let sana: string;
@@ -26,7 +26,7 @@ describe("stored values: written the old way, read either way (R3a)", () => {
   });
   afterAll(async () => app.close());
 
-  it("a deal lost because no supplier can supply it: stored old, an old phone reads the old value, today's web either", async () => {
+  it("a deal lost because no supplier can supply it: stored new, an old phone reads the old value, today's web either", async () => {
     const me = (await api(app, sana).get("/auth/me")).body.id as string;
     const customer = (
       await api(app, sana)
@@ -53,20 +53,21 @@ describe("stored values: written the old way, read either way (R3a)", () => {
       .expect(200);
     await api(app, sana).post(`/inquiries/${oldPhone}/stage`, { to: "lost", lostReason: "factory_cannot_supply" }).expect(200);
     const stored = await db().inquiry.findMany({ where: { id: { in: [today, oldPhone] } }, select: { lostReason: true } });
-    expect(stored.map((i) => i.lostReason)).toEqual(["factory_cannot_supply", "factory_cannot_supply"]);
+    expect(stored.map((i) => i.lostReason)).toEqual(["supplier_cannot_supply", "supplier_cannot_supply"]);
     const changes = await db().inquiryStageChange.findMany({ where: { inquiryId: today, toStage: "lost" }, select: { lostReason: true } });
-    expect(changes.map((c) => c.lostReason)).toEqual(["factory_cannot_supply"]);
+    expect(changes.map((c) => c.lostReason)).toEqual(["supplier_cannot_supply"]);
 
-    // As R3b will store it.
-    await db().inquiry.update({ where: { id: today }, data: { lostReason: "supplier_cannot_supply" } });
+    // As R3a stored it (written during this deploy by the version before).
+    await db().inquiry.update({ where: { id: today }, data: { lostReason: "factory_cannot_supply" } });
     // A phone app (beta.7 sends no x-names, beta.8 supplier.2) and the web of the day before get the old value.
     const asOldPhone = (await api(app, sana).get(`/inquiries/${today}`).set("user-agent", "Dart/3.9 (dart:io)").expect(200)).body;
     expect(asOldPhone.lostReason).toBe("factory_cannot_supply");
     expect((await api(app, sana).get(`/inquiries/${today}`).set("x-names", "supplier.2").expect(200)).body.lostReason).toBe(
       "factory_cannot_supply",
     );
+    // Today's web gets it as stored, and reads either value (its labels know both).
     const asWeb = (await api(app, sana).get(`/inquiries/${today}`).set("x-names", "supplier.3").expect(200)).body;
-    expect(asWeb.lostReason).toBe("supplier_cannot_supply");
+    expect(asWeb.lostReason).toBe("factory_cannot_supply");
     // Reports count the two as one reason.
     const funnel = (await api(app, manager).get("/insights/facts/funnel").query({ period: "all" }).set("x-names", "supplier.3").expect(200))
       .body as {
@@ -105,14 +106,14 @@ describe("stored values: written the old way, read either way (R3a)", () => {
     });
   });
 
-  it("a supplier's history: classified the old way, found by today's kind and by the old", async () => {
+  it("a supplier's history: classified the new way, found by today's kind and by the old", async () => {
     const supplier = (
       await api(app, sana)
         .post("/suppliers", { name: `Stored Works ${tag}`, address: "Jinan" })
         .expect(201)
     ).body;
     const rows = await db().auditLog.findMany({ where: { entityId: supplier.id }, select: { entityType: true } });
-    expect(rows.map((r) => r.entityType)).toEqual(["factory"]);
+    expect(rows.map((r) => r.entityType)).toEqual(["supplier"]);
     for (const type of ["supplier", "factory"]) {
       const h = (await api(app, sana).get(`/history?type=${type}&id=${supplier.id}`).expect(200)).body as {
         entityType: string;
@@ -120,16 +121,15 @@ describe("stored values: written the old way, read either way (R3a)", () => {
       }[];
       expect(h.map((r) => r.entityType)).toEqual(["supplier"]);
     }
-    // A row R3b will write: found the same way.
-    // History is append-only for the app: R3b's migration (the owner) does this.
-    await prisma.platform.$executeRaw`update audit_logs set entity_type = 'supplier' where entity_id = ${supplier.id}::uuid`;
+    // A row R3a wrote: found the same way. (History is append-only for the app: the owner does this.)
+    await prisma.platform.$executeRaw`update audit_logs set entity_type = 'factory' where entity_id = ${supplier.id}::uuid`;
     const h = (await api(app, sana).get(`/history?type=supplier&id=${supplier.id}`).expect(200)).body as unknown[];
     expect(h).toHaveLength(1);
   });
 
-  it("a supplier's ledger: its account stored as factory:<id>, read the same when stored as supplier:<id>", async () => {
+  it("a supplier's ledger: its account stored as supplier:<id>, read the same when stored as factory:<id> (R3a)", async () => {
     const [row] = await prisma.platform.$queryRaw<{ id: string }[]>`
-      select split_part(account, ':', 2) as id from ledger_entries where company_id = ${FIRST_COMPANY_ID}::uuid and account like 'factory:%' group by 1 order by count(*) desc limit 1`;
+      select split_part(account, ':', 2) as id from ledger_entries where company_id = ${FIRST_COMPANY_ID}::uuid and account like 'supplier:%' group by 1 order by count(*) desc limit 1`;
     expect(row, "the demo data has a supplier with ledger rows").toBeDefined();
     const before = (await api(app, manager).get(`/ledger/parties/supplier/${row!.id}`).query({ from: "2000-01-01" }).expect(200)).body;
     expect(before.rows.length).toBeGreaterThan(0);
@@ -138,7 +138,7 @@ describe("stored values: written the old way, read either way (R3a)", () => {
       (await api(app, manager).get(`/ledger/parties/factory/${row!.id}`).query({ from: "2000-01-01" }).expect(200)).body.rows,
     ).toHaveLength(before.rows.length);
     const n = await prisma.platform
-      .$executeRaw`update ledger_entries set account = 'supplier:' || split_part(account, ':', 2) where account = ${`factory:${row!.id}`}`;
+      .$executeRaw`update ledger_entries set account = 'factory:' || split_part(account, ':', 2) where account = ${`supplier:${row!.id}`}`;
     try {
       const after = (await api(app, manager).get(`/ledger/parties/supplier/${row!.id}`).query({ from: "2000-01-01" }).expect(200)).body;
       expect(after.rows).toHaveLength(before.rows.length);
@@ -150,7 +150,7 @@ describe("stored values: written the old way, read either way (R3a)", () => {
       ]);
     } finally {
       await prisma.platform
-        .$executeRaw`update ledger_entries set account = 'factory:' || split_part(account, ':', 2) where account = ${`supplier:${row!.id}`}`;
+        .$executeRaw`update ledger_entries set account = 'supplier:' || split_part(account, ':', 2) where account = ${`factory:${row!.id}`}`;
     }
     expect(n).toBeGreaterThan(0);
   });

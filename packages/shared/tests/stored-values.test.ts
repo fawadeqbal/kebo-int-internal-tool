@@ -18,10 +18,10 @@ import {
   PLAN_FEATURE_KEYS,
 } from "../src";
 
-/** R3a of the rename: the code says supplier; what is stored may say factory, and is still written so until R3b. */
-describe("stored values: read both, write the old ones (R3a)", () => {
-  it("is R3a: what is written is the old value", () => {
-    expect(WRITES_NEW).toBe(false);
+/** R3b of the rename: the code says supplier and writes it; what is stored may still say factory (R3a wrote it). */
+describe("stored values: read both, write today's (R3b)", () => {
+  it("is R3b: what is written is today's value", () => {
+    expect(WRITES_NEW).toBe(true);
   });
 
   it("reads an old stored value as today's, and leaves every other value alone", () => {
@@ -42,13 +42,14 @@ describe("stored values: read both, write the old ones (R3a)", () => {
     expect(STORED.section.read("factory_payments")).toBe("supplier_payments");
   });
 
-  it("writes today's value the old way, so the version before R3a reads it", () => {
-    expect(STORED.bearer.write("supplier")).toBe("factory");
-    expect(STORED.bearer.write("customer")).toBe("customer");
-    expect(STORED.step.write("supplier")).toBe("factory");
-    expect(STORED.claimStatus.write("with_supplier")).toBe("with_factory");
-    expect(STORED.feature.write("supplier_requests")).toBe("factory_requests");
+  it("writes today's value; the old one only for an old phone app", () => {
+    expect(STORED.bearer.write("supplier")).toBe("supplier");
+    expect(STORED.step.write("supplier")).toBe("supplier");
+    expect(STORED.claimStatus.write("with_supplier")).toBe("with_supplier");
+    expect(STORED.feature.write("supplier_requests")).toBe("supplier_requests");
     expect(STORED.step.write(null)).toBeNull();
+    expect(STORED.claimStatus.old("with_supplier")).toBe("with_factory");
+    expect(STORED.lostReason.old("supplier_cannot_supply")).toBe("factory_cannot_supply");
   });
 
   it("filters on both forms", () => {
@@ -60,7 +61,7 @@ describe("stored values: read both, write the old ones (R3a)", () => {
   it("a ledger account keeps its id, and only the supplier's kind changes", () => {
     const id = "5b0c0a39-6d0e-4b5e-9a7c-2b1f0f8b9e11";
     expect(STORED.ledgerAccount.read(`factory:${id}`)).toBe(`supplier:${id}`);
-    expect(STORED.ledgerAccount.write(`supplier:${id}`)).toBe(`factory:${id}`);
+    expect(STORED.ledgerAccount.write(`supplier:${id}`)).toBe(`supplier:${id}`);
     expect(STORED.ledgerAccount.read(`customer:${id}`)).toBe(`customer:${id}`);
     expect(STORED.ledgerAccount.read("sales")).toBe("sales");
   });
@@ -69,7 +70,7 @@ describe("stored values: read both, write the old ones (R3a)", () => {
     expect(STORED.editCard.read("offer.factory")).toBe("offer.supplier");
     expect(STORED.editCard.read("factory:9")).toBe("supplier:9");
     expect(STORED.editCard.read("shipment:9")).toBe("shipment:9");
-    expect(STORED.editCard.write("offer.supplier")).toBe("offer.factory");
+    expect(STORED.editCard.write("offer.supplier")).toBe("offer.supplier");
     expect(STORED.editCard.forms("offer.supplier")).toEqual(["offer.supplier", "offer.factory"]);
     expect(editCardLabel("offer.factory")).toBe("Supplier");
   });

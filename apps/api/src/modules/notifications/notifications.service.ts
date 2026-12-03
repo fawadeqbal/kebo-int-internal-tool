@@ -98,7 +98,7 @@ export class NotificationsService implements OnModuleInit {
     const res = await this.prisma.db.notification.createManyAndReturn({
       data: ids.map((userId) => ({
         userId,
-        // Kinds are stored the old way until R3b of the rename ("reminder.factoryLate", "mention.factory").
+        // Kinds as stored (R3 of the rename: "reminder.factoryLate" before R3b, "reminder.supplierLate" since).
         type: STORED.notificationKind.write(n.type),
         title: n.title.slice(0, 255),
         body: n.body ?? null,

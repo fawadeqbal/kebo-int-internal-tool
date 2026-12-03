@@ -540,7 +540,9 @@ export class RemindersListService {
         });
       }
       const claims = await this.prisma.db.orderClaim.findMany({
-        where: { status: { in: ["open", ...STORED.claimStatus.forms("with_supplier")] as StoredClaimStatus[] }, order: { ...orderAccess(user) } },
+        // Not settled. Named by the values every version of the type has: R3c takes "with_factory" out of it while this
+        // version serves (and this version is its fallback), and a claim R3a writes that way is still found.
+        where: { status: { notIn: ["resolved", "rejected"] satisfies StoredClaimStatus[] }, order: { ...orderAccess(user) } },
         select: {
           id: true,
           title: true,

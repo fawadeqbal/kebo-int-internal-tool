@@ -202,7 +202,7 @@ export class OrderFilesService {
 
     for (const a of attachments.filter((x) => !x.replacedById)) {
       const paper = paperOf.get(a.id);
-      // Stored the old way until R3b of the rename ("factory", "factory_payments", "factory_quote").
+      // Stored the old way before R3b of the rename, or by R3a during R3b's deploy ("factory", "factory_payments", "factory_quote").
       const saved = STORED.section.read(a.section);
       const section = isOrderSection(saved) ? saved : null;
       const step = (paper?.step ?? (STORED.step.read(a.step) as FlowStep | null)) || null;

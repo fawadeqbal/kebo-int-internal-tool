@@ -921,7 +921,7 @@ export class LedgerPosting {
           line,
           date: toDbDate(r.date),
           type: r.type,
-          // Stored the old way until R3b of the rename.
+          // As stored (R3 of the rename: the old value until R3b, today's since).
           sourceType: STORED.ledgerSource.write(p.sourceType),
           sourceId: p.sourceId,
           part: r.part,

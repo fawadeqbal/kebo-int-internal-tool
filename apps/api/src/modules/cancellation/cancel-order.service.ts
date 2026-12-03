@@ -110,7 +110,7 @@ export class CancelOrderService {
               inquiryId: o.inquiryId,
               supplierId: x.supplier.id,
               category: "other",
-              // Stored the old way until R3b of the rename.
+              // As stored (R3 of the rename: the old value until R3b, today's since).
               step: STORED.step.write("supplier"),
               borneBy: "us",
               description: `Paid to ${x.supplier.name}, lost when ${o.refNo} was cancelled`.slice(0, 200),

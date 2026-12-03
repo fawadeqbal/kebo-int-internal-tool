@@ -7,7 +7,7 @@ import { amount, TypeBadge } from "./ledger-parts";
 
 /** Where a posting's document is in the app. */
 export function sourceHref(s: LedgerEntry["source"]): { href: string; label: string } | null {
-  // A source stored before R3b of the rename ("fx_factory") is read as today's.
+  // A source stored before R3 of the rename ("fx_factory") is read as today's.
   switch (STORED.ledgerSource.read(s.type)) {
     // A payment entry (or what it paid later from credit): to a supplier, the order's money; from a customer, the
     // order it pays, else the customer; a move between our accounts, the cash book.

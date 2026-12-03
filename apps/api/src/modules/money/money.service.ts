@@ -646,7 +646,7 @@ export class MoneyService {
     return {
       order,
       data: {
-        // Stored the old way until R3b of the rename.
+        // As stored (R3 of the rename: the old value until R3b, today's since).
         step: STORED.step.write(step),
         borneBy: STORED.bearer.write(borneBy),
         ownMoney,

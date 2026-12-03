@@ -102,7 +102,7 @@ export class EditsService {
           input.kind === "edit"
             ? `${editCardLabel(input.card)} edited (edit ${n})${input.changes.length ? `: ${input.changes[0]}${input.changes.length > 1 ? `, and ${input.changes.length - 1} more` : ""}` : ""}`
             : `${editCardLabel(input.card)} first saved`,
-        // Stored the old way until R3b of the rename.
+        // As stored (R3 of the rename: the old value until R3b, today's since).
         newValues: { card: STORED.editCard.write(input.card), n, changes: input.changes, keys: input.keys, ...(input.lines ? { lines: input.lines } : {}) },
         reason: input.reason,
       });
