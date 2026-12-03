@@ -8,7 +8,7 @@ import { money } from "@/lib/format";
 import { useTime } from "@/lib/time-client";
 import type { RepeatingCosts } from "@/lib/types-money";
 import { companyKind } from "./company-kinds";
-import { ConfirmCost, type CostSetup } from "./cost-window";
+import { ConfirmCost, type CostSetup } from "@/components/money/cost-window";
 
 type Waiting = RepeatingCosts["waiting"][number];
 

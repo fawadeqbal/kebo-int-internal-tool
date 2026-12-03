@@ -11,7 +11,7 @@ import { PeriodBar, periodOf } from "@/components/common/period";
 import { date, money, whole } from "@/lib/format";
 import type { CashBook, CashRow } from "@/lib/types-money";
 import { VoidForm } from "@/components/money/forms";
-import { EditAccount, MoveMoney, NewAccount, PutOnAccount, type AccountRow } from "@/components/money/cash-forms";
+import { EditAccount, MoveMoney, NewAccount, PutOnAccount, type AccountRow } from "@/features/money/components/cash-forms";
 import { voidTransferAction } from "@/lib/money-actions";
 import { getSettings } from "@/lib/loaders";
 

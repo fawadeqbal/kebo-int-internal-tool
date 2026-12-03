@@ -7,9 +7,9 @@ import { useTime } from "@/lib/time-client";
 import type { Fx } from "@/lib/fx";
 import type { Person } from "@/lib/types";
 import type { ExpenseView } from "@/lib/types-money";
-import { EditCustomerPayment, SupplierPaymentForm } from "./forms";
-import { CostPanel, subOf } from "./cost-window";
-import { costForOf } from "./cost-kinds";
+import { EditCustomerPayment, SupplierPaymentForm } from "@/components/money/forms";
+import { CostPanel, subOf } from "@/components/money/cost-window";
+import { costForOf } from "@/components/money/cost-kinds";
 
 /**
  * "Change" from a payment page's ⋯ (?panel=change): the same form the order or the costs list changes it with,

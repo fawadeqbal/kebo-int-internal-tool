@@ -12,7 +12,7 @@ import { MoneyInput } from "@/components/common/money-input";
 import type { ActionState } from "@/lib/actions";
 import { money } from "@/lib/format";
 import { saveAccountAction, setEntryAccountAction, transferAction } from "@/lib/money-actions";
-import type { AccountOption } from "./accounts";
+import type { AccountOption } from "@/components/money/accounts";
 
 const framed = "flex flex-col gap-3 rounded-lg border border-line bg-surface-2/60 p-3";
 

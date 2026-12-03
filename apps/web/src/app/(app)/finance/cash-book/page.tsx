@@ -8,7 +8,7 @@ import { companyToday } from "@/lib/format";
 import Link from "next/link";
 
 import { api } from "@/lib/api";
-import { MoveMoney, NewAccount, type AccountRow } from "@/components/money/cash-forms";
+import { MoveMoney, NewAccount, type AccountRow } from "@/features/money/components/cash-forms";
 
 export const metadata = { title: "Cash & bank" };
 

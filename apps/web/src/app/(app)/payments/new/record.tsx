@@ -17,11 +17,11 @@ import { ReceiptForm, ReceivedForm } from "@/components/money/money-v2";
 import type { CustomerPayments } from "@/lib/types-money";
 import { NewSupplierPayment } from "@/components/money/forms";
 import { CostForm, type ExpenseChoices } from "@/components/money/cost-window";
-import { MoveMoney, type AccountRow } from "@/components/money/cash-forms";
+import { MoveMoney, type AccountRow } from "@/features/money/components/cash-forms";
 import { RecordBody } from "@/components/records/record-frame";
 import { customerReceiptAction, paymentAction } from "@/lib/payment-actions";
 import { supplierPaymentAction } from "@/lib/money-actions";
-import { opensPayments } from "../shared";
+import { opensPayments } from "@/features/money/payments";
 import { dataOf, isFailed, part } from "@/lib/part";
 import { CouldNotLoad } from "@/components/common/could-not-load";
 
