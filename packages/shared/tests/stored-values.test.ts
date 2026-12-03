@@ -88,7 +88,10 @@ describe("stored values: read both, write the old ones (R3a)", () => {
   it("inputs from a phone app or a page from before read as today's", () => {
     expect(stageMoveInput.parse({ to: "lost", lostReason: "factory_cannot_supply" }).lostReason).toBe("supplier_cannot_supply");
     expect(attachmentInput.parse({ kind: "factory_quote" }).kind).toBe("supplier_quote");
-    expect(claimUpdateInput.parse({ status: "with_factory", bearer: "factory" })).toMatchObject({ status: "with_supplier", bearer: "supplier" });
+    expect(claimUpdateInput.parse({ status: "with_factory", bearer: "factory" })).toMatchObject({
+      status: "with_supplier",
+      bearer: "supplier",
+    });
     expect(orderFileAttachInput.parse({ to: "step", target: "factory" })).toEqual({ to: "step", target: "supplier" });
     expect(followUpListQuery.parse({ about: "factory" }).about).toBe("supplier");
     expect(expenseInput.shape.step.parse("factory")).toBe("supplier");

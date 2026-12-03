@@ -184,7 +184,10 @@ export const followUpListQuery = z
     who: z.preprocess(blank, z.uuid().optional()),
     /** Only those on this kind of record ("none": on nothing). */
     // "factory": a link from before R3 of the rename (a bookmark keeps it).
-    about: z.preprocess((v) => (v === "factory" ? "supplier" : blank(v)), z.enum(["inquiry", "order", "customer", "supplier", "none"]).optional()),
+    about: z.preprocess(
+      (v) => (v === "factory" ? "supplier" : blank(v)),
+      z.enum(["inquiry", "order", "customer", "supplier", "none"]).optional(),
+    ),
     ...targets,
     page: z.coerce.number().int().min(1).default(1),
     pageSize: z.coerce.number().int().min(1).max(100).default(100),

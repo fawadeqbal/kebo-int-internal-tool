@@ -20,7 +20,11 @@ export class PlansService {
       orderBy: [{ isActive: "desc" }, { priceMinor: "asc" }],
       include: { _count: { select: { companies: { where: { status: { not: "deleted" } } } } } },
     });
-    return plans.map(({ _count, ...p }) => ({ ...p, features: p.features.map((f) => STORED.feature.read(f)), companies: _count.companies }));
+    return plans.map(({ _count, ...p }) => ({
+      ...p,
+      features: p.features.map((f) => STORED.feature.read(f)),
+      companies: _count.companies,
+    }));
   }
 
   private data(input: PlanInput) {

@@ -44,7 +44,8 @@ const accountsQuery = z.object({ to: day.optional() });
 class PartyKindPipe implements PipeTransform<string, LedgerPartyKind> {
   transform(value: string): LedgerPartyKind {
     const kind = value === "factory" ? "supplier" : value;
-    if (!(LEDGER_PARTY_KINDS as readonly string[]).includes(kind)) throw new BadRequestException("Validation failed (enum string is expected)");
+    if (!(LEDGER_PARTY_KINDS as readonly string[]).includes(kind))
+      throw new BadRequestException("Validation failed (enum string is expected)");
     return kind as LedgerPartyKind;
   }
 }

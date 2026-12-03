@@ -32,8 +32,10 @@ function family<New extends string>(oldOf: Readonly<Record<New, string>>): Store
   const newOf = new Map(Object.entries<string>(oldOf).map(([now, old]) => [old, now]));
   const old = new Map(Object.entries<string>(oldOf));
   return {
-    read: ((value: string | null | undefined) => (typeof value === "string" ? (newOf.get(value) ?? value) : value)) as StoredFamily<New>["read"],
-    write: ((value: string | null | undefined) => (WRITES_NEW || typeof value !== "string" ? value : (old.get(value) ?? value))) as StoredFamily<New>["write"],
+    read: ((value: string | null | undefined) =>
+      typeof value === "string" ? (newOf.get(value) ?? value) : value) as StoredFamily<New>["read"],
+    write: ((value: string | null | undefined) =>
+      WRITES_NEW || typeof value !== "string" ? value : (old.get(value) ?? value)) as StoredFamily<New>["write"],
     forms: (value: string) => (old.has(value) ? [value, old.get(value)!] : [value]),
     input: (value: unknown) => (typeof value === "string" ? (newOf.get(value) ?? value) : value),
     old: (value: string) => old.get(value) ?? value,
@@ -78,7 +80,8 @@ function prefixed(oldPrefix: string, newPrefix: string) {
 export function withOldKeys<T extends object>(table: T, family: { old(value: string): string }): T {
   for (const key of Object.keys(table)) {
     const was = family.old(key);
-    if (was !== key && !Object.hasOwn(table, was)) Object.defineProperty(table, was, { value: (table as Record<string, unknown>)[key], enumerable: false });
+    if (was !== key && !Object.hasOwn(table, was))
+      Object.defineProperty(table, was, { value: (table as Record<string, unknown>)[key], enumerable: false });
   }
   return table;
 }
@@ -92,6 +95,8 @@ export const STORED = {
   step: family({ supplier: "factory" }),
   /** `attachments.section`: the section of the order's page a file is kept in. */
   section: family({ supplier_payments: "factory_payments" }),
+  /** A file's source in an order's files (an address and an answer, not stored): a supplier payment's proof. */
+  fileSource: family({ supplier_payment: "factory_payment" }),
   /** `attachments.kind`. */
   attachmentKind: family({ supplier_quote: "factory_quote" }),
   /** `audit_logs.entity_type`: what a history row is about. */
@@ -107,7 +112,11 @@ export const STORED = {
   /** `ledger_entries.account`: `supplier:<id>`. */
   ledgerAccount: prefixed("factory:", "supplier:"),
   /** `notifications.type` and the kind in its message. */
-  notificationKind: family({ "reminder.supplierLate": "reminder.factoryLate", "reminder.supplierDue": "reminder.factoryDue", "mention.supplier": "mention.factory" }),
+  notificationKind: family({
+    "reminder.supplierLate": "reminder.factoryLate",
+    "reminder.supplierDue": "reminder.factoryDue",
+    "mention.supplier": "mention.factory",
+  }),
   /** `plans.features`, a company's modules switched off. */
   feature: family({ supplier_requests: "factory_requests" }),
   /** The enum `LostReason`. */

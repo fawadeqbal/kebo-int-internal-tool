@@ -50,6 +50,8 @@ const OLD_VALUE_KEYS: Readonly<Record<string, { old(value: string): string }>> =
   borneBy: STORED.bearer,
   step: STORED.step,
   kind: STORED.attachmentKind,
+  section: STORED.section,
+  source: STORED.fileSource,
   entityType: STORED.entityType,
   action: STORED.auditAction,
   features: STORED.feature,
