@@ -61,5 +61,10 @@ describe("customers and suppliers from an Excel file", () => {
     expect(res.body).toEqual({ added: 1, skipped: [{ name: existing.name.toLowerCase(), reason: "already a supplier" }] });
     const f = await prisma.company(FIRST_COMPANY_ID).party.findFirstOrThrow({ where: { ...isSupplier, name: `Ningbo Valves ${tag}` } });
     expect(f.ownerId).toBeNull();
+    // Today's web sends `suppliers`; the address and the list above are an older page's, and still work.
+    const now = await api(app, manager)
+      .post("/suppliers/import", { fileName: "suppliers.xlsx", suppliers: [{ name: `Ningbo Valves ${tag}` }, { name: `Wenzhou Pumps ${tag}` }] })
+      .expect(200);
+    expect(now.body).toEqual({ added: 1, skipped: [{ name: `Ningbo Valves ${tag}`, reason: "already a supplier" }] });
   });
 });

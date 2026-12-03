@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import Link from "next/link";
 import { Clock, Factory, type List, Plus, ShoppingCart, TrendingUp, X } from "lucide-react";
 import { can } from "@kebo/shared";
@@ -17,6 +18,7 @@ import type { SupplierDetail, SupplierRow, Owed } from "@/lib/types-people";
 import { crumbsFor, labelFor } from "@/lib/nav";
 import { plural, short, whole, countOf } from "@/lib/format";
 import { getPeople } from "@/lib/loaders";
+import { supplierPanelOf } from "@/lib/old-addresses";
 import { dataOf, failedWhat, part } from "@/lib/part";
 import { CouldNotLoad } from "@/components/common/could-not-load";
 
@@ -41,11 +43,13 @@ const STATUSES = [
 export default async function SuppliersPage({ searchParams }: { searchParams: Promise<Params> }) {
   const me = await requirePermission("sourcing.manage");
   const sp = await searchParams;
+  const panelNow = supplierPanelOf(sp.panel);
+  if (panelNow) redirect(buildHref("/suppliers", {}, { ...sp, panel: panelNow }));
   const status = STATUSES.find((x) => x.value === sp.status)?.value;
   const mineTab = sp.show === "mine";
   const keep = { q: sp.q, city: sp.city || undefined, owner: sp.owner || undefined, status, show: mineTab ? "mine" : undefined };
   const query = { q: sp.q?.trim() || undefined, city: keep.city, owner: keep.owner === "me" ? me.id : keep.owner, status, mine: mineTab ? "true" : undefined };
-  const panel = sp.panel === "new-factory" || (sp.panel === "edit-factory" && sp.id) ? sp.panel : undefined;
+  const panel = sp.panel === "new-supplier" || (sp.panel === "edit-supplier" && sp.id) ? sp.panel : undefined;
   const money = can(me, "expenses.manage") && can(me, "reports.view") && (await hasFeature("insights"));
   const year = new Date().getFullYear();
   const [data, all, mine, peoplePart, editingPart, owedPart, groupsPart, yearPart, lastYearPart] = await Promise.all([
@@ -53,7 +57,7 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Pr
     api.get<List>("/suppliers", { pageSize: 1 }),
     api.get<List>("/suppliers", { pageSize: 1, mine: "true" }),
     part("the people to choose from", () => getPeople()),
-    panel === "edit-factory" ? part("the supplier to edit", () => api.get<SupplierDetail>(`/suppliers/${sp.id}`)) : null,
+    panel === "edit-supplier" ? part("the supplier to edit", () => api.get<SupplierDetail>(`/suppliers/${sp.id}`)) : null,
     // What we owe each supplier and what we bought from it (people who see money, with Insights).
     money ? part("what we owe suppliers", () => api.get<Owed>("/insights/facts/owed", { side: "payable" })) : null,
     money ? part("what we bought from each supplier", () => api.get<SupplierGroups>("/insights/facts/suppliers/groups", { period: "all", by: "supplier" })) : null,
@@ -113,12 +117,12 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Pr
         title={labelFor("/suppliers")}
         papers={
           <>
-            <PartyExcel kind="factories" importAction={importSuppliersAction} />
+            <PartyExcel kind="suppliers" importAction={importSuppliersAction} />
           </>
         }
-        more={<ExportCsv what="factories" query={query} />}
+        more={<ExportCsv what="suppliers" query={query} />}
         primary={
-          <OpenPanelButton panel="new-factory" variant="strong" label="Add supplier">
+          <OpenPanelButton panel="new-supplier" variant="strong" label="Add supplier">
             <Plus aria-hidden /> <span className="sm:hidden">Add</span>
             <span className="max-sm:hidden">Add supplier</span>
           </OpenPanelButton>
@@ -204,7 +208,7 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Pr
                   <X aria-hidden /> Clear filters
                 </ButtonLink>
               ) : (
-                <OpenPanelButton panel="new-factory">
+                <OpenPanelButton panel="new-supplier">
                   <Plus aria-hidden /> Add the first supplier
                 </OpenPanelButton>
               )
@@ -276,7 +280,7 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Pr
       </Card>
       <Pager base="/suppliers" params={keep} page={data.page} pageSize={data.pageSize} total={data.total} bare />
 
-      {panel && (panel === "new-factory" || editing) && (
+      {panel && (panel === "new-supplier" || editing) && (
         <SupplierPanel
           key={editing?.id ?? "new"}
           action={saveSupplierAction.bind(null, editing?.id ?? null, editing?.updatedAt ?? null)}

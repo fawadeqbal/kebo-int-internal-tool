@@ -25,7 +25,7 @@ describe("the order page in one read", () => {
     app.get(CompaniesService).forget(FIRST_COMPANY_ID);
   };
   // The web asks with the new names only (lib/api.ts); the old endpoints are asked the same way.
-  const get = (who: string, path: string) => api(app, people[who]).get(path).set("x-names", "supplier.2");
+  const get = (who: string, path: string) => api(app, people[who]).get(path).set("x-names", "supplier.4");
 
   /** Each part of the page and the endpoint the web used to ask for it (the customer's contacts: in the customer). */
   const before = (id: string, customerId: string): Record<string, [string, (body: { contacts?: unknown }) => unknown]> => {
@@ -112,6 +112,21 @@ describe("the order page in one read", () => {
       expect(((await get("manager", `/orders/${id}/page`).expect(200)).body as Page).costs).toBeNull();
     } finally {
       await features([]);
+    }
+  });
+
+  it("an order's flow says supplier (step C); the web of the day before and old phones also get factory beside it", async () => {
+    const { id } = orders[0]!;
+    const now = (await get("admin", `/orders/${id}/flow`).expect(200)).body as Record<string, unknown>;
+    expect(now.supplier).toEqual(expect.objectContaining({ suppliers: expect.any(Array) }));
+    expect(now.supplier).toHaveProperty("orderedOn");
+    expect("factory" in now).toBe(false);
+    for (const names of ["supplier.3", "supplier.2"]) {
+      const before = (await api(app, people.admin).get(`/orders/${id}/flow`).set("x-names", names).expect(200)).body as Record<
+        string,
+        unknown
+      >;
+      expect(before.factory).toEqual(before.supplier);
     }
   });
 

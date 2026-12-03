@@ -73,7 +73,7 @@ export const SECTION_PATH = {
   overview: "/reports",
   money: "/reports/profit",
   customers: "/reports/customers",
-  factories: "/reports/suppliers",
+  suppliers: "/reports/suppliers",
   cash: "/reports/cash",
   people: "/reports/people",
   funnel: "/reports/funnel",
@@ -90,7 +90,9 @@ export function viewPath(section: string | undefined, view: string | undefined):
 
 /** /insights?section=…&view=… and the older ?tab= forms. */
 export function insightsTarget(q: Query): string {
-  const { section: s, view: v, tab, sub, ...rest } = q;
+  const { section: asked, view: v, tab, sub, ...rest } = q;
+  // ?section=factories: before step C of the rename.
+  const s = asked === "factories" ? "suppliers" : asked;
   let section = s && s in SECTION_PATH ? (s as SectionKey) : "overview";
   let view = v;
   const old = sectionOfTab(tab);
@@ -176,3 +178,9 @@ export function securityTarget(path: string): string {
   if (path === "/security" || path === "/security/") return "/access/roles";
   return path.replace(/^\/security\//, "/access/");
 }
+
+/* ------------------------------------------------------------------ step C of the rename (3 Dec 2026) */
+
+/** A supplier's side panel by its name before step C (`?panel=new-factory`, `edit-factory`): today's name, or nothing. */
+export const supplierPanelOf = (panel: string | undefined): string | undefined =>
+  panel === "new-factory" ? "new-supplier" : panel === "edit-factory" ? "edit-supplier" : undefined;

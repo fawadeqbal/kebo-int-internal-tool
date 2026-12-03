@@ -339,12 +339,12 @@ export function SupplierPaymentForm({
           <div className={RULES.form.fields}>
             <Field
               label="Supplier"
-              htmlFor="fp-factory"
+              htmlFor="fp-supplier"
               error={s.errors?.supplierId}
               hint={owedIn && chosen ? (Number(chosen.toPay) > 0 ? `Owed in ${owedIn}: ${money(chosen.toPay, owedIn)} left to pay` : `Owed in ${owedIn}: paid in full`) : undefined}
             >
               <Select
-                id="fp-factory"
+                id="fp-supplier"
                 value={supplierKey}
                 onChange={(e) => {
                   setSupplierKey(e.target.value);

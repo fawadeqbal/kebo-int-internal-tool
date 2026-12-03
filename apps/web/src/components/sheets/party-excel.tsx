@@ -15,7 +15,7 @@ type ImportAction<T> = (items: T[], fileName: string) => Promise<{ ok: true; res
 
 type Props =
   | { kind: "customers"; importAction?: ImportAction<CustomerInput>; exportHref?: string }
-  | { kind: "factories"; importAction?: ImportAction<SupplierInput>; exportHref?: string };
+  | { kind: "suppliers"; importAction?: ImportAction<SupplierInput>; exportHref?: string };
 
 /**
  * The Excel button on the customers or suppliers list: a template, a filled

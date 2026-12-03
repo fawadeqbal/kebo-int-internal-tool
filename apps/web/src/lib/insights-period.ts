@@ -1,7 +1,7 @@
 import { addDays, daysBetween, monthEnd, monthStart } from "@kebo/utils";
 
 /** Insights' sections, in the order of the list on the left. */
-export const SECTIONS = ["overview", "money", "customers", "factories", "cash", "people", "funnel"] as const;
+export const SECTIONS = ["overview", "money", "customers", "suppliers", "cash", "people", "funnel"] as const;
 export type Section = (typeof SECTIONS)[number];
 
 export const PERIOD_KINDS = ["month", "quarter", "year", "custom"] as const;
@@ -112,7 +112,7 @@ export function sectionOfTab(tab?: string): { section: Section; view?: string } 
     case "customers":
       return { section: "customers" };
     case "factories":
-      return { section: "factories" };
+      return { section: "suppliers" };
     case "profit":
       return { section: "money" };
     case "targets":

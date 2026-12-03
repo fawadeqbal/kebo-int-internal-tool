@@ -241,7 +241,7 @@ export class SuppliersService {
     );
     const skipped: ImportResult["skipped"] = [];
     const fresh: SupplierInput[] = [];
-    for (const f of input.factories) {
+    for (const f of input.suppliers) {
       const key = f.name.trim().toLowerCase();
       if (known.has(key)) {
         skipped.push({ name: f.name, reason: "already a supplier" });

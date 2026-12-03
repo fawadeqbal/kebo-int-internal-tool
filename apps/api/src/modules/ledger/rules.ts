@@ -414,7 +414,7 @@ export interface SupplierPaymentDoc {
   ref: string;
   kind: PaymentKind;
   order: { id: string; refNo: string; customerId: string; currency: string; rate: number | null };
-  factory: { id: string; name: string };
+  supplier: { id: string; name: string };
   amountMinor: Minor;
   currency: string;
   /** Units of its currency per one of the order's. */
@@ -447,10 +447,10 @@ export function supplierPaymentPlan(p: SupplierPaymentDoc, ctx: RuleCtx): DocPla
         date: p.paidOn,
         type: "money_out",
         ref: p.ref,
-        memo: `${PAYMENT_KIND_LABEL[p.kind] ?? "Payment"} to ${p.factory.name} for ${p.order.refNo}`,
-        dims: dims({ orderId: p.order.id, customerId: p.order.customerId, supplierId: p.factory.id }),
+        memo: `${PAYMENT_KIND_LABEL[p.kind] ?? "Payment"} to ${p.supplier.name} for ${p.order.refNo}`,
+        dims: dims({ orderId: p.order.id, customerId: p.order.customerId, supplierId: p.supplier.id }),
         lines: [
-          { account: acc.supplier(p.factory.id), side: "debit", minor: p.amountMinor, currency: p.currency, rate },
+          { account: acc.supplier(p.supplier.id), side: "debit", minor: p.amountMinor, currency: p.currency, rate },
           { ...moneyLine(p.accountId, p.currency), side: "credit", minor: p.amountMinor, currency: p.currency, rate },
         ],
       },

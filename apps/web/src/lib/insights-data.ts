@@ -753,7 +753,9 @@ export async function insightsSheets(q: Record<string, string | undefined>): Pro
     const s = await loadSpending(p);
     return allOrNothing({ sheets: spendingSheets(s), failed: s.exportFailed });
   }
-  const section: Section = (SECTIONS as readonly string[]).includes(q.section ?? "") ? (q.section as Section) : "overview";
+  // ?section=factories: a link from before step C of the rename.
+  const asked = q.section === "factories" ? "suppliers" : q.section;
+  const section: Section = (SECTIONS as readonly string[]).includes(asked ?? "") ? (asked as Section) : "overview";
   const money = can(me, "expenses.manage");
   switch (section) {
     case "overview":
@@ -769,7 +771,7 @@ export async function insightsSheets(q: Record<string, string | undefined>): Pro
     case "customers":
       // The count of all customers is on the page only, not in the file: it does not stop the export.
       return (await loadCustomers(p, today)).sheets;
-    case "factories":
+    case "suppliers":
       return (await loadSuppliers(p)).sheets;
     case "people":
       return allOrNothing(await loadPeople(p, today));

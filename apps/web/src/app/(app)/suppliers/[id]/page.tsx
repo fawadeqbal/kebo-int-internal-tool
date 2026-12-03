@@ -5,8 +5,10 @@ import { api } from "@/lib/api";
 import type { SupplierOrders } from "@/lib/types-facts";
 import { DataTable } from "@/components/common/data-table";
 import { supplierOf } from "@/lib/party-data";
+import { supplierPanelOf } from "@/lib/old-addresses";
 import { ArrowRight } from "lucide-react";
 import {
+  buildHref,
   ButtonLink,
   Card,
   CardHeader,
@@ -59,10 +61,12 @@ export default async function SupplierOverview({
 }) {
   const { id } = await params;
   const sp = await searchParams;
+  const panelNow = supplierPanelOf(sp.panel);
+  if (panelNow) redirect(buildHref(`/suppliers/${id}`, {}, { ...sp, panel: panelNow }));
   const old = sp.tab ? TAB_OF[sp.tab] : sp.offers === "all" ? "offers" : sp.panel === "history" ? "notes" : undefined;
   if (old) redirect(`/suppliers/${id}/${old}`);
   const me = await requirePermission("sourcing.manage");
-  const editing = sp.panel === "edit-factory";
+  const editing = sp.panel === "edit-supplier";
   const money = can(me, "expenses.manage") && can(me, "reports.view") && (await hasFeature("insights"));
   const [f, peoplePart, posPart] = await Promise.all([
     supplierOf(id),
@@ -81,7 +85,7 @@ export default async function SupplierOverview({
       {failed && <CouldNotLoad what={failed} />}
       <DetailsCard
         flash={sp.saved === f.id}
-        edit={{ panel: "edit-factory", id: f.id, label: `Edit ${f.name}` }}
+        edit={{ panel: "edit-supplier", id: f.id, label: `Edit ${f.name}` }}
         items={[
           { label: "Contact person", value: f.contactPerson },
           { label: "Phone", value: f.phone && <a href={`tel:${f.phone}`}>{f.phone}</a> },

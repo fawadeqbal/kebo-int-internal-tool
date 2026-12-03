@@ -14,7 +14,7 @@ import { BillingService } from "./billing.service";
 export class BillingController {
   constructor(private readonly billing: BillingService) {}
 
-  /** What we still owe each supplier on orders not cancelled. ?mine=true: the suppliers I look after; ?factory=: one supplier. */
+  /** What we still owe each supplier on orders not cancelled. ?mine=true: the suppliers I look after; ?supplier=: one supplier. */
   @SignedIn("checked inside: sourcing.manage")
   @Get("money/payables")
   payables(
@@ -27,13 +27,15 @@ export class BillingController {
             .optional()
             .transform((v) => v === "true"),
           /** Only this supplier's (its own page). */
+          supplier: z.string().uuid().optional(),
+          /** The same, from a page or a phone app of before step C of the rename. */
           factory: z.string().uuid().optional(),
         }),
       ),
     )
-    q: { mine: boolean; factory?: string },
+    q: { mine: boolean; supplier?: string; factory?: string },
   ) {
-    return this.billing.payables(user, q.mine, q.factory);
+    return this.billing.payables(user, q.mine, q.supplier ?? q.factory);
   }
 
   /** One payment request of an order (`ref`: its plan row): what it asks for, where it stands, the copies kept when sent, its payments. */

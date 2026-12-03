@@ -110,10 +110,14 @@ export const customerImport = z.object({
 });
 export type CustomerImport = z.infer<typeof customerImport>;
 
-export const supplierImport = z.object({
-  factories: z.array(supplierInput).min(1, "No suppliers to add").max(500, "Up to 500 suppliers at once"),
-  fileName: optionalText(200),
-});
+export const supplierImport = z.preprocess(
+  // "factories": the web of the day before (step C of the rename), during a deploy.
+  (v) => (v && typeof v === "object" && !Array.isArray(v) && "factories" in v && !("suppliers" in v) ? { ...v, suppliers: (v as { factories: unknown }).factories } : v),
+  z.object({
+    suppliers: z.array(supplierInput).min(1, "No suppliers to add").max(500, "Up to 500 suppliers at once"),
+    fileName: optionalText(200),
+  }),
+);
 export type SupplierImport = z.infer<typeof supplierImport>;
 
 /** What an import did: how many were added, and which were left out and why. */

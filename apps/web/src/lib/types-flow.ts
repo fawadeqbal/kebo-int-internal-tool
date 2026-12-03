@@ -40,7 +40,7 @@ export interface OrderFlow {
     depositIn: boolean;
     bankContract: BankContract | null;
   };
-  factory: {
+  supplier: {
     orderedOn: string | null;
     orderNo?: string | null;
     /** The order's ready date: the latest of its suppliers' (known once each has given one). */

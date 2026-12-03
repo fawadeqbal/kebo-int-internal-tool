@@ -33,7 +33,7 @@ export async function importSuppliersAction(
   fileName: string,
 ): Promise<{ ok: true; result: ImportResult } | { ok: false; message: string }> {
   try {
-    const result = await api.post<ImportResult>("/suppliers/import", { factories: items, fileName });
+    const result = await api.post<ImportResult>("/suppliers/import", { suppliers: items, fileName });
     revalidatePath("/suppliers");
     return { ok: true, result };
   } catch (e) {

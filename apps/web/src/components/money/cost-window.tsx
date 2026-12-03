@@ -621,12 +621,12 @@ export function CostForm({
               {asksSupplier ? (
                 <Field
                   label={bearer === "supplier" ? "Which supplier" : "Supplier visited"}
-                  htmlFor="cost-factory"
+                  htmlFor="cost-supplier"
                   optional={bearer !== "supplier"}
                   error={st.errors?.supplierId}
                   
                 >
-                  <Select id="cost-factory" name="supplierId" value={supplierId} onChange={(e) => setSupplierId(e.target.value)}>
+                  <Select id="cost-supplier" name="supplierId" value={supplierId} onChange={(e) => setSupplierId(e.target.value)}>
                     <option value="">{bearer === "supplier" ? "Choose the supplier…" : "None"}</option>
                     {suppliers.map((f) => (
                       <option key={f.id} value={f.id}>

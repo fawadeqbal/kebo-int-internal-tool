@@ -49,7 +49,7 @@ describe("stored values: written the new way, and only those are stored (R3c)", 
     // Today's web sends the new value; an old phone app the old one: both mean the same.
     await api(app, sana)
       .post(`/inquiries/${today}/stage`, { to: "lost", lostReason: "supplier_cannot_supply" })
-      .set("x-names", "supplier.3")
+      .set("x-names", "supplier.4")
       .expect(200);
     await api(app, sana).post(`/inquiries/${oldPhone}/stage`, { to: "lost", lostReason: "factory_cannot_supply" }).expect(200);
     const stored = await db().inquiry.findMany({ where: { id: { in: [today, oldPhone] } }, select: { lostReason: true } });
@@ -67,11 +67,13 @@ describe("stored values: written the new way, and only those are stored (R3c)", 
     expect((await api(app, sana).get(`/inquiries/${today}`).set("x-names", "supplier.2").expect(200)).body.lostReason).toBe(
       "factory_cannot_supply",
     );
-    // Today's web gets today's value.
-    const asWeb = (await api(app, sana).get(`/inquiries/${today}`).set("x-names", "supplier.3").expect(200)).body;
-    expect(asWeb.lostReason).toBe("supplier_cannot_supply");
+    // Today's web, and the web of the day before (supplier.3, during a deploy), get today's value.
+    for (const names of ["supplier.4", "supplier.3"]) {
+      const asWeb = (await api(app, sana).get(`/inquiries/${today}`).set("x-names", names).expect(200)).body;
+      expect(asWeb.lostReason).toBe("supplier_cannot_supply");
+    }
     // Reports say today's reason.
-    const funnel = (await api(app, manager).get("/insights/facts/funnel").query({ period: "all" }).set("x-names", "supplier.3").expect(200))
+    const funnel = (await api(app, manager).get("/insights/facts/funnel").query({ period: "all" }).set("x-names", "supplier.4").expect(200))
       .body as {
       lostReasons: { reason: string; count: number }[];
     };
