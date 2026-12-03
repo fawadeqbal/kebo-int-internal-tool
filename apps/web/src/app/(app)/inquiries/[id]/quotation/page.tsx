@@ -11,7 +11,7 @@ import type { QuotationOfDeal, RevisionView } from "@/lib/types-deals";
 import { NewQuotationsButton } from "@/features/deals/components/quotation-tab";
 import { checksOf, CheckChip, optionOf, termsFacts } from "@/features/deals/components/quote-view";
 import { shortName } from "@/components/deals/offer-facts";
-import { newQuotationsAction, offersAction } from "./actions";
+import { newQuotationsAction, offersAction } from "@/features/deals/quotation-actions";
 import { isFailed } from "@/lib/part";
 import { CouldNotLoad } from "@/components/common/could-not-load";
 import { inquiryTitle } from "@/lib/titles";

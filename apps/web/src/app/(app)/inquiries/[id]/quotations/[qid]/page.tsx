@@ -22,7 +22,7 @@ import { CheckChip, checksOf, optionOf, optionTitle, PaymentParts, quoteCount, q
 import { UrlWindow } from "@/components/common/panel";
 import { EditAllWindow, NewRevisionWindow } from "@/features/deals/components/quote-windows";
 import { SendWindow, type SendItem } from "@/features/deals/components/send-quote";
-import { deleteDraftAction, emailRevisionAction, moveRevisionAction, offerPricesAction, offersAction, reviseAction, saidNoAction, shareSentAction, updateRevisionAction } from "../../quotation/actions";
+import { deleteDraftAction, emailRevisionAction, moveRevisionAction, offerPricesAction, offersAction, reviseAction, saidNoAction, shareSentAction, updateRevisionAction } from "@/features/deals/quotation-actions";
 import { ActionForm } from "@/components/common/action-form";
 import { SubmitButton } from "@kebo/ui/client";
 import { inquiryTitle } from "@/lib/titles";

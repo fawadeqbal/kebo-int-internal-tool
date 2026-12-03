@@ -33,7 +33,7 @@ import { ReasonSheet } from "@/components/edits/reason-chips";
 import { date, money } from "@/lib/format";
 import { Facts, ReviewBox } from "./deal-form";
 import { NewSupplierForm } from "./new-supplier-form";
-import { quickSupplierAction } from "@/app/(app)/inquiries/[id]/sourcing/actions";
+import { quickSupplierAction } from "@/features/deals/sourcing-actions";
 import type { Failed } from "@/lib/failed";
 import {
   LeadField,

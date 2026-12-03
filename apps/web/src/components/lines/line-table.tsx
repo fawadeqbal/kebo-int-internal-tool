@@ -32,7 +32,7 @@ import {
 import { lineNumbers } from "@kebo/shared";
 import { ConfirmDialog } from "@/components/common/dialog";
 import { Button, cn, Input, Textarea, Badge, Dash } from "@kebo/ui";
-import { parseList, type PastedItem } from "@/components/deals/paste-list";
+import { parseList, type PastedItem } from "@/components/lines/paste-list";
 import { FloatingMenu, useIsPhone } from "@/components/common/floating";
 import { downloadSheet, ExcelMenu, useSheetPicker } from "@/components/sheets/excel-menu";
 import { useExcelAllowed } from "@/components/common/features";

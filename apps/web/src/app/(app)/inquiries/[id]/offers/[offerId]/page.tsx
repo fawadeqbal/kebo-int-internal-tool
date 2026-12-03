@@ -25,7 +25,7 @@ import {
   removeOfferLineAction,
   saveSupplierQuoteAction,
   searchSuppliersAction,
-} from "../../sourcing/actions";
+} from "@/features/deals/sourcing-actions";
 import { dataOf, isFailed } from "@/lib/part";
 import { CouldNotLoad } from "@/components/common/could-not-load";
 

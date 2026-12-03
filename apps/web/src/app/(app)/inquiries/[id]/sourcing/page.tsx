@@ -16,7 +16,7 @@ import { requestsOf } from "../facts";
 import { WithSide } from "../side";
 import { RequestMore } from "@/features/deals/components/ask-window";
 import { supplierRequestStatusAction, removeSupplierRequestAction } from "@/features/deals/supplier-request-actions";
-import { addOfferLinesAction, copyOfferLinesAction, editOfferLineAction, moveOfferLineAction, removeOfferLineAction, saveSupplierQuoteAction, searchSuppliersAction } from "./actions";
+import { addOfferLinesAction, copyOfferLinesAction, editOfferLineAction, moveOfferLineAction, removeOfferLineAction, saveSupplierQuoteAction, searchSuppliersAction } from "@/features/deals/sourcing-actions";
 import { removeFileAction } from "@/features/deals/actions";
 import { getSettings } from "@/lib/loaders";
 import { inquiryTitle } from "@/lib/titles";
