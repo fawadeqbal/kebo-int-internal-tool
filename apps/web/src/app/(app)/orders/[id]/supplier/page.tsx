@@ -4,30 +4,30 @@ import { Mail, Printer } from "lucide-react";
 import { can, PAYMENT_METHOD_LABEL, WARRANTY_FROM_LABEL } from "@kebo/shared";
 import { ButtonLink, RefCode, RULES, linkClass, cn, Dash } from "@kebo/ui";
 import { getSettings } from "@/lib/loaders";
-import { orderMoneyOf, orderPeopleOf, orderPurchaseOrdersOf } from "@/lib/order-data";
+import { orderMoneyOf, orderPeopleOf, orderPurchaseOrdersOf } from "@/features/orders/data";
 import { optional } from "@/components/print/data";
 import { date, dayMonth, money, plural } from "@/lib/format";
-import { OrderPage } from "@/components/order-sections/order-side";
-import { EmptySection, Section } from "@/components/order-sections/section";
-import { SectionFiles } from "@/components/order-sections/section-files";
+import { OrderPage } from "@/features/orders/sections/order-side";
+import { EmptySection, Section } from "@/features/orders/sections/section";
+import { SectionFiles } from "@/features/orders/sections/section-files";
 import {
   ChangeSupplierPaymentWindow,
   SupplierAgreedWindow,
   SupplierOrderWindow,
   PaySupplierWindow,
-} from "@/components/order-sections/supplier-windows";
+} from "@/features/orders/sections/supplier-windows";
 import { BoxFacts } from "@/components/common/record-box";
-import { SendForm, type PurchaseOrderView } from "@/components/orders/purchase-order-card";
-import { OrderLinesView } from "@/components/orders/order-lines";
-import { PanelButton } from "@/components/orders/step-view";
+import { SendForm, type PurchaseOrderView } from "@/features/orders/components/purchase-order-card";
+import { OrderLinesView } from "@/features/orders/components/order-lines";
+import { PanelButton } from "@/features/orders/components/step-view";
 import { SupplierPlanWindow } from "@/components/money/plan-editor";
-import { CustomerMoneyLine, SupplierPlanTable, supplierPlanWords, theirInvoices } from "@/components/order-sections/supplier-plan";
-import { PaymentsList } from "@/components/order-sections/payments-list";
-import { ROW_LINK } from "@/components/order-sections/section-window";
+import { CustomerMoneyLine, SupplierPlanTable, supplierPlanWords, theirInvoices } from "@/features/orders/sections/supplier-plan";
+import { PaymentsList } from "@/features/orders/sections/payments-list";
+import { ROW_LINK } from "@/features/orders/sections/section-window";
 import { supplierPaymentAction, supplierPlanAction, removePaymentFileAction, voidSupplierPaymentAction } from "../../../money/actions";
-import { sendPurchaseOrderAction } from "../../flow-actions";
-import { supplierTermsAction } from "../../actions";
-import { fieldsAction } from "../../light-actions";
+import { sendPurchaseOrderAction } from "@/features/orders/flow-actions";
+import { supplierTermsAction } from "@/features/orders/actions";
+import { fieldsAction } from "@/features/orders/light-actions";
 import { stageData } from "../stage-data";
 import { orderTitle } from "@/lib/titles";
 import { BoxNote } from "@/components/common/record-box";

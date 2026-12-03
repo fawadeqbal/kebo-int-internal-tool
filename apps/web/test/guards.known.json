@@ -14,7 +14,7 @@
     "components/deals/offer-work.tsx",
     "components/deals/revision-editor.tsx",
     "components/lines/line-table.tsx",
-    "components/orders/make-paper.tsx",
+    "features/orders/components/make-paper.tsx",
     "components/shell/nav.tsx"
   ]
 }

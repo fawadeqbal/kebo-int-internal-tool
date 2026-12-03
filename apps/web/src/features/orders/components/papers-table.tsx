@@ -14,7 +14,7 @@ import type { ActionState } from "@/lib/actions";
 import type { PaperRow } from "@/lib/types-papers";
 import { downloadHref, FileChip, uploadToOrder, useFileTools } from "@/components/files/file-tools";
 import { outOf, rowWindowHref } from "@/lib/doc-links";
-import { ownDocumentAction, paperAgainAction, paperDeleteDraftAction } from "@/app/(app)/orders/files-actions";
+import { ownDocumentAction, paperAgainAction, paperDeleteDraftAction } from "@/features/orders/files-actions";
 import { RecordForm, StateMark } from "./papers-card";
 
 type Action = (prev: ActionState, form: FormData) => Promise<ActionState>;

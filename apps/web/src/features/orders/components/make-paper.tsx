@@ -28,8 +28,8 @@ import { emailOutAction, noteSentAction, noteSharedAction, type Going } from "@/
 import { orderWindowHref } from "@/lib/doc-links";
 import type { ActionState } from "@/lib/actions";
 import type { HsLine, PaperChecks } from "@/lib/types-papers";
-import type { PaperOp } from "@/app/(app)/orders/papers-actions";
-import { ownDocumentAction, paperDeleteDraftAction } from "@/app/(app)/orders/files-actions";
+import type { PaperOp } from "@/features/orders/papers-actions";
+import { ownDocumentAction, paperDeleteDraftAction } from "@/features/orders/files-actions";
 import { useTime } from "@/lib/time-client";
 import type { PaperLineRow } from "./papers-table";
 import { RecordForm } from "./papers-card";

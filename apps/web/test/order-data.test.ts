@@ -7,7 +7,7 @@ vi.mock("next/navigation", async (real) => await real());
 
 import { api, ApiError } from "@/lib/api";
 import { optional, part } from "@/lib/part";
-import { orderAloneOf, orderMoneyOf, orderOf, orderPapersOf, orderPeopleOf } from "@/lib/order-data";
+import { orderAloneOf, orderMoneyOf, orderOf, orderPapersOf, orderPeopleOf } from "@/features/orders/data";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -16,7 +16,7 @@ const order = { id: "o1", refNo: "SO-1", customer: { id: "c1" } };
 const page = { order, money: null, papers: { failed: true, what: "the papers" }, people: [{ id: "u1", name: "Sana" }] };
 
 /**
- * The order's pages take each part from the one read (lib/order-data.ts), and each part answers its callers the way
+ * The order's pages take each part from the one read (features/orders/data.ts), and each part answers its callers the way
  * its own endpoint did: optional() and part() leave out a part that is not this person's, part() says "Could not
  * load" for one the API could not read, and optional() sends that on to the error page.
  */

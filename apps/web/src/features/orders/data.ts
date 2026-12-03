@@ -1,18 +1,18 @@
 import "server-only";
 import { cache } from "react";
-import { api, ApiError } from "./api";
-import { load } from "./session";
+import { api, ApiError } from "@/lib/api";
+import { load } from "@/lib/session";
 import { isFailed, type Failed } from "@kebo/shared";
-import type { OrderCosts, OrderMoney } from "./types-money";
-import type { OrderView, PaymentsView } from "./types-orders";
-import type { OrderDefaults, OrderFlow } from "./types-flow";
-import type { OrderPapers } from "./types-papers";
-import type { OrderFiles } from "./types-files";
-import type { OrderSectionsView } from "./types-sections";
-import type { FollowUpList, Note } from "./types-notes";
-import type { CustomerDetail } from "./types-people";
-import type { PersonWithRole } from "./types-deals";
-import type { PurchaseOrderView } from "@/components/orders/purchase-order-card";
+import type { OrderCosts, OrderMoney } from "@/lib/types-money";
+import type { OrderView, PaymentsView } from "@/lib/types-orders";
+import type { OrderDefaults, OrderFlow } from "@/lib/types-flow";
+import type { OrderPapers } from "@/lib/types-papers";
+import type { OrderFiles } from "@/lib/types-files";
+import type { OrderSectionsView } from "@/lib/types-sections";
+import type { FollowUpList, Note } from "@/lib/types-notes";
+import type { CustomerDetail } from "@/lib/types-people";
+import type { PersonWithRole } from "@/lib/types-deals";
+import type { PurchaseOrderView } from "@/features/orders/components/purchase-order-card";
 
 /** The order's purchase orders (one per supplier on its lines) and the deposit they wait for. */
 export interface OrderPurchaseOrders {

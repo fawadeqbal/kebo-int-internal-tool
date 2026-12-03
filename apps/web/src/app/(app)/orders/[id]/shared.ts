@@ -1,7 +1,7 @@
 import { date } from "@/lib/format";
 import type { OrderView } from "@/lib/types-orders";
 import type { OrderPapers } from "@/lib/types-papers";
-import type { PaperLineRow } from "@/components/orders/papers-table";
+import type { PaperLineRow } from "@/features/orders/components/papers-table";
 import type { GoodsLine } from "./goods";
 
 /** Where a document of the order opens (view / print) and downloads (PDF). */

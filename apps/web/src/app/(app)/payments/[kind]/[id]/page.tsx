@@ -15,7 +15,7 @@ import { AttachedFile } from "@/components/money/attachment";
 import { MoneyHero } from "@/components/money/money-hero";
 import { AgainExpense, ChangeCustomerPayment, ChangeExpense, ChangeSupplierPayment } from "@/components/money/payment-change";
 import type { ExpenseView } from "@/lib/types-money";
-import { orderMoneyAloneOf, orderAloneOf, orderPaymentsOf } from "@/lib/order-data";
+import { orderMoneyAloneOf, orderAloneOf, orderPaymentsOf } from "@/features/orders/data";
 import { getPeople, getSettings } from "@/lib/loaders";
 import type { Me } from "@/lib/session";
 import { fieldLabel, hiddenChange, shown } from "@/components/common/history-words";

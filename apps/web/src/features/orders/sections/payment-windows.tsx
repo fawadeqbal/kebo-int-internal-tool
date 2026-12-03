@@ -6,7 +6,7 @@ import type { PaymentRoute } from "@kebo/shared";
 import { Notice, linkClass } from "@kebo/ui";
 import type { ActionState } from "@/lib/actions";
 import type { BankContract } from "@/lib/types-flow";
-import { BankContractForm, RouteForm, type RouteTermsValue } from "@/components/orders/flow-forms";
+import { BankContractForm, RouteForm, type RouteTermsValue } from "@/features/orders/components/flow-forms";
 import { EditCustomerPayment, VoidForm } from "@/components/money/forms";
 import { AttachedFile } from "@/components/money/attachment";
 import { ReceivedFields } from "@/components/money/money-v2";

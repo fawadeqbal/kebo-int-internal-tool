@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { OrderView } from "@/lib/types-orders";
 import type { OrderFlow } from "@/lib/types-flow";
-import { orderStepFacts } from "@/components/orders/order-facts";
+import { orderStepFacts } from "@/features/orders/components/order-facts";
 
 /** The header's next step reads gone and in as the order's word does: every shipment's status (review of #442). */
 describe("the next step's shipping facts", () => {

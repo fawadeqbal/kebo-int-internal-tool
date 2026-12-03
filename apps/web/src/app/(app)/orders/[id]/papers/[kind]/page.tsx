@@ -4,19 +4,19 @@ import { can, isPaperKind, paperDateText, PAPER_LABEL, PAPER_STEP, portsOf, STEP
 import { buttonClass, Card } from "@kebo/ui";
 import { api, ApiError } from "@/lib/api";
 import { load, requireUser } from "@/lib/session";
-import { orderFlowOf, orderOf, orderPapersOf } from "@/lib/order-data";
+import { orderFlowOf, orderOf, orderPapersOf } from "@/features/orders/data";
 import type { CustomerNow } from "@/lib/types-orders";
 import type { PaperChecks } from "@/lib/types-papers";
 import { backTo, optional } from "@/components/print/data";
-import { OrderDocWindow, type OrderDocItem } from "@/components/orders/make-paper";
+import { OrderDocWindow, type OrderDocItem } from "@/features/orders/components/make-paper";
 import type { Recipient } from "@/components/send/send";
-import { today } from "@/components/orders/today";
+import { today } from "@/lib/today";
 import { byStep, docStateOf, orderWindowHref, outOf, rowWindowHref } from "@/lib/doc-links";
 import { UUID } from "@/lib/ids";
 import { titled } from "@/lib/titles";
-import { paperAction } from "../../../papers-actions";
-import { addDocumentAction, updateDocumentAction } from "../../../flow-actions";
-import { issueProformaAction } from "../../../actions";
+import { paperAction } from "@/features/orders/papers-actions";
+import { addDocumentAction, updateDocumentAction } from "@/features/orders/flow-actions";
+import { issueProformaAction } from "@/features/orders/actions";
 import { paperRowsOf } from "../../shared";
 
 const OWN_LABEL: Record<string, string> = { proforma: "Proforma invoice", "packing-list": "Packing list", quotation: "Quotation" };

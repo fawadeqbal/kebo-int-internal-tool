@@ -1,17 +1,17 @@
 import type { ReactNode } from "react";
 import { can } from "@kebo/shared";
 import { requireUser } from "@/lib/session";
-import { orderFlowOf, orderMoneyOf, orderNotesOf, orderOf, orderOpenFollowUpsOf, orderPeopleOf } from "@/lib/order-data";
+import { orderFlowOf, orderMoneyOf, orderNotesOf, orderOf, orderOpenFollowUpsOf, orderPeopleOf } from "@/features/orders/data";
 import { optional } from "@/components/print/data";
 import { date, money } from "@/lib/format";
 import { dueText } from "@/components/notes/kinds";
-import { today } from "@/components/orders/today";
-import { keyDates, orderPeople } from "@/components/orders/order-facts";
+import { today } from "@/lib/today";
+import { keyDates, orderPeople } from "@/features/orders/components/order-facts";
 import { PanelCard, PanelFacts, PanelLink, PanelNotes, PanelWho } from "@/components/records/panel-pieces";
 import { QuickNote } from "@/components/notes/note-forms";
 import { AssignSelect } from "@/app/(app)/inquiries/[id]/panels";
 import { addNoteAction } from "@/app/(app)/follow-ups/actions";
-import { assignOrderAction } from "@/app/(app)/orders/actions";
+import { assignOrderAction } from "@/features/orders/actions";
 import { dataOf, failedWhat, part } from "@/lib/part";
 import { CouldNotLoad } from "@/components/common/could-not-load";
 

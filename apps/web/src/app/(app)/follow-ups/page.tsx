@@ -12,7 +12,7 @@ import { FilterCard } from "@/components/common/filter-card";
 import type { DealRow } from "@/lib/types";
 import type { OrderRow } from "@/lib/types-orders";
 import type { FollowUp, FollowUpList } from "@/lib/types-notes";
-import { PanelButton } from "@/components/orders/step-view";
+import { PanelButton } from "@/features/orders/components/step-view";
 import { FollowUpCheck, FollowUpDoneNext, FollowUpFields, type AboutOption } from "@/components/notes/note-forms";
 import { dueText, todayHere } from "@/components/notes/kinds";
 import { DataTable } from "@/components/common/data-table";

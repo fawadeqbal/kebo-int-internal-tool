@@ -10,7 +10,7 @@ import { requirePermission } from "@/lib/session";
 import type { ExpenseList, RepeatingCosts } from "@/lib/types-money";
 import { PlanOff } from "@/components/common/plan-off";
 import { ExportCsv } from "@/components/sheets/export-link";
-import { Section } from "@/components/order-sections/section";
+import { Section } from "@/features/orders/sections/section";
 import { ExpenseList as Costs } from "@/components/money/expense-list";
 import { RepeatingRow } from "@/components/money/company-costs";
 import { AddCost, type CostSetup } from "@/components/money/cost-window";
