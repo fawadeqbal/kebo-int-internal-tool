@@ -49,7 +49,7 @@ Map<String, Object?> _answers() => {
     'paymentTerms': '30% deposit',
     'options': [
       {
-        'factoryQuoteId': 'q1',
+        'supplierQuoteId': 'q1',
         'discount': 0,
         'charges': <Object?>[],
         'costs': <Object?>[],
@@ -62,8 +62,8 @@ Map<String, Object?> _answers() => {
   '/api/inquiries/$_id/quotation/offers': {
     'offers': [
       {
-        'factoryQuoteId': 'q1',
-        'factory': {'name': 'Shanghai Pharma Machinery'},
+        'supplierQuoteId': 'q1',
+        'supplier': {'name': 'Shanghai Pharma Machinery'},
         'lines': [
           {
             'id': 'l1',
@@ -107,7 +107,11 @@ Future<void> _tap(WidgetTester t, String text) async {
 void main() {
   testWidgets('a new revision: cost and margin per line, a margin for all, saved as a draft', (t) async {
     final server = await _open(t, '/sales/inquiry/$_id/quote');
-    await t.scrollUntilVisible(find.textContaining('cost USD 39,600.00 (Internal)'), 300, scrollable: find.byType(Scrollable).hitTestable().first);
+    await t.scrollUntilVisible(
+      find.textContaining('cost USD 39,600.00 (Internal)'),
+      300,
+      scrollable: find.byType(Scrollable).hitTestable().first,
+    );
     expect(find.textContaining('1 set · cost USD 39,600.00 (Internal) · margin 12.0%'), findsOneWidget);
     await t.enterText(find.widgetWithText(KTextField, 'Margin for every item'), '20');
     await _tap(t, 'Apply');

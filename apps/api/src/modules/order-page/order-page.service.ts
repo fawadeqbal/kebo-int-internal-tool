@@ -7,7 +7,7 @@ import { SectionsService } from "../sections/sections.service";
 import { FlowService } from "../flow/flow.service";
 import { FlowSupplierOrdersService } from "../flow/supplier-orders.service";
 import { OrderFilesService } from "../files/order-files.service";
-import { MoneyService } from "../money/money.service";
+import { OrderMoneyService } from "../money/order-money.service";
 import { CostsService } from "../money/costs.service";
 import { PapersService } from "../papers/papers.service";
 import { NotesService } from "../notes/notes.service";
@@ -45,7 +45,7 @@ export class OrderPageService {
     private readonly flow: FlowService,
     private readonly supplierOrders: FlowSupplierOrdersService,
     private readonly files: OrderFilesService,
-    private readonly money: MoneyService,
+    private readonly money: OrderMoneyService,
     private readonly costs: CostsService,
     private readonly papers: PapersService,
     private readonly notes: NotesService,

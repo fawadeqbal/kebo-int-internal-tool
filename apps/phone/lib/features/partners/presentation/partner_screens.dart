@@ -171,19 +171,19 @@ class CustomerScreen extends ConsumerWidget {
   }
 }
 
-/// A factory: who, how to reach them (WeChat too), what they offered.
-class FactoryScreen extends ConsumerWidget {
-  const FactoryScreen({super.key, required this.id});
+/// A supplier: who, how to reach them (WeChat too), what they offered.
+class SupplierScreen extends ConsumerWidget {
+  const SupplierScreen({super.key, required this.id});
   final String id;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final f = ref.watch(factoryProvider(id));
+    final f = ref.watch(supplierProvider(id));
     return Scaffold(
       backgroundColor: context.k.bg,
       appBar: const KTopBar(title: 'Supplier'),
       body: switch (f) {
-        AsyncValue(:final value?) => _factory(context, value),
+        AsyncValue(:final value?) => _supplier(context, value),
         AsyncValue(:final error?) => Padding(
           padding: const EdgeInsets.all(KSpace.s4),
           child: KBanner(error.toString(), tone: KTone.danger),
@@ -193,7 +193,7 @@ class FactoryScreen extends ConsumerWidget {
     );
   }
 
-  Widget _factory(BuildContext context, Json p) {
+  Widget _supplier(BuildContext context, Json p) {
     final quotes = p.list('quotes', (m) => m);
     return ListView(
       padding: const EdgeInsets.only(bottom: KSpace.s16),

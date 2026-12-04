@@ -47,7 +47,7 @@ extension JsonRead on Json {
     _ => null,
   };
 
-  /// A yes/no deeper in: `money.boolAt('factories.canRecord')`; false when missing.
+  /// A yes/no deeper in: `money.boolAt('suppliers.canRecord')`; false when missing.
   bool boolAt(String path) => _walk(path) == true;
 
   /// Follows map keys and list positions: "shipping.shipments.0.blNo".

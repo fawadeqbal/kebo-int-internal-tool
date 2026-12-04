@@ -1,6 +1,5 @@
 [
   "modules/ledger/posting.service.ts",
-  "modules/money/money.service.ts",
   "modules/papers/papers-data.ts",
   "modules/papers/papers.service.ts",
   "modules/quotations/quotations.service.ts",
