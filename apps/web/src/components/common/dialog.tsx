@@ -66,6 +66,33 @@ function elsewhere(box: HTMLElement, at: Element | null): boolean {
 }
 
 /**
+ * What had the focus before it last moved. A field with React's autoFocus takes the focus as the window is drawn,
+ * before the window's effect can note what opened it; the opener is then the one that had it just before. Focus
+ * that left for nothing (a click on plain words) clears it, so a long-gone field is never taken for the opener.
+ */
+let focusNow: Element | null = null;
+let focusBefore: Element | null = null;
+if (typeof document !== "undefined") {
+  document.addEventListener(
+    "focusin",
+    (e) => {
+      focusBefore = focusNow;
+      focusNow = e.target as Element;
+    },
+    true,
+  );
+  document.addEventListener(
+    "focusout",
+    (e) => {
+      if (e.relatedTarget) return;
+      focusBefore = focusNow;
+      focusNow = null;
+    },
+    true,
+  );
+}
+
+/**
  * Keeps keyboard focus inside a dialog while it is open (Tab and Shift+Tab
  * go round), and gives it back to whatever had it before (the button that
  * opened it) when it closes.
@@ -73,7 +100,10 @@ function elsewhere(box: HTMLElement, at: Element | null): boolean {
 export function useFocusTrap(box: RefObject<HTMLElement | null>, active: boolean) {
   useEffect(() => {
     if (!active) return;
-    const opener = document.activeElement as HTMLElement | null;
+    const at = document.activeElement;
+    // A field in the window already has the focus (autoFocus): what had it before opened the window, if it is still
+    // on the page (an element taken away fires no focusout, so a stale one may be noted).
+    const opener = (at && box.current?.contains(at) ? (focusBefore?.isConnected ? focusBefore : null) : at) as HTMLElement | null;
     traps.push(box);
     const onTop = () => topTrap() === box;
     const tab = (e: KeyboardEvent) => {
