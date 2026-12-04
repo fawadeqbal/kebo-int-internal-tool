@@ -1,6 +1,5 @@
 [
   "modules/ledger/posting.service.ts",
   "modules/papers/papers.service.ts",
-  "modules/treasury/customer-payments.service.ts",
-  "platform/dev-tools.ts"
+  "modules/treasury/customer-payments.service.ts"
 ]
