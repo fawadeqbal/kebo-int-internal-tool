@@ -4,14 +4,13 @@ import { Pencil, Plus } from "lucide-react";
 import { Badge, Card, cn, EmptyState, linkClass, LinkTabs, PageHeader, Pager, PhoneList, PhoneRow, Segmented, Td, Th, THead, toPage, toPageSize } from "@kebo/ui";
 import { can, type Tone } from "@kebo/shared";
 import { addDays, monthEnd, monthStart } from "@kebo/utils";
-import { api } from "@/lib/api";
+import { customerNameList, followUpList, orderList } from "@/lib/reads";
 import { allPages } from "@/lib/exports";
 import { requireUser } from "@/lib/session";
 import { countOf, date } from "@/lib/format";
 import { FilterCard } from "@/components/common/filter-card";
 import type { DealRow } from "@/lib/types";
-import type { OrderRow } from "@/lib/types-orders";
-import type { FollowUp, FollowUpList } from "@/lib/types-notes";
+import type { FollowUp } from "@/lib/types-notes";
 import { PanelButton } from "@/components/sections/step-view";
 import { FollowUpCheck, FollowUpDoneNext, FollowUpFields, type AboutOption } from "@/components/notes/note-forms";
 import { dueText, todayHere } from "@/components/notes/kinds";
@@ -89,7 +88,7 @@ export default async function FollowUpsPage({
   const q = sp.q?.trim() || undefined;
   const filters = { ...dueRange(due, today), q, who: viewAll ? sp.who || undefined : undefined, about };
   const [list, peoplePart, ordersPart, inquiriesPart, customersPart, suppliersPart, otherPart] = await Promise.all([
-    api.get<FollowUpList>("/follow-ups", {
+    followUpList({
       mine: viewAll && !everyone ? "true" : undefined,
       open: status === "done" ? "false" : "true",
       late: status === "late" ? "true" : undefined,
@@ -98,15 +97,15 @@ export default async function FollowUpsPage({
       pageSize: toPageSize(sp.size),
     }),
     part("the people to choose from", () => getPeople()),
-    part("the open orders", () => api.get<OrderRow[]>("/orders", { status: "open" })),
+    part("the open orders", () => orderList({ status: "open" })),
     // Every open inquiry, customer and supplier too (review 24 Nov: 100 inquiries, and no customers or suppliers).
     part("the open inquiries", () => allPages<DealRow>("/inquiries", { stage: "open" })),
-    part("the customers", () => api.get<{ id: string; name: string }[]>("/customers/names")),
+    part("the customers", () => customerNameList()),
     part("the suppliers", () => allPages<{ id: string; name: string }>("/suppliers", {})),
     // The other of Mine / Everyone, for its tab's count (the same search).
     viewAll
       ? part("the other tab's count", () =>
-          api.get<FollowUpList>("/follow-ups", { mine: everyone ? "true" : undefined, open: "true", ...filters, page: 1, pageSize: 1 }),
+          followUpList({ mine: everyone ? "true" : undefined, open: "true", ...filters, page: 1, pageSize: 1 }),
         )
       : null,
   ]);

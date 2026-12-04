@@ -1,6 +1,7 @@
 import "server-only";
 import { api } from "./api";
-import type { DealRow, Paged } from "./types";
+import type { DealDetail, DealRow, Paged } from "./types";
+import type { OrderRow } from "./types-orders";
 import type { ExpenseList } from "./types-money";
 import type { LedgerParty } from "./types-ledger";
 import type { OrderGroups, SupplierGroups } from "./types-facts";
@@ -13,6 +14,19 @@ import type { FollowUpList } from "./types-notes";
  */
 
 type Query = Parameters<typeof api.get>[1];
+
+/** One inquiry as its pages show it (read as it is: a page that must have it uses dealOf). */
+export const dealDetailOf = (id: string) => api.get<DealDetail>(`/inquiries/${id}`);
+
+/** Orders as a list (open, closed, a customer's, the latest few). */
+export const orderList = (query?: Query) => api.get<OrderRow[]>("/orders", query);
+
+/** Orders a page at a time, with how many there are in each status and stage for the same search. */
+export const orderPage = <K extends string = string>(query: Query) =>
+  api.get<Paged<OrderRow & { purchaseOrders?: string[] }> & { counts: Record<K, number> }>("/orders/page", query);
+
+/** Every customer's name (`with: "orders"`: only those with an order), for a filter or a picker. */
+export const customerNameList = (query?: Query) => api.get<{ id: string; name: string }[]>("/customers/names", query);
 
 /** Deals (inquiries), a page of them, with how many there are in each stage for the same search. */
 export const dealRows = (query: Query) => api.get<Paged<DealRow> & { counts: Record<string, number> }>("/inquiries", query);

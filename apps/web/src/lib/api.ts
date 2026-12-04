@@ -2,6 +2,7 @@ import "server-only";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { ONCE_HEADER } from "./once";
+import { ApiError } from "./api-error";
 
 /**
  * The only way the web app talks to the API: on the server, with the person's
@@ -14,25 +15,7 @@ export const PLATFORM_COOKIE = "kebo_platform";
 
 const base = () => (process.env.API_URL ?? "http://localhost:4000/api").replace(/\/$/, "");
 
-export class ApiError extends Error {
-  constructor(
-    public readonly status: number,
-    message: string,
-    public readonly body: {
-      error?: string;
-      code?: string;
-      fieldErrors?: Record<string, string[] | undefined>;
-      matches?: { id: string; label: string; detail?: string }[];
-      choices?: string[];
-    } = {},
-  ) {
-    super(message);
-    this.name = "ApiError";
-  }
-  get code() {
-    return this.body.code;
-  }
-}
+export { ApiError } from "./api-error";
 
 async function token(platform = false) {
   return (await cookies()).get(platform ? PLATFORM_COOKIE : SESSION_COOKIE)?.value;

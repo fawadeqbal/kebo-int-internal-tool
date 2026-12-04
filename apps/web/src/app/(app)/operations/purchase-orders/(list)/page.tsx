@@ -2,13 +2,13 @@ import Link from "next/link";
 import { AlertTriangle, Boxes, ShoppingCart } from "lucide-react";
 import { buildHref, Card, EmptyState, PhoneList, PhoneRow, LinkTabs, PAGE_SIZE, PageHeader, Pager, RefCode, StatRow, StatTile, StatusBadge, Table, Td, Th, THead, toPage, toPageSize, Tr, Stack } from "@kebo/ui";
 import { ExportCsv } from "@/components/sheets/export-link";
-import { api } from "@/lib/api";
+import { purchaseOrderPage } from "@/features/orders/data";
 import { requirePermission } from "@/lib/session";
 import { crumbsFor } from "@/lib/nav";
 import { date, money, short, countOf } from "@/lib/format";
 import { FilterCard } from "@/components/common/filter-card";
 import { getSettings } from "@/lib/loaders";
-import { PURCHASE_ORDER_STATUS, purchaseOrderHref, type PurchaseOrderPage } from "@/lib/purchase-orders";
+import { PURCHASE_ORDER_STATUS, purchaseOrderHref } from "@/lib/purchase-orders";
 
 export const metadata = { title: "Purchase orders" };
 
@@ -42,7 +42,7 @@ export default async function PurchaseOrdersPage({
   const page = toPage(sp.page);
   // Only the page shown comes from the server, with each tab's count and the tiles worked out there.
   const [data, settings] = await Promise.all([
-    api.get<PurchaseOrderPage>("/operations/purchase-orders/page", { status: chip, q: sp.q?.trim() || undefined, supplier: sp.supplier, ready, page: String(page), pageSize: String(toPageSize(sp.size, PAGE)) }),
+    purchaseOrderPage({ status: chip, q: sp.q?.trim() || undefined, supplier: sp.supplier, ready, page: String(page), pageSize: String(toPageSize(sp.size, PAGE)) }),
     getSettings(),
   ]);
   const main = settings.sales.currency;
