@@ -8,6 +8,9 @@ import 'download.dart';
 import 'keep.dart';
 
 import 'json.dart';
+import 'names.dart';
+
+export 'names.dart';
 
 /// The server's error: always `{ message | error, code?, fieldErrors?, ... }`.
 class ApiException implements Exception {
@@ -92,12 +95,12 @@ class NetState extends ChangeNotifier {
 
 /// "This order isn't on the phone…": what to say when a page was never opened while online.
 String notKeptMessage(String path) {
-  final kind = RegExp(r'^/api/(orders|inquiries|customers|factories)/').firstMatch(path)?.group(1);
+  final kind = RegExp(r'^/api/(orders|inquiries|customers|suppliers)/').firstMatch(path)?.group(1);
   final what = switch (kind) {
     'orders' => 'This order',
     'inquiries' => 'This inquiry',
     'customers' => 'This customer',
-    'factories' => 'This supplier',
+    'suppliers' => 'This supplier',
     _ => 'This',
   };
   return "$what isn't on the phone. Open it once while online.";
@@ -115,6 +118,9 @@ class Api {
       InterceptorsWrapper(
         onRequest: (o, h) {
           if (token != null) o.headers['Authorization'] = 'Bearer $token';
+          // The names this call is written in: today's, or a queued save's own (none for one from before).
+          final names = o.extra.containsKey('names') ? o.extra['names'] as String? : kNames;
+          if (names != null) o.headers['x-names'] = names;
           h.next(o);
         },
       ),
@@ -150,8 +156,11 @@ class Api {
   set server(String v) =>
       _dio.options.baseUrl = v.trim().replaceAll(RegExp(r'/+$'), '').replaceAll(RegExp(r'/api$'), '');
 
-  Future<Json> get(String path, {Map<String, Object?>? query}) async {
-    final data = await _read(path, query);
+  /// [names]: other than today's for a queued save's check (null: as the app from before asked); then never kept.
+  Future<Json> get(String path, {Map<String, Object?>? query, String? names = kNames}) async {
+    final data = names != kNames
+        ? await _send(() => _dio.get<Object?>(path, queryParameters: _clean(query), options: _names(names)))
+        : await _read(path, query);
     return data is Map<String, dynamic> ? data : <String, dynamic>{};
   }
 
@@ -172,15 +181,20 @@ class Api {
 
   /// A money save that must happen once: the server keeps the answer for [once] (its Idempotency-Key), so sending
   /// it again (the answer was lost, the waiting saves go again) does nothing twice and gets the first answer.
-  Future<Json> postOnce(String path, Object? body, String once) => _map(
+  /// [names]: the names a queued save was written in (null: by the app from before the rename), sent with it.
+  Future<Json> postOnce(String path, Object? body, String once, {String? names = kNames}) => _map(
     () => _dio.post<Object?>(
       path,
       data: body ?? const <String, Object?>{},
-      options: Options(headers: {'Idempotency-Key': once}),
+      options: Options(headers: {'Idempotency-Key': once}, extra: {'names': names}),
     ),
   );
-  Future<Json> put(String path, Object body) => _map(() => _dio.put<Object?>(path, data: body));
-  Future<Json> patch(String path, Object body) => _map(() => _dio.patch<Object?>(path, data: body));
+  Future<Json> put(String path, Object body, {String? names = kNames}) =>
+      _map(() => _dio.put<Object?>(path, data: body, options: _names(names)));
+  Future<Json> patch(String path, Object body, {String? names = kNames}) =>
+      _map(() => _dio.patch<Object?>(path, data: body, options: _names(names)));
+
+  static Options _names(String? names) => Options(extra: {'names': names});
   Future<void> delete(String path) => _send(() => _dio.delete<Object?>(path));
 
   /// A DELETE that says what to delete in its body.
@@ -227,6 +241,7 @@ class Api {
     required String fileName,
     Map<String, String?> fields = const {},
     void Function(double)? progress,
+    String? names = kNames,
   }) => _map(
     () => _dio.post<Object?>(
       path,
@@ -235,7 +250,11 @@ class Api {
           if (e.value != null && e.value!.isNotEmpty) e.key: e.value,
         'file': MultipartFile.fromBytes(bytes, filename: fileName),
       }),
-      options: Options(sendTimeout: const Duration(minutes: 5), receiveTimeout: const Duration(minutes: 2)),
+      options: Options(
+        sendTimeout: const Duration(minutes: 5),
+        receiveTimeout: const Duration(minutes: 2),
+        extra: {'names': names},
+      ),
       onSendProgress: progress == null ? null : (sent, total) => total > 0 ? progress(sent / total) : null,
     ),
   );

@@ -20,7 +20,7 @@ import '../features/search/search_screen.dart';
 import '../features/notifications/presentation/alerts_screen.dart';
 import '../features/orders/presentation/order_screen.dart';
 import '../features/orders/presentation/orders_screen.dart';
-import '../features/sales/presentation/factory_prices_screen.dart';
+import '../features/sales/presentation/supplier_prices_screen.dart';
 import '../features/sales/presentation/inquiry_screen.dart';
 import '../features/sales/presentation/quotation_editor_screen.dart';
 import '../features/sales/presentation/new_inquiry_screen.dart';
@@ -65,7 +65,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                     routes: [
                       GoRoute(
                         path: 'prices',
-                        builder: (context, state) => FactoryPricesScreen(inquiryId: state.pathParameters['id']!),
+                        builder: (context, state) => SupplierPricesScreen(inquiryId: state.pathParameters['id']!),
                       ),
                       GoRoute(
                         path: 'quote',
@@ -117,15 +117,20 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/search', builder: (context, state) => const SearchScreen()),
       GoRoute(
         path: '/partners',
-        builder: (context, state) => PartnersScreen(factories: state.uri.queryParameters['kind'] == 'factories'),
+        builder: (context, state) => PartnersScreen(suppliers: state.uri.queryParameters['kind'] == 'suppliers'),
         routes: [
           GoRoute(
             path: 'customer/:id',
             builder: (context, state) => CustomerScreen(id: state.pathParameters['id']!),
           ),
           GoRoute(
+            path: 'supplier/:id',
+            builder: (context, state) => SupplierScreen(id: state.pathParameters['id']!),
+          ),
+          // The address it had before the rename.
+          GoRoute(
             path: 'factory/:id',
-            builder: (context, state) => FactoryScreen(id: state.pathParameters['id']!),
+            redirect: (context, state) => '/partners/supplier/${state.pathParameters['id']}',
           ),
         ],
       ),

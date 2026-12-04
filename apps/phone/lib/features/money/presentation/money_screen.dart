@@ -11,7 +11,7 @@ import '../data/money_data.dart';
 import 'money_forms.dart';
 import 'pay_out_forms.dart';
 
-/// Money: what customers still owe us (record what came in), what we owe factories, our
+/// Money: what customers still owe us (record what came in), what we owe suppliers, our
 /// accounts, and expenses.
 class MoneyScreen extends ConsumerWidget {
   const MoneyScreen({super.key});
@@ -130,7 +130,7 @@ class MoneyScreen extends ConsumerWidget {
                                     in value.where((p) => (num.tryParse(p.str('toPay')) ?? 0) > 0).indexed)
                                   KListItem(
                                     leading: KIcon(KIcons.factory, color: context.k.inkMuted),
-                                    title: p.at('factory.name') ?? '',
+                                    title: p.at('supplier.name') ?? '',
                                     subtitle:
                                         'Owed ${fmtShort(p.strOrNull('owed'), p.strOrNull('currency'))} · paid ${fmtShort(p.strOrNull('paid'), p.strOrNull('currency'))}',
                                     meta: '${fmtShort(p.strOrNull('toPay'), p.strOrNull('currency'))} to pay',
@@ -138,7 +138,7 @@ class MoneyScreen extends ConsumerWidget {
                                       'Pay',
                                       variant: KButtonVariant.secondary,
                                       onPressed: () async {
-                                        if (await openPayFactory(context, p)) reload();
+                                        if (await openPaySupplier(context, p)) reload();
                                       },
                                     ),
                                     divider: i < value.length - 1,
