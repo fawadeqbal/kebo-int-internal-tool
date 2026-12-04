@@ -12,14 +12,14 @@ import '../../../design/design.dart';
 import '../data/money_data.dart';
 import 'proof_field.dart';
 
-/// Pay a factory for one of its orders, with the bank slip. [payable] is a row of
-/// /money/payables (the factory, its currency, and the orders with what is still to pay).
-Future<bool> openPayFactory(BuildContext context, Json payable) async {
+/// Pay a supplier for one of its orders, with the bank slip. [payable] is a row of
+/// /money/payables (the supplier, its currency, and the orders with what is still to pay).
+Future<bool> openPaySupplier(BuildContext context, Json payable) async {
   final orders = payable.list('orders', (m) => m);
   Json? order = orders.length == 1 ? orders.first : null;
   order ??= await showKSheet<Json>(
     context,
-    title: 'Pay ${payable.at('factory.name') ?? 'the supplier'} for',
+    title: 'Pay ${payable.at('supplier.name') ?? 'the supplier'} for',
     builder: (ctx) => Column(
       children: [
         for (final (i, o) in orders.indexed)
@@ -40,21 +40,21 @@ Future<bool> openPayFactory(BuildContext context, Json payable) async {
   if (order == null || !context.mounted) return false;
   final r = await showKSheet<bool>(
     context,
-    title: 'Pay ${payable.at('factory.name') ?? 'factory'} · ${order.str('refNo')}',
-    builder: (_) => _PayFactory(payable: payable, order: order!),
+    title: 'Pay ${payable.at('supplier.name') ?? 'the supplier'} · ${order.str('refNo')}',
+    builder: (_) => _PaySupplier(payable: payable, order: order!),
   );
   return r == true;
 }
 
-class _PayFactory extends ConsumerStatefulWidget {
-  const _PayFactory({required this.payable, required this.order});
+class _PaySupplier extends ConsumerStatefulWidget {
+  const _PaySupplier({required this.payable, required this.order});
   final Json payable, order;
 
   @override
-  ConsumerState<_PayFactory> createState() => _PayFactoryState();
+  ConsumerState<_PaySupplier> createState() => _PaySupplierState();
 }
 
-class _PayFactoryState extends ConsumerState<_PayFactory> {
+class _PaySupplierState extends ConsumerState<_PaySupplier> {
   late final _amount = TextEditingController(text: widget.order.strOrNull('toPay'));
   final _ref = TextEditingController();
   final _note = TextEditingController();
@@ -91,10 +91,10 @@ class _PayFactoryState extends ConsumerState<_PayFactory> {
     try {
       final s = ref.read(sessionProvider.notifier);
       final ch = s.outbox.chain(
-        'Paid ${widget.payable.at('factory.name')} · ${widget.order.str('refNo')} · ${fmtMoney(_amount.text.trim(), _cur)}',
+        'Paid ${widget.payable.at('supplier.name')} · ${widget.order.str('refNo')} · ${fmtMoney(_amount.text.trim(), _cur)}',
       );
-      final made = ch.post('/api/orders/${widget.order.str('id')}/factory-payments', {
-        'factoryId': widget.payable.at('factory.id'),
+      final made = ch.post('/api/orders/${widget.order.str('id')}/supplier-payments', {
+        'supplierId': widget.payable.at('supplier.id'),
         'kind': _kind,
         'amount': _amount.text.trim(),
         'currency': _cur,
@@ -104,7 +104,7 @@ class _PayFactoryState extends ConsumerState<_PayFactory> {
         if (_note.text.trim().isNotEmpty) 'note': _note.text.trim(),
         'accountId': ?_accountId,
       }, idAt: 'createdId');
-      if (_slip != null) ch.upload('/api/factory-payments/${Chain.ref(made)}/file', _slip!.bytes, _slip!.name);
+      if (_slip != null) ch.upload('/api/supplier-payments/${Chain.ref(made)}/file', _slip!.bytes, _slip!.name);
       final sent = await ch.send();
       if (!mounted) return;
       if (sent.queued) {

@@ -20,8 +20,9 @@ String? appPathFor(String? href) {
   if (path == '/orders') return '/orders';
   final customer = RegExp(r'^/customers/([0-9a-fA-F-]{36})').firstMatch(path);
   if (customer != null) return '/partners/customer/${customer.group(1)}';
-  final factory = RegExp(r'^/factories/([0-9a-fA-F-]{36})').firstMatch(path);
-  if (factory != null) return '/partners/factory/${factory.group(1)}';
+  // A supplier, by its address or by the one it had before the rename (the API still links to that one).
+  final supplier = RegExp(r'^/(?:suppliers|factories)/([0-9a-fA-F-]{36})').firstMatch(path);
+  if (supplier != null) return '/partners/supplier/${supplier.group(1)}';
   final order = RegExp(r'^/orders/([0-9a-fA-F-]{36})').firstMatch(path);
   if (order != null) return '/orders/order/${order.group(1)}';
   return appPages.contains(path) ? path : null;

@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'names.dart';
+
 /// Things kept on the phone between runs: answers read from the server and the writes waiting to
 /// send. Text and bytes by name, in one folder per kind. Tests and the web keep them in memory.
 abstract class KeepStore {
@@ -123,8 +125,28 @@ class ReadCache {
   /// Who is signed in: another person's (or company's) answers are never shown.
   String owner = '';
 
-  // File names: short and safe whatever the URL holds.
-  String _name(String url) => 'r${_hash('$owner|$url')}.json';
+  static const _namesFile = 'names.txt';
+  Future<void>? _checked;
+
+  /// Answers kept in other names (by the app from before the rename) are dropped once: they are never read again.
+  Future<void> _sameNames() => _checked ??= () async {
+    try {
+      if (await store.read(_namesFile) == kNames) return;
+      await store.clear();
+      await store.write(_namesFile, kNames);
+    } catch (_) {
+      // Kept answers are a convenience: a store that cannot be read or cleared is left as it is.
+    }
+  }();
+
+  String _name(String url) => fileName(owner, url);
+
+  /// A kept answer's file: short and safe whatever the URL holds. With the names it was asked in, so an answer kept
+  /// by the app from before the rename ([names] null: old names beside the new, or old ones only) is not read as
+  /// one of today's.
+  @visibleForTesting
+  static String fileName(String owner, String url, {String? names = kNames}) =>
+      'r${_hash(names == null ? '$owner|$url' : '$owner|$names|$url')}.json';
 
   static String _hash(String s) {
     // FNV-1a, 64-bit, two halves: plenty for file names.
@@ -136,10 +158,16 @@ class ReadCache {
     return '${a.toRadixString(16).padLeft(8, '0')}${b.toRadixString(16).padLeft(8, '0')}';
   }
 
-  Future<void> put(String url, Object? data, {DateTime? at}) =>
-      store.write(_name(url), jsonEncode({'url': url, 'at': (at ?? DateTime.now()).toIso8601String(), 'data': data}));
+  Future<void> put(String url, Object? data, {DateTime? at}) async {
+    await _sameNames();
+    await store.write(
+      _name(url),
+      jsonEncode({'url': url, 'at': (at ?? DateTime.now()).toIso8601String(), 'data': data}),
+    );
+  }
 
   Future<Kept?> get(String url) async {
+    await _sameNames();
     try {
       final s = await store.read(_name(url));
       if (s == null) return null;
