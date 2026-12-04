@@ -9,13 +9,11 @@ import {
   basisGap,
   can,
   canAnswer,
-  canMoveRevision,
   canQuote,
   canStartRevision,
   coverage,
   CURRENCIES,
   depositOfParts,
-  draftsDiscardedBy,
   isLeadFrom,
   isWarrantyFrom,
   leadWords,
@@ -24,35 +22,28 @@ import {
   quotationBase,
   quotationNumber,
   type NewQuotationsInput,
-  latestRevision,
   QUOTED_STATUSES,
   type Currency,
   lineNumbers,
-  numberQuoteLines,
-  offerTermsOf,
   optionLetter,
   parseWarranty,
   quotePartsOf,
   storedParts,
-  supersededBy,
   type Incoterm,
   type OptionInput,
   type RevisionInput,
-  type RevisionStatus,
   type Settings,
-  type PaymentRoute,
   type QuotePartRule,
   type SentVia,
-  SENT_VIA_TEXT,
   unpricedItems,
 } from "@kebo/shared";
 import { addDays, DomainError, ForbiddenError, GateError, NotFoundError, type ISODate } from "@kebo/utils";
 import { PrismaService, type Tx } from "../../database/prisma.service";
 import { AuditService } from "../../common/audit/audit.service";
 import { Clock } from "../../common/time/clock.service";
-import { EventBus, type DomainEvent } from "../../common/events/event-bus";
+import { EventBus } from "../../common/events/event-bus";
 import type { SessionUser } from "../../common/auth/session-user";
-import { companySnapshot, SettingsService } from "../settings/settings.service";
+import { SettingsService } from "../settings/settings.service";
 import { InquiriesService } from "../inquiries/inquiries.service";
 import { StagesService } from "../inquiries/stages.service";
 import { OrdersService } from "../orders/orders.service";
@@ -60,97 +51,12 @@ import { requireReason } from "../../common/audit/reason";
 import { customerSnapshot } from "../orders/buyer";
 import { figuresOf } from "./revision-figures";
 import { CompanyMail } from "../../common/notify/company-mail";
+import { AT_THE_SUPPLIER, MAX_TOTAL_MINOR, revisionInclude, type RevisionRow, type OptionRow, numbersOf, supplierTerms, optionLead, type DraftFrom } from "./quotation-rows";
 
-/** Incoterms whose place is at the supplier's end (its works or its port): there the offer's place is ours too. */
-const AT_THE_SUPPLIER = new Set<Incoterm>(["EXW", "FCA", "FAS", "FOB"]);
-
-/** NUMERIC(14,2) can hold up to this; totals above it are refused with a clear message. */
-const MAX_TOTAL_MINOR = 999_999_999_999_99;
-
-/** Lines with what is needed to number them (supplier parts, or the customer's item parts). */
-export const numberedLineInclude = {
-  // (Its price now, too: a quotation says when the offer's price changed after it was made.)
-  supplierQuoteLine: { select: { parentId: true, unitPrice: true } },
-  requestedItem: { select: { parentId: true } },
-} satisfies Prisma.QuoteLineInclude;
-
-const revisionInclude = {
-  options: {
-    orderBy: { sortOrder: "asc" },
-    include: {
-      supplierQuote: {
-        select: {
-          id: true,
-          currency: true,
-          supplier: { select: { id: true, name: true } },
-          // What the supplier gives (its terms now), beside what this option promises the customer.
-          leadTime: true,
-          leadDays: true,
-          leadFrom: true,
-          paymentParts: true,
-          advancePercent: true,
-          warranty: true,
-          warrantyMonths: true,
-          warrantyFrom: true,
-          // A quotation is never valid longer than the supplier's prices (canvas "From the supplier offer to the quotation").
-          validUntil: true,
-        },
-      },
-      lines: { orderBy: { sortOrder: "asc" }, include: numberedLineInclude },
-      costs: true,
-    },
-  },
-} satisfies Prisma.QuotationRevisionInclude;
-type RevisionRow = Prisma.QuotationRevisionGetPayload<{ include: typeof revisionInclude }>;
-type OptionRow = RevisionRow["options"][number];
-
-/** "1", "2", "2.1" for one option's lines (or an order's, through their quotation lines). */
-export function numbersOf(lines: Prisma.QuoteLineGetPayload<{ include: typeof numberedLineInclude }>[]) {
-  return numberQuoteLines(
-    lines.map((l) => ({
-      id: l.id,
-      supplierQuoteLineId: l.supplierQuoteLineId,
-      supplierParentId: l.supplierQuoteLine?.parentId ?? null,
-      requestedItemId: l.requestedItemId,
-      itemParentId: l.requestedItem?.parentId ?? null,
-    })),
-  );
-}
-
-/** The customer as it is now (name, address, tax and registration numbers, the deal's contact): see orders/buyer. */
 export { customerSnapshot };
-
 type Db = Tx | PrismaService["db"];
 /** One supplier offer a quotation can be made from (QuotationsService.offers). */
 type OfferChoice = Awaited<ReturnType<QuotationsService["offers"]>>["offers"][number];
-
-/** A supplier offer's terms as facts (design "terms that travel"): see @kebo/shared offerTermsOf. */
-export const supplierTerms = offerTermsOf;
-
-/** An option's lead time as stored: its days and moment with the words worked out from them, or its words alone. */
-function optionLead(o: { leadDays?: number | null; leadFrom?: string | null; leadTime: string | null }) {
-  if (o.leadDays === null || o.leadDays === undefined) return { leadDays: null, leadFrom: null, leadTime: o.leadTime };
-  const from = isLeadFrom(o.leadFrom) ? o.leadFrom : "after_payment";
-  return { leadDays: o.leadDays, leadFrom: from, leadTime: leadWords(o.leadDays, from, "customer") };
-}
-
-/**
- * Any number of quotations per deal, A, B, C… (QUO-2026-0531-B), each with revisions R1, R2… A revision offers
- * one or more options (older quotations have several; a quotation from one supplier offer has one): an option is
- * one supplier's whole offer — its lines exactly as the supplier gave them, locked — with our prices, discount,
- * lead time and charges. (Without supplier prices, an option is the customer's items priced by hand.) A revision
- * is edited only as a draft; sending freezes it; the customer accepts exactly one option, which becomes the order.
- */
-/** Where a first revision's starting values came from (said under each field; all of them can be changed). */
-export interface DraftFrom {
-  customer: string | null;
-  /** The customer's own currency, or the company's (Settings). */
-  currency: "customer" | "settings";
-  /** Incoterm and place: from the last quotation sent to this customer, or the company's usual (Settings). */
-  delivery: "last_quotation" | "settings";
-  /** That quotation's inquiry number. */
-  lastQuotation: string | null;
-}
 
 @Injectable()
 export class QuotationsService {
@@ -714,7 +620,7 @@ export class QuotationsService {
 
   /* ---------------------------------------------------------------- writing revisions */
 
-  private assertCan(user: SessionUser) {
+  assertCan(user: SessionUser) {
     if (!can(user, "quotations.manage")) throw new ForbiddenError("You cannot make quotations.");
   }
 
@@ -903,7 +809,7 @@ export class QuotationsService {
     return this.revision(user, id);
   }
 
-  private async loadRevision(user: SessionUser, revisionId: string, tx: Db = this.prisma.db) {
+  async loadRevision(user: SessionUser, revisionId: string, tx: Db = this.prisma.db) {
     const r = await tx.quotationRevision.findFirst({
       where: { id: revisionId, deletedAt: null },
       include: { ...revisionInclude, quotation: true },
@@ -1003,246 +909,5 @@ export class QuotationsService {
         summary: `${r.quotation.refNo} R${r.number} draft deleted`,
       });
     });
-  }
-
-  /* ---------------------------------------------------------------- sending and answers */
-
-  /**
-   * Emails the revision to the customer with its PDF (made by the web app from
-   * the print page) and, while it is a draft, marks it sent "By email to …".
-   */
-  async email(user: SessionUser, revisionId: string, input: { to: string[]; cc: string[]; subject: string; message?: string | null; pdf?: string | null; fileName?: string | null }) {
-    this.assertCan(user);
-    const head = await this.prisma.db.quotationRevision.findFirst({ where: { id: revisionId, deletedAt: null }, include: { quotation: true } });
-    if (!head) throw new NotFoundError("Quotation");
-    const { r, inquiry } = await this.loadRevision(user, revisionId, this.prisma.db);
-    await this.inquiries.findWorkable(user, inquiry.id, this.prisma.db);
-    if (r.status !== "draft" && r.status !== "sent") throw new GateError(`A ${r.status} revision is not sent again.`, "revision_move");
-    // The company's own email (Admin settings › Email sending), else the server's.
-    const mailer = await this.mail.mailer();
-    if (!mailer.enabled)
-      throw new DomainError("Email is not set up yet (an admin sets it under Admin settings › Email sending). Download the PDF, send it yourself, then use “Sent another way — mark as sent”.");
-    await mailer.send({
-      to: input.to,
-      cc: input.cc.length ? input.cc : undefined,
-      subject: input.subject,
-      text: input.message?.trim() || input.subject,
-      replyTo: user.email ?? undefined,
-      attachments: input.pdf ? [{ filename: input.fileName || `${head.quotation.refNo} R${r.number}.pdf`, content: Buffer.from(input.pdf, "base64"), contentType: "application/pdf" }] : undefined,
-    });
-    const how = `By email to ${input.to.join(", ")}`;
-    if (r.status === "draft") return this.move(user, revisionId, "sent", null, how, null, { via: "email" });
-    await this.audit.record(this.prisma.db, {
-      userId: user.id,
-      action: "update",
-      entityType: "quotation",
-      entityId: r.id,
-      summary: `${head.quotation.refNo} R${r.number} emailed again to ${input.to.join(", ")}`,
-    });
-    return { ok: true };
-  }
-
-  /** Drafts of one inquiry to send together: each its quotation's newest, still a draft, with a price. */
-  private async sendable(user: SessionUser, inquiryId: string, revisionIds: string[]) {
-    this.assertCan(user);
-    const inquiry = await this.inquiries.findWorkable(user, inquiryId);
-    if (!canQuote(inquiry.stage)) throw new DomainError("This inquiry is closed. Reopen it to quote again.");
-    const revs = await this.prisma.db.quotationRevision.findMany({
-      where: { id: { in: revisionIds }, deletedAt: null, quotation: { inquiryId } },
-      select: { id: true, number: true, status: true, quotation: { select: { refNo: true } }, options: { select: { total: true } } },
-    });
-    if (revs.length !== new Set(revisionIds).size) throw new DomainError("One of the quotations is no longer on this inquiry. Reload the page.");
-    for (const r of revs) {
-      if (r.status !== "draft") throw new GateError(`${r.quotation.refNo} R${r.number} was sent already.`, "revision_move");
-      if (r.options.some((o) => !(Number(o.total) > 0))) throw new DomainError(`Price ${r.quotation.refNo} R${r.number} before sending: it comes to 0.`);
-    }
-    return revisionIds.map((id) => revs.find((r) => r.id === id)!);
-  }
-
-  /**
-   * Several quotations in one email (design "one way, any number"): their PDFs attached (made by the web app,
-   * in the same order), then each draft marked sent by email.
-   */
-  async emailMany(user: SessionUser, inquiryId: string, input: { revisionIds: string[]; to: string[]; cc: string[]; subject: string; message?: string | null }, pdfs: { buffer: Buffer }[]) {
-    const revs = await this.sendable(user, inquiryId, input.revisionIds);
-    const mailer = await this.mail.mailer();
-    if (!mailer.enabled)
-      throw new DomainError("Email is not set up yet (an admin sets it under Admin settings › Email sending). Download the PDFs, send them yourself, then use “I sent it myself”.");
-    await mailer.send({
-      to: input.to,
-      cc: input.cc.length ? input.cc : undefined,
-      subject: input.subject,
-      text: input.message?.trim() || input.subject,
-      replyTo: user.email ?? undefined,
-      // Each PDF is named for its quotation here ("QUO-2026-0531-C R1.pdf"), whatever the file was called.
-      attachments: pdfs.length
-        ? revs.flatMap((r, i) => (pdfs[i] ? [{ filename: `${r.quotation.refNo} R${r.number}.pdf`, content: pdfs[i].buffer, contentType: "application/pdf" }] : []))
-        : undefined,
-    });
-    const how = `By email to ${input.to.join(", ")}`;
-    for (const r of revs) await this.move(user, r.id, "sent", null, how, null, { via: "email" });
-    return { sent: revs.map((r) => `${r.quotation.refNo} R${r.number}`) };
-  }
-
-  /** Several drafts marked sent at once (sent another way). */
-  async markManySent(user: SessionUser, inquiryId: string, input: { revisionIds: string[]; on?: ISODate | null; via?: SentVia }) {
-    const revs = await this.sendable(user, inquiryId, input.revisionIds);
-    const how = input.via ? `Sent ${SENT_VIA_TEXT[input.via]}` : null;
-    for (const r of revs) await this.move(user, r.id, "sent", input.on ?? null, how, null, { via: input.via });
-    return { sent: revs.map((r) => `${r.quotation.refNo} R${r.number}`) };
-  }
-
-  /**
-   * Draft → sent (frozen, with who it was for and from), older sent revisions
-   * superseded, the deal moves to Quoted. Then: accepted — exactly one option,
-   * the others not chosen; the order is made from it and the deal is Won; the
-   * deal's other quotations the customer has become Not chosen and their drafts
-   * are put away — rejected, or expired; only on the newest sent revision.
-   */
-  async move(
-    user: SessionUser,
-    revisionId: string,
-    to: Exclude<RevisionStatus, "draft" | "superseded" | "void">,
-    on: ISODate | null,
-    reasonInput?: string | null,
-    optionId?: string | null,
-    /** Accepted: the customer's PO or reference, and the payment route when it is not the one the terms imply. Sent: how it went. */
-    accept: { customerRef?: string | null; route?: PaymentRoute; via?: SentVia } = {},
-  ) {
-    this.assertCan(user);
-    const today = this.clock.today();
-    const day = on ?? today;
-    if (day > today) throw new DomainError("The date cannot be in the future.");
-    const events: DomainEvent[] = [];
-    await this.prisma.tx(async (tx) => {
-      const head = await tx.quotationRevision.findFirst({ where: { id: revisionId, deletedAt: null }, include: { quotation: true } });
-      if (!head) throw new NotFoundError("Quotation");
-      // One change at a time per deal (sending R3 while someone accepts R2…).
-      await tx.$queryRaw`select id from inquiries where id = ${head.quotation.inquiryId}::uuid for update`;
-      const { r, inquiry } = await this.loadRevision(user, revisionId, tx);
-      await this.inquiries.findWorkable(user, inquiry.id, tx);
-      if (!canMoveRevision(r.status, to)) throw new GateError(`A ${r.status} revision cannot be marked ${to}.`, "revision_move");
-      const reason =
-        to === "rejected" || to === "expired" ? requireReason(reasonInput, "quoteAnswer", `the quotation is ${to}`) : reasonInput;
-      const all = await tx.quotationRevision.findMany({
-        where: { quotationId: r.quotationId, deletedAt: null },
-        select: { id: true, number: true, status: true },
-      });
-      const refs = all.map((x) => ({ number: x.number, status: x.status }));
-      let chosen: OptionRow | null = null;
-
-      if (to === "sent") {
-        if (r.number !== latestRevision(refs)!.number) throw new GateError("Only the newest revision can be sent.", "not_latest");
-        if (r.options.some((o) => !(Number(o.total) > 0)))
-          throw new DomainError(r.options.length > 1 ? "Price every option before sending: one of them comes to 0." : "Price the items before sending: the quotation comes to 0.");
-        if (!canQuote(inquiry.stage)) throw new DomainError("This inquiry is closed. Reopen it to quote again.");
-        const settings = await this.settings.get();
-        await tx.quotationRevision.update({
-          where: { id: r.id },
-          data: {
-            status: "sent",
-            sentOn: toDbDate(day),
-            sentVia: accept.via ?? null,
-            customerSnapshot: await customerSnapshot(tx, inquiry.customerId, inquiry.contactId),
-            companySnapshot: companySnapshot(settings),
-          },
-        });
-        const older = supersededBy(refs, r.number);
-        if (older.length)
-          await tx.quotationRevision.updateMany({
-            where: { quotationId: r.quotationId, number: { in: older } },
-            data: { status: "superseded" },
-          });
-        const moved = await this.stages.after(tx, inquiry, "quotation_sent", user.id);
-        if (moved) events.push(moved);
-      } else {
-        if (!canAnswer(refs, r.number)) throw new GateError("Answers are recorded on the newest revision the customer has.", "not_latest");
-        if (to === "accepted") {
-          // One quotation of the deal is accepted.
-          const taken = await tx.quotationRevision.findFirst({
-            where: { status: "accepted", deletedAt: null, quotation: { inquiryId: inquiry.id, id: { not: r.quotationId } } },
-            select: { number: true, quotation: { select: { refNo: true } } },
-          });
-          if (taken)
-            throw new GateError(`The customer already accepted ${taken.quotation.refNo} R${taken.number}. Cancel its order to accept another quotation.`, "revision_move");
-          // Exactly one option: the one the customer chose (the only one, when there is one).
-          chosen = optionId ? (r.options.find((o) => o.id === optionId) ?? null) : r.options.length === 1 ? r.options[0]! : null;
-          if (!chosen)
-            throw new DomainError(
-              optionId ? "That option is not on this revision. Reload the page." : "Choose the option the customer accepted.",
-            );
-          await tx.quotationOption.update({ where: { id: chosen.id }, data: { status: "accepted" } });
-          await tx.quotationOption.updateMany({ where: { revisionId: r.id, id: { not: chosen.id } }, data: { status: "not_chosen" } });
-          await tx.quotationRevision.update({
-            where: { id: r.id },
-            data: { status: to, answeredOn: toDbDate(day) },
-          });
-          const drafts = draftsDiscardedBy(refs, r.number);
-          if (drafts.length)
-            await tx.quotationRevision.updateMany({
-              where: { quotationId: r.quotationId, number: { in: drafts } },
-              data: { deletedAt: new Date() },
-            });
-          const { event } = await this.orders.createFromRevision(tx, r.id, chosen.id, day, user.id, accept);
-          events.push(event);
-          // The deal's other quotations: what the customer has is Not chosen (kept exactly as sent), and their
-          // drafts are put away. Answered ones (rejected, expired) stay as they are.
-          const others = await tx.quotationRevision.findMany({
-            where: { deletedAt: null, status: { in: ["sent", "draft"] }, quotation: { inquiryId: inquiry.id, id: { not: r.quotationId } } },
-            select: { id: true, number: true, status: true, quotation: { select: { refNo: true } } },
-          });
-          const notChosen = others.filter((o) => o.status === "sent");
-          if (notChosen.length)
-            await tx.quotationRevision.updateMany({ where: { id: { in: notChosen.map((o) => o.id) } }, data: { status: "not_chosen", answeredOn: toDbDate(day) } });
-          const putAway = others.filter((o) => o.status === "draft");
-          if (putAway.length) await tx.quotationRevision.updateMany({ where: { id: { in: putAway.map((o) => o.id) } }, data: { deletedAt: new Date() } });
-          for (const o of notChosen)
-            await this.audit.record(tx, {
-              userId: user.id,
-              action: "status_change",
-              entityType: "quotation",
-              entityId: o.id,
-              summary: `${o.quotation.refNo} R${o.number}: sent → not chosen (the customer accepted ${r.quotation.refNo} R${r.number})`,
-              oldValues: { status: "sent" },
-              newValues: { status: "not_chosen" },
-            });
-          for (const o of putAway)
-            await this.audit.record(tx, {
-              userId: user.id,
-              action: "delete",
-              entityType: "quotation",
-              entityId: o.id,
-              summary: `${o.quotation.refNo} R${o.number} draft put away (the customer accepted ${r.quotation.refNo} R${r.number})`,
-            });
-          const moved = await this.stages.after(tx, inquiry, "quotation_accepted", user.id);
-          if (moved) events.push(moved);
-        } else {
-          await tx.quotationRevision.update({ where: { id: r.id }, data: { status: to, answeredOn: toDbDate(day) } });
-        }
-      }
-      await this.audit.record(tx, {
-        userId: user.id,
-        action: "status_change",
-        entityType: "quotation",
-        entityId: r.id,
-        summary: `${r.quotation.refNo} R${r.number}: ${r.status} → ${to}${chosen ? ` (Option ${chosen.letter}, ${formatMinor(toMinor(chosen.total), r.currency)})` : ""}`,
-        oldValues: { status: r.status },
-        newValues: { status: to, ...(chosen ? { option: chosen.letter } : {}) },
-        reason,
-      });
-      events.unshift({
-        type: "revision.statusChanged",
-        inquiryId: inquiry.id,
-        revisionId: r.id,
-        reason: reason ?? null,
-        refNo: `${r.quotation.refNo} R${r.number}`,
-        revision: r.number,
-        status: to,
-        actorId: user.id,
-        notify: [inquiry.assigneeId, inquiry.createdById, r.createdById].filter((v): v is string => !!v),
-      });
-    });
-    await this.events.publish(...events);
-    return this.revision(user, revisionId);
   }
 }
