@@ -31,7 +31,7 @@ import { StepsFooter, StepsFrame } from "@/components/common/steps-frame";
 import { ChoiceChips } from "@/components/common/choice-chips";
 import { ReasonSheet } from "@/components/edits/reason-chips";
 import { date, money } from "@/lib/format";
-import { Facts, ReviewBox } from "./deal-form";
+import { Facts, ReviewBox } from "./deal-form-pieces";
 import { NewSupplierForm } from "./new-supplier-form";
 import { quickSupplierAction } from "@/features/deals/sourcing-actions";
 import type { Failed } from "@/lib/failed";
