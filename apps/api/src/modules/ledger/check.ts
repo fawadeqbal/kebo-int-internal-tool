@@ -19,6 +19,30 @@ export interface LedgerDifference {
   expected: string;
 }
 
+/**
+ * The differences as lines to print. With amounts: each one, whose, and both figures (for the person on the server).
+ * Without: how many of each kind, in each currency, never a name or a figure (for a log others can read, such as the
+ * deploy's, which this public repository's Actions show to anyone).
+ */
+export function differenceLines(differences: LedgerDifference[], amounts: boolean): string[] {
+  if (amounts) return differences.slice(0, 30).map((d) => `  ${d.kind} ${d.key} (${d.currency}): ledger ${d.ledger}, today's figures ${d.expected}`);
+  const counted = new Map<string, number>();
+  for (const d of differences) counted.set(`${d.kind} (${d.currency})`, (counted.get(`${d.kind} (${d.currency})`) ?? 0) + 1);
+  return [...counted].map(([what, n]) => `  ${n} × ${what}`);
+}
+
+/** Every company's check in a few lines with no slug, name or figure (the deploy's public log). */
+export function checkSummary(checks: LedgerCheck[]): string[] {
+  const differing = checks.filter((c) => c.differences.length).length;
+  return [
+    `the ledger of ${checks.length} compan${checks.length === 1 ? "y" : "ies"} checked: ${differing ? `${differing} with differences` : "no difference"}`,
+    ...differenceLines(
+      checks.flatMap((c) => c.differences),
+      false,
+    ),
+  ];
+}
+
 export interface LedgerCheck {
   checked: { orders: number; supplierParts: number; accounts: number; staff: number; credits: number; groups: number };
   differences: LedgerDifference[];

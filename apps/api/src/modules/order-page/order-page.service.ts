@@ -5,6 +5,7 @@ import type { SessionUser } from "../../common/auth/session-user";
 import { OrdersService } from "../orders/orders.service";
 import { SectionsService } from "../sections/sections.service";
 import { FlowService } from "../flow/flow.service";
+import { FlowSupplierOrdersService } from "../flow/supplier-orders.service";
 import { OrderFilesService } from "../files/order-files.service";
 import { OrderMoneyService } from "../money/order-money.service";
 import { CostsService } from "../money/costs.service";
@@ -42,6 +43,7 @@ export class OrderPageService {
     private readonly orders: OrdersService,
     private readonly sections: SectionsService,
     private readonly flow: FlowService,
+    private readonly supplierOrders: FlowSupplierOrdersService,
     private readonly files: OrderFilesService,
     private readonly money: OrderMoneyService,
     private readonly costs: CostsService,
@@ -78,7 +80,7 @@ export class OrderPageService {
       papers.then((p) => part("the files", () => this.files.list(user, id, { papers: readOnce(p) }))),
       part("the costs", () => this.costs.forOrder(user, id)),
       part("the notes", () => this.notes.list(user, "order", id)),
-      part("the purchase orders", () => this.flow.purchaseOrders(user, id)),
+      part("the purchase orders", () => this.supplierOrders.purchaseOrders(user, id)),
       part("the follow-ups", () => this.followUps.list(user, followUpListQuery.parse({ orderId: id, open: "true" }))),
       part("the customer's contacts", async () => (await this.customers.get(user, order.customer.id)).contacts),
       part("the people to tell", () => this.users.people()),

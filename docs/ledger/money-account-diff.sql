@@ -1,8 +1,8 @@
 -- Read only. Which documents are behind a money account's difference in the ledger check.
--- When the check says an account differs ("account Cash (USD) ledger 141,482.30 vs today's figures 147,800.30"),
+-- When the check says an account differs ("account Cash (USD): ledger 1000.00, today's figures 1250.00"),
 -- this says which documents it is. Run with the company's slug and the account's name and currency; on the server,
 -- from the app's folder (as ci-deploy.sh runs psql), quoting a name with spaces:
---   sudo docker compose exec -T db psql -U kebo -d kebo -v slug=codecrood -v "account=Cash" -v cur=USD \
+--   sudo docker compose exec -T db psql -U kebo -d kebo -v slug=<company> -v "account=Cash" -v cur=USD \
 --     -f - < docs/ledger/money-account-diff.sql
 --
 -- 1. The account found, and its two totals: they should be the check's two figures (none found: a name mistyped).
