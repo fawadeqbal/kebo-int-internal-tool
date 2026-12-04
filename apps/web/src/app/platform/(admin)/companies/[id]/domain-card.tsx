@@ -1,7 +1,7 @@
 import { connectTarget, type DomainDiagnosis } from "@kebo/shared";
 import { Card, cn, linkClass, StatusBadge, subTitleClass } from "@kebo/ui";
 import { DiagnosisList, DiagnosisVerdict } from "@/components/domains/diagnosis";
-import { platformApi } from "@/lib/api";
+import { companyDomainOf } from "@/features/platform/data";
 import { date, timeAgo } from "@/lib/format";
 import { CopyText, PlatformCheckDomain, PlatformConnectDomain, PlatformRemoveDomain } from "./domain-forms";
 import type { PlatformDomainView } from "@/features/platform/domain-types";
@@ -38,7 +38,7 @@ function instructions(v: PlatformDomainView, d: DomainDiagnosis | null) {
  * step by step), Check now, the ready message for the client, add and remove. Only where own domains are on.
  */
 export async function CompanyDomainCard({ id, name, live }: { id: string; name: string; live: boolean }) {
-  const read = await part("their own domain", () => platformApi.get<PlatformDomainView>(`/companies/${id}/domain`));
+  const read = await part("their own domain", () => companyDomainOf(id));
   if (isFailed(read)) return <CouldNotLoad what={read.what} />;
   const v = read;
   if (!v?.enabled) return null;

@@ -1,8 +1,8 @@
 import { COMPANY_LOG_KINDS, companyLogKind, type CompanyLogKind } from "@kebo/shared";
-import { ApiError, platformApi } from "@/lib/api";
+import { ApiError } from "@/lib/api-error";
+import { companyDetailOf, companyHistoryOf } from "@/features/platform/data";
 import { dateTime } from "@/lib/format";
 import { writeSheet } from "@/lib/sheets";
-import type { CompanyDetail, CompanyHistory } from "@/lib/types-platform";
 
 const KIND = (k: string) => (k in COMPANY_LOG_KINDS ? COMPANY_LOG_KINDS[k as CompanyLogKind].label : "Other");
 
@@ -12,8 +12,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const kind = new URL(req.url).searchParams.get("kind") ?? "";
   try {
     const [c, h] = await Promise.all([
-      platformApi.get<CompanyDetail>(`/companies/${id}`),
-      platformApi.get<CompanyHistory>(`/companies/${id}/history`, kind ? { kind } : undefined),
+      companyDetailOf(id),
+      companyHistoryOf(id, kind),
     ]);
     const name = `${c.slug} history${h.kind ? ` (${KIND(h.kind).toLowerCase()})` : ""}`;
     const file = await writeSheet({

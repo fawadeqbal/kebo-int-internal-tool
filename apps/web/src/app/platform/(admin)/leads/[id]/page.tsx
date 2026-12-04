@@ -2,10 +2,10 @@ import Link from "next/link";
 import { Building2 } from "lucide-react";
 import { COMPANY_KIND_LABEL, LEAD_SOURCE_LABEL, LEAD_STATUS_LABEL, suggestSlug } from "@kebo/shared";
 import { ButtonLink, buttonClass, Card, EmptyState, StatusBadge, EmptyLine, CardHeader, linkClass, cn, subTitleClass } from "@kebo/ui";
-import { platformApi } from "@/lib/api";
+import { leadOf as leadRead, planList } from "@/features/platform/data";
 import { loadPlatform } from "@/features/platform/admin";
 import { date, dateTime } from "@/lib/format";
-import type { LeadDetail, LeadStatus, Plan } from "@/lib/types-platform";
+import type { LeadStatus } from "@/lib/types-platform";
 import { MoreMenu, type MenuEntry } from "@/components/common/more-menu";
 import { GroupCard } from "@/features/platform/components/group-card";
 import { CompanyStatusBadge } from "@/features/platform/components/badges";
@@ -19,7 +19,7 @@ import { RecordTop } from "@/components/records/record-page";
 import { EmailText } from "@/components/common/email-text";
 
 /** The client inquiry, read once per request (the page and its tab title). */
-const leadOf = cache((id: string) => loadPlatform(() => platformApi.get<LeadDetail>(`/leads/${id}`)));
+const leadOf = cache((id: string) => loadPlatform(() => leadRead(id)));
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   return { title: `${(await leadOf((await params).id)).companyName} · Client inquiry` };
@@ -46,7 +46,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
   const { id } = await params;
   const [l, plans] = await Promise.all([
     leadOf(id),
-    platformApi.get<Plan[]>("/plans"),
+    planList(),
   ]);
   const company = l.company && l.company.status !== "deleted" ? l.company : null;
   const suggested = `${suggestSlug(l.companyName).slice(0, 25)}-demo`;

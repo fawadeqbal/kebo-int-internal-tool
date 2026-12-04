@@ -2,9 +2,9 @@ import Link from "next/link";
 import { Plus } from "lucide-react";
 import { Card, cn, DataRow, EmptyState, PageHeader, ButtonLink, PhoneList, PhoneRow, StatusBadge, Td, Th, THead, buttonClass, StatTile, CardHeader, linkClass, subTitleClass } from "@kebo/ui";
 import { monthStart, todayIn } from "@kebo/utils";
-import { platformApi } from "@/lib/api";
+import { platformOverview } from "@/features/platform/data";
 import { date, dateTime } from "@/lib/format";
-import type { Dashboard, Overview } from "@/lib/types-platform";
+import type { Dashboard } from "@/lib/types-platform";
 import { DataTable } from "@/components/common/data-table";
 import { MoreMenu } from "@/components/common/more-menu";
 import { moneyText, n, overviewAttention, versus, type Meaning } from "./overview";
@@ -28,7 +28,7 @@ const lastMonthName = () => new Date(`${monthStart(todayIn("UTC"), -1)}T00:00:00
  * the one primary.
  */
 export default async function PlatformOverviewPage() {
-  const o = await platformApi.get<Overview>("/overview");
+  const o = await platformOverview();
   const d = o.dashboard;
   const companies = o.counts.reduce((t, c) => t + c.count, 0);
   const items = overviewAttention(d, o.followUps);
