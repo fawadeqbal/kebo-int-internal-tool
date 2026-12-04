@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { Check, FileText } from "lucide-react";
 import { can, PAYMENT_RECORD_KINDS, PAYMENT_RECORD_LABEL, PAYMENT_STATUS_LABEL, type PaymentRecordKind, type PaymentView } from "@kebo/shared";
 import { Avatar, ButtonLink, Card, CardBody, CardHeader, DetailList, RefCode, StatusBadge, Table, Td, Th, THead, Tr, EmptyLine, Notice, linkClass, cn } from "@kebo/ui";
-import { api } from "@/lib/api";
+import { expenseOf, paymentOf as paymentRead } from "@/features/money/data";
 import { date, dateTime, companyToday } from "@/lib/format";
 import { crumbsFor } from "@/lib/nav";
 import { requireUser } from "@/lib/session";
@@ -31,7 +31,7 @@ import { optional } from "@/components/print/data";
 
 /** One payment, read once per request (the page and its tab title). Null: not there, or not theirs (the page says
  * "not found"); any other failure is the error page (it said "not found" for a server that was down). */
-const paymentOf = cache((kind: PaymentRecordKind, id: string) => optional(() => api.get<PaymentView>(`/treasury/payments/${kind}/${id}`)));
+const paymentOf = cache((kind: PaymentRecordKind, id: string) => optional(() => paymentRead(kind, id)));
 const NOUN: Partial<Record<PaymentRecordKind, string>> = { customer: "Receipt", supplier: "Supplier payment", expense: "Expense", transfer: "Transfer", refund: "Refund", credit: "From credit" };
 /** Its title is its name in words (design rule 3: never its number); what it is and its number go under it. */
 const titleOf = (p: PaymentView) => p.title;
@@ -80,7 +80,7 @@ export default async function PaymentPage({ params }: { params: Promise<{ kind: 
   const order = p.for.find((f) => f.href?.startsWith("/orders/"));
   // A cost (an expense) its managers can change: Change, Add again and Stop repeating are in its ⋯ (they were in
   // the Expenses list's fold-open row, review 26 Nov).
-  const expensePart = p.kind === "expense" && !p.voided && can(me, "expenses.manage") ? await part("the cost's details (to change it)", () => api.get<ExpenseView>(`/expenses/${p.id}`)) : null;
+  const expensePart = p.kind === "expense" && !p.voided && can(me, "expenses.manage") ? await part("the cost's details (to change it)", () => expenseOf(p.id)) : null;
   // Not read: the payment is shown, without Change, Add again and Stop repeating, and it says why.
   const expense = dataOf(expensePart);
   const change = await changeOf(me, p, expense);

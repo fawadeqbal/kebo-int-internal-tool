@@ -1,15 +1,14 @@
 import { cache, Suspense, type ReactNode } from "react";
 import Link from "next/link";
-import { can, ORDER_WORD_TONE, type InquiryStage, type Priority } from "@kebo/shared";
+import { can, ORDER_WORD_TONE } from "@kebo/shared";
 import { ButtonLink, Card, CardBody, CardHeader, RefCode, StatusBadge, Table, Td, Th, THead, Tr, linkClass, cn } from "@kebo/ui";
 import { ArrowRight, Plus } from "lucide-react";
 import { CardSkeleton, TilesSkeleton } from "@/components/common/skeletons";
-import type { OrderRow } from "@/lib/types-orders";
-import type { Paged, Person } from "@/lib/types";
-import { api } from "@/lib/api";
+import { dashboardOf, homeFigures, orderPage, receivables, reminders } from "@/lib/reads";
+import type { HomeDashboard } from "@/lib/types-insights";
 import { requireUser, hasFeature } from "@/lib/session";
 import { money, companyToday, hourNow } from "@/lib/format";
-import type { HomeFigures, Receivables, Reminders } from "@/lib/types-insights";
+import type { HomeFigures } from "@/lib/types-insights";
 import { getSettings } from "@/lib/loaders";
 import { SendCost as SendCostButton } from "@/components/money/cost-window";
 import { WaitingToVerify } from "@/components/money/waiting-money";
@@ -18,25 +17,6 @@ import { dataOf, isFailed, part } from "@/lib/part";
 import { CouldNotLoad } from "@/components/common/could-not-load";
 
 export const metadata = { title: "Dashboard" };
-
-interface DealLine {
-  id: string;
-  refNo: string;
-  title: string;
-  stage: InquiryStage;
-  onHold: boolean;
-  requiredBy: string | null;
-  priority: Priority;
-  customer: { id: string; name: string };
-  assignee: Person | null;
-}
-interface Dashboard {
-  today: string;
-  counts: { new: number; sourcing: number; quoted: number; overdue: number; onHold: number; unassigned: number };
-  myDeals: DealLine[];
-  workload: { id: string; name: string; openDeals: number; openOrders: number }[] | null;
-}
-
 
 export default async function DashboardPage() {
   const me = await requireUser();
@@ -103,7 +83,7 @@ export default async function DashboardPage() {
 
 /** Staff's "Add a cost": their open orders to choose from, and the company's currency. */
 async function SendCost({ today }: { today: string }) {
-  const [orders, settings] = await Promise.all([part("your open orders", () => api.get<Paged<OrderRow>>("/orders/page", { status: "open", page: 1, pageSize: 100 })), getSettings()]);
+  const [orders, settings] = await Promise.all([part("your open orders", () => orderPage({ status: "open", page: 1, pageSize: 100 })), getSettings()]);
   const fx = { main: settings.sales.currency, rates: settings.sales.exchangeRates };
   // Their open orders could not be read: the button still sends a cost on the company; the Order field says so.
   return (
@@ -120,9 +100,9 @@ const block = (h: string) =>
   h === "h-[92px]" ? <TilesSkeleton count={4} /> : <CardSkeleton lines={h === "h-[340px]" ? 6 : 4} className={h} />;
 
 // One request each per page view, however many cards use them.
-const getFigures = cache(() => part("the month's figures", () => api.get<HomeFigures>("/insights/home")));
-const getReminders = cache(() => part("what needs you", () => api.get<Reminders>("/reminders")));
-const getOwed = cache(() => part("who owes", () => api.get<Receivables>("/money/receivables")));
+const getFigures = cache(() => part("the month's figures", () => homeFigures()));
+const getReminders = cache(() => part("what needs you", () => reminders()));
+const getOwed = cache(() => part("who owes", () => receivables()));
 
 /** " · 7 things need you today" after the date, once the list is in. */
 async function HowMany() {
@@ -207,7 +187,7 @@ async function Owed() {
 
 /** Home for people who do not see the reports: what needs them, the inquiries and orders they work on, who owes. */
 async function Simple() {
-  const d = await api.get<Dashboard>("/dashboard");
+  const d = await dashboardOf();
   return (
     <>
       <div className="grid items-start gap-4 lg:grid-cols-2 [&>*]:min-w-0">
@@ -229,7 +209,7 @@ async function Simple() {
 }
 
 /** Open inquiries by stage, a bar each. */
-function Pipeline({ counts }: { counts: Dashboard["counts"] }) {
+function Pipeline({ counts }: { counts: HomeDashboard["counts"] }) {
   const rows: { label: string; n: number; href: string }[] = [
     { label: "New", n: counts.new, href: "/inquiries?stage=new" },
     { label: "Waiting for prices", n: counts.sourcing, href: "/inquiries?stage=sourcing" },
@@ -270,7 +250,7 @@ function Pipeline({ counts }: { counts: Dashboard["counts"] }) {
 
 /** The latest open sales orders (the board's "Recent sales orders"): what each is worth, what is still due, where it is. */
 async function RecentOrders() {
-  const data = await part("the latest orders", () => api.get<Paged<OrderRow>>("/orders/page", { status: "open", page: 1 }));
+  const data = await part("the latest orders", () => orderPage({ status: "open", page: 1 }));
   if (isFailed(data)) return <CouldNotLoad what={data.what} />;
   if (!data || !data.rows.length) return null;
   const rows = data.rows.slice(0, 5);

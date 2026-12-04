@@ -1,4 +1,5 @@
-import type { OrderStage } from "@kebo/shared";
+import type { InquiryStage, OrderStage, Priority } from "@kebo/shared";
+import type { Person } from "./types";
 
 export type ReminderLevel = "bad" | "warn" | "info";
 
@@ -90,4 +91,24 @@ export interface HomeFigures {
   orders: { open: number; value: string; stages: HomeStage[] };
   thin: { count: number; rows: { orderId: string; refNo: string; customer: string; sold: string; costs: string; profit: string; margin: number }[]; others: number; othersFrom: number | null } | null;
   inquiries: { open: number; stages: HomeStage[]; won: { won: number; answered: number; rate: number | null; rateBefore: number | null } };
+}
+
+/** A deal on Home's board (GET /dashboard). */
+export interface HomeDealLine {
+  id: string;
+  refNo: string;
+  title: string;
+  stage: InquiryStage;
+  onHold: boolean;
+  requiredBy: string | null;
+  priority: Priority;
+  customer: { id: string; name: string };
+  assignee: Person | null;
+}
+/** GET /dashboard: Home's board for someone without Insights. */
+export interface HomeDashboard {
+  today: string;
+  counts: { new: number; sourcing: number; quoted: number; overdue: number; onHold: number; unassigned: number };
+  myDeals: HomeDealLine[];
+  workload: { id: string; name: string; openDeals: number; openOrders: number }[] | null;
 }

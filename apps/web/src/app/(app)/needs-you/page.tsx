@@ -1,9 +1,8 @@
 import { Card, EmptyLine, PageHeader, Pager, Stack, toPage, toPageSize } from "@kebo/ui";
 import { ReminderList } from "@/components/home/board";
-import { api } from "@/lib/api";
+import { reminders } from "@/lib/reads";
 import { countOf } from "@/lib/format";
 import { requireUser } from "@/lib/session";
-import type { Reminders } from "@/lib/types-insights";
 
 export const metadata = { title: "Needs you today" };
 
@@ -14,7 +13,7 @@ export const metadata = { title: "Needs you today" };
 export default async function NeedsYouPage({ searchParams }: { searchParams: Promise<{ page?: string; size?: string }> }) {
   await requireUser();
   const sp = await searchParams;
-  const r = await api.get<Reminders>("/reminders", { all: "1" });
+  const r = await reminders({ all: "1" });
   const page = toPage(sp.page);
   const size = toPageSize(sp.size);
   const shown = r.items.slice((page - 1) * size, page * size);

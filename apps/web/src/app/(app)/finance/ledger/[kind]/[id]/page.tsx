@@ -17,7 +17,9 @@ import {
   PhoneList,
   PhoneRow,
 } from "@kebo/ui";
-import { api } from "@/lib/api";
+import { ledgerEntryOf } from "@/features/ledger/data";
+import { customerDetailOf, supplierDetailOf } from "@/lib/party-data";
+import { ledgerParty } from "@/lib/reads";
 import { load, requirePermission } from "@/lib/session";
 import { money, companyToday } from "@/lib/format";
 import { countryName } from "@/lib/countries";
@@ -28,9 +30,7 @@ import { EntryBody } from "@/features/ledger/components/entry-body";
 import { StatementButtons } from "@/features/ledger/components/statement-buttons";
 import type { Recipient } from "@/components/send/send";
 import { optional } from "@/components/print/data";
-import type { CustomerDetail, SupplierDetail } from "@/lib/types-people";
 import { AgeingTiles, day, LedgerFilters, PARTY_PATH, periodOf, span, TypeBadge } from "@/features/ledger/components/ledger-parts";
-import type { LedgerEntry, LedgerParty } from "@/lib/types-ledger";
 import { UUID } from "@/lib/ids";
 import { dataOf, isFailed, part } from "@/lib/part";
 import { CouldNotLoad } from "@/components/common/could-not-load";
@@ -41,12 +41,12 @@ const KIND: Record<string, LedgerPartyKind> = { customers: "customer", suppliers
 /** A customer's main contact or a supplier's person, when they can be read (staff: no one to email). */
 async function recipientOf(kind: LedgerPartyKind, id: string): Promise<Recipient | null> {
   if (kind === "customer") {
-    const c = await optional(() => api.get<CustomerDetail>(`/customers/${id}`));
+    const c = await optional(() => customerDetailOf(id));
     const k = c?.contacts.find((x) => x.isPrimary) ?? c?.contacts[0];
     return k ? { name: k.name, email: k.email, phone: k.whatsapp ?? k.phone } : null;
   }
   if (kind === "supplier") {
-    const f = await optional(() => api.get<SupplierDetail>(`/suppliers/${id}`));
+    const f = await optional(() => supplierDetailOf(id));
     return f ? { name: f.contactPerson ?? f.name, email: f.email, phone: f.phone } : null;
   }
   return null;
@@ -58,7 +58,7 @@ export async function generateMetadata({ params }: { params: Promise<{ kind: str
   const { kind, id } = await params;
   if (!KIND[kind] || !UUID.test(id)) return { title: "Ledger" };
   // The tab's title only: not read, it says "Ledger" (the page says what it could not read).
-  const p = dataOf(await part("the ledger's name", () => api.get<LedgerParty>(`/ledger/parties/${KIND[kind]}/${id}`)));
+  const p = dataOf(await part("the ledger's name", () => ledgerParty(KIND[kind], id)));
   return { title: p ? `${p.party.name} · Ledger` : "Ledger" };
 }
 
@@ -82,7 +82,7 @@ export default async function PartyLedgerPage({
   const period = periodOf(sp, today);
   const open = sp.open === "1";
   const p = await load(() =>
-    api.get<LedgerParty>(`/ledger/parties/${kind}/${id}`, {
+    ledgerParty(kind, id, {
       from: period.from,
       to: period.to,
       onlyOpen: open ? "true" : undefined,
@@ -93,7 +93,7 @@ export default async function PartyLedgerPage({
   const recipient = await recipientOf(kind, id);
   const base = `/finance/ledger/${path}/${id}`;
   const all = sp as Record<string, string | undefined>;
-  const entryPart = sp.panel === "entry" && sp.id && UUID.test(sp.id) ? await part("the entry", () => api.get<LedgerEntry>(`/ledger/entries/${sp.id}`)) : null;
+  const entryPart = sp.panel === "entry" && sp.id && UUID.test(sp.id) ? await part("the entry", () => ledgerEntryOf(sp.id!)) : null;
   const entry = dataOf(entryPart);
   const main = p.mainCurrency;
   const rows = sp.cur ? p.rows.filter((r) => r.currency === sp.cur) : p.rows;
