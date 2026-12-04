@@ -43,7 +43,7 @@ import type { SessionUser } from "../../common/auth/session-user";
 import { canWorkOn, InquiriesService } from "../inquiries/inquiries.service";
 import { OrdersService } from "../orders/orders.service";
 import { PapersService } from "../papers/papers.service";
-import { FlowService } from "../flow/flow.service";
+import { FlowDocumentsService } from "../flow/flow-documents.service";
 import { PaymentFilesService } from "../treasury/payment-files.service";
 import { MoneyService } from "../money/money.service";
 import { fileRemoved, fileReplaced } from "../documents/api";
@@ -124,7 +124,7 @@ export class OrderFilesService {
     private readonly inquiries: InquiriesService,
     private readonly orders: OrdersService,
     private readonly papers: PapersService,
-    private readonly flow: FlowService,
+    private readonly flowDocuments: FlowDocumentsService,
     private readonly paymentFiles: PaymentFilesService,
     private readonly money: MoneyService,
   ) {}
@@ -545,7 +545,7 @@ export class OrderFilesService {
         const docId = input.target.slice(4);
         const doc = await this.prisma.db.orderDocument.findFirst({ where: { id: docId, orderId } });
         if (!doc) throw new NotFoundError("Document");
-        await this.flow.updateDocument(user, docId, {
+        await this.flowDocuments.updateDocument(user, docId, {
           attachmentId: fileId,
           ...(doc.status === "missing" || doc.status === "draft" ? { status: "ready" as const, keptWhere: null } : {}),
         });
@@ -556,12 +556,12 @@ export class OrderFilesService {
         if (!(ORDER_DOCUMENT_KINDS as readonly string[]).includes(kind)) throw new DomainError("Choose a document of this order.");
         const existing = await this.prisma.db.orderDocument.findFirst({ where: { orderId, kind }, orderBy: { updatedAt: "desc" } });
         if (existing)
-          await this.flow.updateDocument(user, existing.id, {
+          await this.flowDocuments.updateDocument(user, existing.id, {
             attachmentId: fileId,
             ...(existing.status === "missing" || existing.status === "draft" ? { status: "ready" as const, keptWhere: null } : {}),
           });
         else
-          await this.flow.addDocument(user, orderId, {
+          await this.flowDocuments.addDocument(user, orderId, {
             kind,
             title: null,
             number: null,
