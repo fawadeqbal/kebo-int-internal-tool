@@ -9,7 +9,6 @@
     "apiOutsideData": 66
   },
   "longFiles": [
-    "features/orders/components/make-paper.tsx",
     "components/shell/nav.tsx"
   ]
 }
