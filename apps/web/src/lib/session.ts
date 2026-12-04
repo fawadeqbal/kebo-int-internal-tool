@@ -77,7 +77,7 @@ export async function signInHref() {
     : "/login";
 }
 
-/** The person the session belongs to, as the API has them (every read of GET /auth/me goes through here). */
+/** The person the session belongs to, as the API has them (sheets-guard only asks whether /auth/me answers). */
 export const signedInMe = () => api.get<Me>("/auth/me");
 
 /** The signed-in person (once per request), or off to the sign-in page. */
