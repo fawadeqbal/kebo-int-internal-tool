@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Board as BoardColumns } from "@/components/lists/board";
 import { Factory, FileText, LayoutGrid, List as ListIcon, Package, PieChart, Ship } from "lucide-react";
-import { ORDER_STAGE_LABEL, ORDER_STAGE_TONE, ORDER_WORD_TONE, orderWordColumn, STAGE_FLOW, UNKNOWN_COUNTRY } from "@kebo/shared";
+import { ORDER_STAGE_LABEL, ORDER_STAGE_TONE, ORDER_WORD_TONE, orderWordColumn, STAGE_FLOW, UNKNOWN_COUNTRY, type OrderStage } from "@kebo/shared";
 import { ButtonLink, Card, DataRow, EmptyState, LinkTabs, PageHeader, Pager, PhoneList, PhoneRow, RefCode, Segmented, SortTh, StatRow, StatTile, StatusBadge, THead, Td, Th, buildHref, cn, toPage, toPageSize, Stack } from "@kebo/ui";
 import { ExportCsv } from "@/components/sheets/export-link";
 import { customerNameList, orderGroups, orderList, orderPage, owed as owedOf } from "@/lib/reads";
@@ -93,7 +93,7 @@ export async function List({ sp, mine }: { sp: Params; mine: boolean }) {
     );
   const year = new Date().getFullYear();
   const [data, owed, facts, shipments, customersPart, peoplePart, settings] = await Promise.all([
-    orderPage({
+    orderPage<Status | OrderStage | "lateInProduction">({
       status,
       stage,
       customer: sp.customer,

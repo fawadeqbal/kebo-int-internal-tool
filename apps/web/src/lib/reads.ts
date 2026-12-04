@@ -22,7 +22,8 @@ export const dealDetailOf = (id: string) => api.get<DealDetail>(`/inquiries/${id
 export const orderList = (query?: Query) => api.get<OrderRow[]>("/orders", query);
 
 /** Orders a page at a time, with how many there are in each status and stage for the same search. */
-export const orderPage = (query: Query) => api.get<Paged<OrderRow & { purchaseOrders?: string[] }> & { counts: Record<string, number> }>("/orders/page", query);
+export const orderPage = <K extends string = string>(query: Query) =>
+  api.get<Paged<OrderRow & { purchaseOrders?: string[] }> & { counts: Record<K, number> }>("/orders/page", query);
 
 /** Every customer's name (`with: "orders"`: only those with an order), for a filter or a picker. */
 export const customerNameList = (query?: Query) => api.get<{ id: string; name: string }[]>("/customers/names", query);
