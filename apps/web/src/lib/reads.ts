@@ -1,0 +1,32 @@
+import "server-only";
+import { api } from "./api";
+import type { DealRow, Paged } from "./types";
+import type { ExpenseList } from "./types-money";
+import type { LedgerParty } from "./types-ledger";
+import type { OrderGroups } from "./types-facts";
+import type { Owed } from "./types-people";
+
+/*
+ * Reads that more than one area makes (a customer's, a supplier's or a person's pages, Reports, Finance), each
+ * written once. A read only one area makes lives in its own features/<area>/data.ts.
+ */
+
+type Query = Parameters<typeof api.get>[1];
+
+/** Deals (inquiries), a page of them, with how many there are in each stage for the same search. */
+export const dealRows = (query: Query) => api.get<Paged<DealRow> & { counts: Record<string, number> }>("/inquiries", query);
+
+/** Costs (expenses), a page of them. */
+export const expenseList = (query: Query) => api.get<ExpenseList>("/expenses", query);
+
+/** A party's ledger (a customer, a supplier, a person): its rows and balances between two days. */
+export const ledgerParty = (kind: string, id: string, query?: Query) => api.get<LedgerParty>(`/ledger/parties/${kind}/${id}`, query);
+
+/** One of Insights' facts (orders/groups, suppliers/groups, owed…), as its endpoint answers it. */
+export const facts = <T>(path: string, query?: Query) => api.get<T>(`/insights/facts/${path}`, query);
+
+/** What was sold, grouped (by company, customer, supplier, person; per month or for the whole span). */
+export const orderGroups = (query: Query) => facts<OrderGroups>("orders/groups", query);
+
+/** What customers owe us (receivable) or we owe suppliers (payable), party by party. */
+export const owed = (side: "receivable" | "payable") => facts<Owed>("owed", { side });
