@@ -2,6 +2,7 @@ import type { INestApplication } from "@nestjs/common";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { addDays } from "@kebo/utils";
 import { api, signIn, startApp } from "./app";
+import { dated, todayNow } from "./dates";
 import { Clock } from "../src/common/time/clock.service";
 
 type FollowUp = { id: string; title: string; dueOn: string; done: boolean; doneNote: string | null; needsNext: boolean; assignee: { id: string }; next?: FollowUp | null };
@@ -63,10 +64,11 @@ describe("the system sets the first follow-ups itself", () => {
   };
 
   it("a new inquiry gets 'Reply to the customer' a day on, for who handles it", async () => {
-    const i = await inquiry(sana, me);
+    const { r: i, days } = await dated(() => inquiry(sana, me));
     const rows = await open(i.id);
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ title: "Reply to the customer", dueOn: addDays(today, 1), assignee: { id: me }, needsNext: true });
+    expect(rows[0]).toMatchObject({ title: "Reply to the customer", assignee: { id: me }, needsNext: true });
+    expect(days.map((d) => addDays(d, 1))).toContain(rows[0]!.dueOn);
     // It is in the inquiry's history.
     const history = (await api(app, sana).get(`/history?type=deal&id=${i.id}`).expect(200)).body as { summary: string }[];
     expect(history.some((h) => h.summary.includes("follow-up set for Sana") && h.summary.includes("Reply to the customer"))).toBe(true);
@@ -84,8 +86,10 @@ describe("the system sets the first follow-ups itself", () => {
 
   it("a quotation sent: the reply is done, and the follow-ups come 3, 7 and 14 days after", async () => {
     const i = await inquiry(sana, me);
-    const mine = (await api(app, sana).post("/follow-ups", { title: `Send the catalogue ${tag}`, dueOn: today, inquiryId: i.id }).expect(201)).body as FollowUp;
-    const r = await quote(i.id);
+    const mine = (await api(app, sana).post("/follow-ups", { title: `Send the catalogue ${tag}`, dueOn: todayNow(), inquiryId: i.id }).expect(201)).body as FollowUp;
+    // Counted from the day it was sent, which the API takes (see dated).
+    const { r, days } = await dated(() => quote(i.id));
+    const after = (n: number) => days.map((d) => addDays(d, n));
     const rows = await all(i.id);
     // The system closed its own; the person's own stays.
     expect(rows.find((f) => f.title === "Reply to the customer")).toMatchObject({ done: true, doneNote: expect.stringContaining("sent") });
@@ -93,13 +97,16 @@ describe("the system sets the first follow-ups itself", () => {
     await api(app, sana).post(`/follow-ups/${mine.id}/done`, {}).expect(200);
     const first = (await open(i.id))[0]!;
     expect(first.title).toMatch(new RegExp(`^Follow up quotation QUO-.* R${r.number}$`));
-    expect(first).toMatchObject({ dueOn: addDays(today, 3), assignee: { id: me }, needsNext: false });
+    expect(first).toMatchObject({ assignee: { id: me }, needsNext: false });
+    expect(after(3)).toContain(first.dueOn);
 
     // Done with one click: the system sets the next, 7 days after it was sent; then 14.
     const second = ((await api(app, sana).post(`/follow-ups/${first.id}/done`, { note: "No answer yet" }).expect(200)).body as FollowUp).next!;
-    expect(second).toMatchObject({ title: first.title, dueOn: addDays(today, 7), needsNext: false, assignee: { id: me } });
+    expect(second).toMatchObject({ title: first.title, needsNext: false, assignee: { id: me } });
+    expect(after(7)).toContain(second.dueOn);
     const third = ((await api(app, sana).post(`/follow-ups/${second.id}/done`, {}).expect(200)).body as FollowUp).next!;
-    expect(third).toMatchObject({ dueOn: addDays(today, 14), needsNext: true });
+    expect(third).toMatchObject({ needsNext: true });
+    expect(after(14)).toContain(third.dueOn);
     // After the third the person says when (rule 1).
     expect((await api(app, sana).post(`/follow-ups/${third.id}/done`, {}).expect(409)).body).toMatchObject({ code: "next_follow_up" });
     expect(await open(i.id)).toHaveLength(1);
@@ -115,7 +122,7 @@ describe("the system sets the first follow-ups itself", () => {
     expect(rows.find((f) => f.title.startsWith("Follow up quotation"))).toMatchObject({ done: true, doneNote: expect.stringContaining("rejected") });
 
     const j = await inquiry(sana, me);
-    const own = (await api(app, sana).post("/follow-ups", { title: `Visit them ${tag}`, dueOn: today, inquiryId: j.id }).expect(201)).body as FollowUp;
+    const own = (await api(app, sana).post("/follow-ups", { title: `Visit them ${tag}`, dueOn: todayNow(), inquiryId: j.id }).expect(201)).body as FollowUp;
     await api(app, sana).post(`/inquiries/${j.id}/stage`, { to: "lost", lostReason: "price_too_high", note: "Went elsewhere" }).expect(200);
     const after = await all(j.id);
     expect(after.find((f) => f.title === "Reply to the customer")).toMatchObject({ done: true, doneNote: "Inquiry lost" });

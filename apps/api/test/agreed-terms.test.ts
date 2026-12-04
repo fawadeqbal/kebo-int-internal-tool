@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { FIRST_COMPANY_ID } from "@kebo/database";
 import { api, signIn, startApp } from "./app";
 import { Clock } from "../src/common/time/clock.service";
+import { dated } from "./dates";
 import { PrismaService } from "../src/database/prisma.service";
 import { CompaniesService } from "../src/common/company/companies.service";
 import { CompanyContext } from "../src/common/company/company-context";
@@ -114,8 +115,9 @@ describe("agreed with the customer: the quotation's terms in the order", () => {
   });
 
   it("counted from the order, the ship-by date is there at once", async () => {
-    const id = await accepted({}, { leadDays: 40, leadFrom: "after_order" });
-    expect((await order(id)).shipBy).toBe(addDays(today, 40));
+    // Counted from the day the order was made, which the API takes (see dated).
+    const { r: id, days } = await dated(() => accepted({}, { leadDays: 40, leadFrom: "after_order" }));
+    expect(days.map((d) => addDays(d, 40))).toContain((await order(id)).shipBy);
   });
 
   it("the order's documents print the parts, the lead time, the warranty and the conditions agreed", async () => {

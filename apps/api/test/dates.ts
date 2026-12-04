@@ -16,3 +16,15 @@ export const todayNow = () => todayIn(TZ);
 
 /** The day n days from today (negative: before today), as YYYY-MM-DD. */
 export const day = (n: number) => new Date(Date.parse(`${today}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+
+/**
+ * A call the API dates by itself (a day it writes, or counts from), with the days it can have used: today where
+ * the company is just before and just after the call. One day, or two when its midnight fell in between; a test
+ * checks the API's day is one of them, and counts from that day.
+ */
+export async function dated<T>(call: () => Promise<T>): Promise<{ r: T; days: string[] }> {
+  const before = todayNow();
+  const r = await call();
+  const after = todayNow();
+  return { r, days: before === after ? [before] : [before, after] };
+}
