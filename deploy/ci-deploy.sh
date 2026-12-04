@@ -47,7 +47,7 @@ without_row_values() {
   local f rc
   f=$(private_file "$1")
   shift
-  "$@" 2>&1 | tee "$f" | sed -E '/^[[:space:]]*(DETAIL|HINT|CONTEXT|WHERE|QUERY|LINE [0-9]+):|Failing row contains|Key \(/d'
+  "$@" 2>&1 | tee "$f" | sed -E '/^[[:space:]]*(DETAIL|HINT|CONTEXT|WHERE|QUERY|NOTICE|LINE [0-9]+):|Failing row contains|Key \(/d'
   rc=${PIPESTATUS[0]}
   [ "$rc" -eq 0 ] || say "the whole output, with the values left out above: $f (on the server)"
   return "$rc"
@@ -130,7 +130,8 @@ rehearse_migrations() {
   say "trying on a copy of the database: $(tr '\n' ' ' <<<"$new")"
   dc exec -T db psql -q -U kebo -d postgres -v ON_ERROR_STOP=1 \
     -c "drop database if exists $scratch" -c "create database $scratch" -c "alter database $scratch set timezone to 'UTC'" || return 1
-  sudo gunzip -c "$COPY" | dc exec -T db psql -q -U kebo -d "$scratch" -v ON_ERROR_STOP=1 >/dev/null || return 1
+  # Its errors would quote the copy's rows: kept on the server.
+  sudo gunzip -c "$COPY" | dc exec -T db psql -q -U kebo -d "$scratch" -v ON_ERROR_STOP=1 >/dev/null 2>>"$(private_file restore-copy)" || return 1
   without_row_values rehearsal dc run --rm --no-deps -T --name "kebo-desk-rehearse-$(date +%s)" api sh -c \
     "cd /app/packages/database && DATABASE_URL=\"\${DATABASE_URL%/*}/$scratch\" npx prisma migrate deploy" || return 1
   # They ran on the copy, not somewhere else: its newest migration is the newest one here.
