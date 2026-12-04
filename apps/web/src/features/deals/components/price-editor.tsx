@@ -535,18 +535,28 @@ export function PriceTotals({
   const phone = useIsPhone();
   const slot = useFooterSlot();
   const [sheetOpen, setSheetOpen] = useState(false);
-  if (inline) {
-    const block = (sheet: boolean) => (
-      <dl className={cn("grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3 lg:grid-cols-6", sheet ? "px-4 py-3" : "rounded-xl border border-line bg-surface-2/50 px-4 py-3")}>
+  // The figures, written once: in a grid under the sheet (and in the phone's sheet of totals), or in a row in a
+  // window's footer with a minus before the discount.
+  const figures = (className: string, id: string, minus: boolean) => {
+    const discount = <PriceInput id={id} className="w-28" value={opt.discount} placeholder="0.00" onChange={(v) => setOption(at, { discount: v })} />;
+    return (
+      <dl className={className}>
         <Fig label="Subtotal">{fmt(totals.subtotal)}</Fig>
         <div className="flex flex-col">
           <dt>
-            <label htmlFor={`disc-${opt.key}${sheet ? "-sheet" : ""}`} className="text-xs text-text-2">
+            <label htmlFor={id} className="text-xs text-text-2">
               Discount
             </label>
           </dt>
           <dd>
-            <PriceInput id={`disc-${opt.key}${sheet ? "-sheet" : ""}`} className="w-28" value={opt.discount} placeholder="0.00" onChange={(v) => setOption(at, { discount: v })} />
+            {minus ? (
+              <span className="flex items-center gap-1 text-sm font-semibold">
+                −
+                {discount}
+              </span>
+            ) : (
+              discount
+            )}
           </dd>
         </div>
         <Fig label={s.options.length > 1 ? `Option ${letter} total` : "Total"} strong>
@@ -565,6 +575,14 @@ export function PriceTotals({
         )}
       </dl>
     );
+  };
+  if (inline) {
+    const block = (sheet: boolean) =>
+      figures(
+        cn("grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3 lg:grid-cols-6", sheet ? "px-4 py-3" : "rounded-xl border border-line bg-surface-2/50 px-4 py-3"),
+        `disc-${opt.key}${sheet ? "-sheet" : ""}`,
+        false,
+      );
     // A phone in a window (design "Items on a small phone"): the total (and margin) in the footer beside Save; a tap
     // shows every figure, the discount box with them. Nothing floats over the items.
     const phoneTotal = (
@@ -592,44 +610,15 @@ export function PriceTotals({
   }
   return (
     <>
-            <dl className="ml-auto flex flex-wrap items-end gap-x-5 gap-y-2 max-sm:hidden">
-              <Fig label="Subtotal">{fmt(totals.subtotal)}</Fig>
-              <div className="flex flex-col">
-                <dt>
-                  <label htmlFor={`disc-${opt.key}`} className="text-xs text-text-2">
-                    Discount
-                  </label>
-                </dt>
-                <dd>
-                  <span className="flex items-center gap-1 text-sm font-semibold">
-                    −
-                    <PriceInput id={`disc-${opt.key}`} className="w-28" value={opt.discount} placeholder="0.00" onChange={(v) => setOption(at, { discount: v })} />
-                  </span>
-                </dd>
-              </div>
-              <Fig label={s.options.length > 1 ? `Option ${letter} total` : "Total"} strong>
-                {fmt(totals.total)}
-              </Fig>
-              {showCosts && (
-                <>
-                  <Fig label="Cost">{fmt(costing.costMinor)}</Fig>
-                  <Fig label="Profit" className={costing.profitMinor < 0 ? "text-bad" : undefined}>
-                    {fmt(costing.profitMinor)}
-                  </Fig>
-                  <Fig label="Margin" strong className={tone(costing.marginPercent)}>
-                    {costing.marginPercent === null ? "—" : `${costing.marginPercent.toFixed(1)}%`}
-                  </Fig>
-                </>
-              )}
-            </dl>
-            {/* Phone: the total and the margin. */}
-            <div className="ml-auto min-w-0 sm:hidden">
-              <p className="text-xs text-text-2">{showCosts ? "Total · margin" : "Total"}</p>
-              <p className="text-sm font-semibold tabular">
-                {fmt(totals.total)}
-                {showCosts && costing.marginPercent !== null ? ` · ${costing.marginPercent.toFixed(1)}%` : ""}
-              </p>
-            </div>
+      {figures("ml-auto flex flex-wrap items-end gap-x-5 gap-y-2 max-sm:hidden", `disc-${opt.key}`, true)}
+      {/* Phone: the total and the margin. */}
+      <div className="ml-auto min-w-0 sm:hidden">
+        <p className="text-xs text-text-2">{showCosts ? "Total · margin" : "Total"}</p>
+        <p className="text-sm font-semibold tabular">
+          {fmt(totals.total)}
+          {showCosts && costing.marginPercent !== null ? ` · ${costing.marginPercent.toFixed(1)}%` : ""}
+        </p>
+      </div>
     </>
   );
 }
