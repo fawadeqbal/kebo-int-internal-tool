@@ -96,7 +96,9 @@ Waiting-for-approval money posts nothing: approving records it through the usual
   start after the migration posts everything, and a restore, a demo's sample data or a cleared company is posted again.
 - **On deploy.** `deploy/ci-deploy.sh`, after the new containers are healthy, runs
   `ledger.js rebuild --all` (posts anything not posted as it stands: the first time everything, then nothing) and
-  `ledger.js check --all`, and prints both in the deploy log. Neither fails the deploy.
+  `ledger.js check --all --no-amounts`, and prints both in the deploy log. Neither fails the deploy. The deploy log is
+  public (GitHub Actions on a public repository), so the check there says only how many of each kind differ (`1 ×
+  account (USD)`); which, and by how much, `ledger.js check --company <slug>` on the server.
 - **By hand** (in Docker: `sudo docker compose exec -T api node apps/api/dist/cli/ledger.js …`):
 
   ```
@@ -104,6 +106,7 @@ Waiting-for-approval money posts nothing: approving records it through the usual
   ledger.js rebuild --all                    post every record not posted as it stands, in date order
   ledger.js rebuild --company <slug> --reset remove the company's rows and post everything again (rules changed)
   ledger.js check --all                      the ledger against today's figures; exits 1 on a difference
+  ledger.js check --all --no-amounts         the same, counting the differences by kind (no names or figures)
   ```
 
 ## The check

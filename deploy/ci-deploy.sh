@@ -251,7 +251,9 @@ ledger_step() {
     return 0
   fi
   say "the ledger against today's figures"
-  timeout 600 sudo docker compose exec -T api node apps/api/dist/cli/ledger.js check --all ||
+  # --no-amounts: this log is shown by GitHub Actions on a public repository, so it says how many of each kind
+  # differ, never whose or by how much (a company's balances). On the server: ledger.js check --company <slug>.
+  timeout 600 sudo docker compose exec -T api node apps/api/dist/cli/ledger.js check --all --no-amounts ||
     say "WARNING: the ledger differs from today's figures (above): see docs/ledger.md"
 }
 
