@@ -2,18 +2,16 @@ import "server-only";
 import { cache } from "react";
 import { api } from "@/lib/api";
 import { load } from "@/lib/session";
-import type { DealDetail, HistoryEntry } from "@/lib/types";
+import type { HistoryEntry } from "@/lib/types";
 import type { QuotationView, RevisionDraft, SourcingView } from "@/lib/types-deals";
 import type { SupplierRequests } from "@/lib/types-flow";
 import type { Funnel } from "@/lib/types-facts";
-import { facts } from "@/lib/reads";
+import { dealDetailOf, facts } from "@/lib/reads";
 
 /**
  * An inquiry's data, fetched once per request: the inquiry layout (its steps
  * bar) and each step page ask for the same things.
  */
-/** One inquiry as its pages show it (read as it is: a page that must have it uses dealOf). */
-export const dealDetailOf = (id: string) => api.get<DealDetail>(`/inquiries/${id}`);
 export const dealOf = cache((id: string) => load(() => dealDetailOf(id)));
 /** The supplier offers, costed (people who see supplier prices; 403 otherwise). */
 export const sourcingOf = cache((id: string) => api.get<SourcingView>(`/inquiries/${id}/sourcing`));

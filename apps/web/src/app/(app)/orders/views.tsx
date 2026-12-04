@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { Board as BoardColumns } from "@/components/lists/board";
 import { Factory, FileText, LayoutGrid, List as ListIcon, Package, PieChart, Ship } from "lucide-react";
-import { ORDER_STAGE_LABEL, ORDER_STAGE_TONE, ORDER_WORD_TONE, orderWordColumn, STAGE_FLOW, UNKNOWN_COUNTRY, type FlowStep, type OrderStage } from "@kebo/shared";
+import { ORDER_STAGE_LABEL, ORDER_STAGE_TONE, ORDER_WORD_TONE, orderWordColumn, STAGE_FLOW, UNKNOWN_COUNTRY } from "@kebo/shared";
 import { ButtonLink, Card, DataRow, EmptyState, LinkTabs, PageHeader, Pager, PhoneList, PhoneRow, RefCode, Segmented, SortTh, StatRow, StatTile, StatusBadge, THead, Td, Th, buildHref, cn, toPage, toPageSize, Stack } from "@kebo/ui";
 import { ExportCsv } from "@/components/sheets/export-link";
-import { api } from "@/lib/api";
+import { customerNameList, orderGroups, orderList, orderPage, owed as owedOf } from "@/lib/reads";
+import { orderBoard, shipmentList } from "@/features/orders/data";
 import { DataTable } from "@/components/common/data-table";
 import { RowMenu, type MenuEntry } from "@/components/common/more-menu";
 import { optional } from "@/components/print/data";
@@ -12,7 +13,6 @@ import { crumbsFor } from "@/lib/nav";
 import { date, money, short, countOf } from "@/lib/format";
 import { FilterCard } from "@/components/common/filter-card";
 import { getPeople, getSettings } from "@/lib/loaders";
-import type { Paged } from "@/lib/types";
 import type { OrderRow } from "@/lib/types-orders";
 import { dataOf, failedWhat, part } from "@/lib/part";
 import { CouldNotLoad } from "@/components/common/could-not-load";
@@ -93,7 +93,7 @@ export async function List({ sp, mine }: { sp: Params; mine: boolean }) {
     );
   const year = new Date().getFullYear();
   const [data, owed, facts, shipments, customersPart, peoplePart, settings] = await Promise.all([
-    api.get<Paged<OrderRow & { purchaseOrders?: string[] }> & { counts: Record<Status | OrderStage | "lateInProduction", number> }>("/orders/page", {
+    orderPage({
       status,
       stage,
       customer: sp.customer,
@@ -105,11 +105,11 @@ export async function List({ sp, mine }: { sp: Params; mine: boolean }) {
       sort,
       dir: sort ? dir : undefined,
     }),
-    optional(() => api.get<{ currency: string; rows: { total: string; overdue: string }[] }>("/insights/facts/owed", { side: "receivable" })),
-    optional(() => api.get<{ currency: string; rows: { sales: string; profitExpected: string | null; margin: number | null }[] }>("/insights/facts/orders/groups", { from: `${year}-01-01`, to: `${year}-12-31`, period: "all" })),
-    optional(() => api.get<{ status: string; eta: string | null; arrivedOn: string | null }[]>("/operations/shipments", {})),
+    optional(() => owedOf("receivable")),
+    optional(() => orderGroups({ from: `${year}-01-01`, to: `${year}-12-31`, period: "all" })),
+    optional(() => shipmentList()),
     // Every customer with an order (the first 100 left most of them out of the filter: review 24 Nov).
-    part("the customers to choose from", () => api.get<{ id: string; name: string }[]>("/customers/names", { with: "orders" })),
+    part("the customers to choose from", () => customerNameList({ with: "orders" })),
     part("the people to choose from", () => getPeople()),
     getSettings(),
   ]);
@@ -352,11 +352,11 @@ export async function Board({ sp, mine }: { sp: Params; mine: boolean }) {
   const q = { mine: mine ? "true" : undefined, q: sp.q || undefined, customer: sp.customer || undefined };
   // Done: only the latest few (a company has thousands over the years).
   const [openRows, recentDone, boardCustomersPart, flow] = await Promise.all([
-    api.get<OrderRow[]>("/orders", { ...q, status: "open" }),
-    api.get<OrderRow[]>("/orders", { ...q, status: "closed", recent: "true", limit: String(RECENT_DONE) }),
+    orderList({ ...q, status: "open" }),
+    orderList({ ...q, status: "closed", recent: "true", limit: String(RECENT_DONE) }),
     // Every customer with an order (the first 100 left most of them out of the filter: review 24 Nov).
-    part("the customers to choose from", () => api.get<{ id: string; name: string }[]>("/customers/names", { with: "orders" })),
-    optional(() => api.get<{ items: { id: string; current: { key: FlowStep; label: string; sub: string } | null }[] }>("/order-board", { mine: q.mine })),
+    part("the customers to choose from", () => customerNameList({ with: "orders" })),
+    optional(() => orderBoard({ mine: q.mine })),
   ]);
   const customers = dataOf(boardCustomersPart);
   const failed = failedWhat(boardCustomersPart);

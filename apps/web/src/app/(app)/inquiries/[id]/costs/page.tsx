@@ -1,4 +1,4 @@
-import { dealDetailOf } from "@/features/deals/data";
+import { dealDetailOf } from "@/lib/reads";
 import { PlanOff } from "@/components/common/plan-off";
 import { requirePermission, hasFeature } from "@/lib/session";
 import { CustomerHistoryNote } from "@/features/deals/components/customer-account";

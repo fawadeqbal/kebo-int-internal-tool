@@ -3,14 +3,14 @@ import { notFound } from "next/navigation";
 import { ExternalLink, Printer } from "lucide-react";
 import { PAYMENT_METHOD_LABEL, RECORD_KIND, RECORD_TITLE } from "@kebo/shared";
 import { ButtonLink, StatusBadge, linkClass } from "@kebo/ui";
-import { api } from "@/lib/api";
+import { purchaseOrderList } from "@/features/orders/data";
 import { getSettings } from "@/lib/loaders";
 import { orderFilesOf, orderMoneyOf, orderOf, orderPeopleOf, orderPurchaseOrdersOf } from "@/features/orders/data";
 import type { OrderView } from "@/lib/types-orders";
 import { requirePermission } from "@/lib/session";
 import { optional } from "@/components/print/data";
 import { date, money, whole } from "@/lib/format";
-import { PURCHASE_ORDER_STATUS, PURCHASE_ORDERS, type PurchaseOrderRow } from "@/lib/purchase-orders";
+import { PURCHASE_ORDER_STATUS, PURCHASE_ORDERS } from "@/lib/purchase-orders";
 import { EmptySection, Section } from "@/components/sections/section";
 import { SectionFiles } from "@/components/sections/section-files";
 import { PaySupplierWindow } from "@/components/money/supplier-windows";
@@ -57,7 +57,7 @@ export default async function PurchaseOrderPage({ params }: { params: Promise<{ 
   const [m, pos, rows, people, settings, files] = await Promise.all([
     orderMoneyOf(order),
     purchaseOrdersOf(order),
-    optional(() => api.get<PurchaseOrderRow[]>("/operations/purchase-orders", { all: "true", order })),
+    optional(() => purchaseOrderList({ all: "true", order })),
     optional(() => orderPeopleOf(order)),
     getSettings(),
     optional(() => orderFilesOf(order)),

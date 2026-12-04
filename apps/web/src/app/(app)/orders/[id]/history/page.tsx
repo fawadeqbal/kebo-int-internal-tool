@@ -1,11 +1,9 @@
 import Link from "next/link";
 import { can, FLOW_STEPS, ORDER_TAB_LABEL, type FlowStep, STORED } from "@kebo/shared";
-import { api } from "@/lib/api";
+import { dealDetailOf, followUpList } from "@/lib/reads";
 import { requireUser } from "@/lib/session";
 import { orderNotesOf, orderOf, orderPeopleOf, orderSectionsOf } from "@/features/orders/data";
 import { historyPage, whoOptions } from "@/lib/history";
-import type { DealDetail } from "@/lib/types";
-import type { FollowUpList } from "@/lib/types-notes";
 import { optional } from "@/components/print/data";
 import { HistoryTable } from "@/components/common/history-list";
 import { FilterCard } from "@/components/common/filter-card";
@@ -40,9 +38,9 @@ export default async function OrderHistory({
     historyPage("order", id, { page: toPage(sp.page), pageSize: toPageSize(sp.size), q: sp.q?.trim() || undefined, who: sp.who, step }),
     optional(() => orderSectionsOf(id)),
     optional(() => orderNotesOf(id)),
-    optional(() => api.get<FollowUpList>("/follow-ups", { orderId: id })),
+    optional(() => followUpList({ orderId: id })),
     optional(() => orderPeopleOf(id)),
-    optional(() => api.get<DealDetail>(`/inquiries/${o.inquiry.id}`)),
+    optional(() => dealDetailOf(o.inquiry.id)),
   ]);
   const who = whoOptions(people ?? []);
   const q = sp.q?.trim() ?? "";

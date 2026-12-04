@@ -2,11 +2,12 @@ import "server-only";
 import { cache } from "react";
 import { api, ApiError } from "@/lib/api";
 import { load } from "@/lib/session";
-import { isFailed, type Failed } from "@kebo/shared";
+import { isFailed, type Failed, type FlowStep } from "@kebo/shared";
 import type { OrderCosts, OrderMoney } from "@/lib/types-money";
 import type { OrderView } from "@/lib/types-orders";
 import type { OrderDefaults, OrderFlow } from "@/lib/types-flow";
-import type { OrderPapers } from "@/lib/types-papers";
+import type { OrderPapers, PaperChecks } from "@/lib/types-papers";
+import type { PurchaseOrderPage, PurchaseOrderRow } from "@/lib/purchase-orders";
 import type { OrderFiles } from "@/lib/types-files";
 import type { OrderSectionsView } from "@/lib/types-sections";
 import type { FollowUpList, Note } from "@/lib/types-notes";
@@ -92,3 +93,16 @@ export const orderPeopleOf = cache((id: string) => partOf(id, "people"));
 /* Not in the page's read: what only a tab or two needs (an order's payments: lib/order-reads). */
 /** What a step's row fills in from earlier orders and the quote (the forwarder, the banks, the lead time). */
 export const orderDefaultsOf = cache((id: string) => api.get<OrderDefaults>(`/orders/${id}/defaults`));
+
+type Query = Parameters<typeof api.get>[1];
+
+/** The company's shipments, for the orders list's figures (how many at sea, arrived). */
+export const shipmentList = () => api.get<{ status: string; eta: string | null; arrivedOn: string | null }[]>("/operations/shipments", {});
+/** Each open order's step on the board (what it waits for now). */
+export const orderBoard = (query: Query) => api.get<{ items: { id: string; current: { key: FlowStep; label: string; sub: string } | null }[] }>("/order-board", query);
+/** A paper's checks before it is made (what it still needs, what it will say). */
+export const paperChecksOf = (id: string, kind: string, ref?: string | null) => api.get<PaperChecks>(`/orders/${id}/papers/${kind}/checks`, ref ? { ref } : undefined);
+/** Purchase orders, a page of them, with each status's count. */
+export const purchaseOrderPage = (query: Query) => api.get<PurchaseOrderPage>("/operations/purchase-orders/page", query);
+/** Purchase orders as a list (an order's, all of them). */
+export const purchaseOrderList = (query: Query) => api.get<PurchaseOrderRow[]>("/operations/purchase-orders", query);

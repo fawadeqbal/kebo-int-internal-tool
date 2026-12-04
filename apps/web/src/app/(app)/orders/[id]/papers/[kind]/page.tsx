@@ -2,10 +2,11 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { can, isPaperKind, paperDateText, PAPER_LABEL, PAPER_STEP, portsOf, STEP_PATH } from "@kebo/shared";
 import { buttonClass, Card } from "@kebo/ui";
-import { api, ApiError } from "@/lib/api";
+import { ApiError } from "@/lib/api-error";
+import { customerDetailOf } from "@/lib/party-data";
+import { paperChecksOf } from "@/features/orders/data";
 import { load, requireUser } from "@/lib/session";
 import { orderFlowOf, orderOf, orderPapersOf } from "@/features/orders/data";
-import type { CustomerNow } from "@/lib/types-orders";
 import type { PaperChecks } from "@/lib/types-papers";
 import { backTo, optional } from "@/components/print/data";
 import { OrderDocWindow, type OrderDocItem } from "@/features/orders/components/make-paper";
@@ -88,7 +89,7 @@ export default async function OrderDocumentPage({
     href: rowWindowHref(id, r, back),
     out: outOf(id, r),
   }));
-  const customer = await optional(() => api.get<CustomerNow>(`/customers/${o.customer.id}`));
+  const customer = await optional(() => customerDetailOf(o.customer.id));
   const contact = customer?.contacts.find((c) => c.isPrimary) ?? customer?.contacts[0] ?? null;
   // Copy: the customer's other contacts with an email (at most two), as a quotation's Send does.
   const cc = (customer?.contacts ?? []).filter((c) => c.email && c !== contact).slice(0, 2).map((c) => c.email).join(", ");
@@ -98,7 +99,7 @@ export default async function OrderDocumentPage({
   if (isPaperKind(kind)) {
     let p: PaperChecks;
     try {
-      p = await load(() => api.get<PaperChecks>(`/orders/${id}/papers/${kind}/checks`, ref ? { ref } : undefined));
+      p = await load(() => paperChecksOf(id, kind, ref));
     } catch (e) {
       if (e instanceof ApiError && (e.status === 403 || e.status === 400 || e.status === 422))
         return (
