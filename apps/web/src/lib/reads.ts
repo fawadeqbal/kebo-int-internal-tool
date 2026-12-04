@@ -5,7 +5,10 @@ import type { OrderRow } from "./types-orders";
 import type { ExpenseList } from "./types-money";
 import type { LedgerParty } from "./types-ledger";
 import type { OrderGroups, SupplierGroups } from "./types-facts";
-import type { Owed } from "./types-people";
+import type { AuditRow, Owed, RoleRow, TwoStepStatus } from "./types-people";
+import type { SubmissionList } from "./types-approvals";
+import type { AccountOption } from "@/components/money/accounts";
+import type { SearchResult } from "@kebo/shared";
 import type { FollowUpList } from "./types-notes";
 import type { HomeDashboard, HomeFigures, Receivables, Reminders } from "./types-insights";
 
@@ -68,3 +71,24 @@ export const homeFigures = () => api.get<HomeFigures>("/insights/home");
 
 /** Home's board for someone without Insights. */
 export const dashboardOf = () => api.get<HomeDashboard>("/dashboard");
+
+/** The money accounts a form that records money chooses from (the short list). */
+export const moneyAccountChoices = () => api.get<AccountOption[]>("/money/accounts", { choose: "true" });
+
+/** Submissions waiting for a manager (payments and costs staff sent), a page of them. */
+export const submissionList = (query: Query) => api.get<SubmissionList>("/submissions", query);
+
+/** This person's unread alerts, counted (the menu's bell). */
+export const unreadAlerts = () => api.get<{ unread: number }>("/notifications", { take: 1 });
+
+/** The roles: built in and the company's own. */
+export const roleList = () => api.get<RoleRow[]>("/roles");
+
+/** The activity log, a page of it, with how many of each kind for the same search. */
+export const auditPage = (query: Query) => api.get<Paged<AuditRow> & { counts: Record<string, number> }>("/audit", query);
+
+/** Whether this person's two-step sign-in is on (and set up). */
+export const twoStepStatus = () => api.get<TwoStepStatus>("/me/two-step");
+
+/** Search across the company's records. */
+export const search = (query: Query) => api.get<SearchResult>("/search", query);

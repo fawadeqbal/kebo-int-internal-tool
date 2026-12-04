@@ -5,10 +5,10 @@ import { PERMISSION_GROUPS } from "@kebo/shared";
 import { Avatar, Badge, Card, CardBody, CardHeader, cn, EmptyLine, PageHeader, StatusBadge, capsClass, Stack } from "@kebo/ui";
 import { RecordBody } from "@/components/records/record-frame";
 import { crumbsFor } from "@/lib/nav";
-import { api } from "@/lib/api";
+import { roleOf } from "@/features/access/data";
+import { roleList } from "@/lib/reads";
 import { hasFeature, load, requireUser } from "@/lib/session";
 import { timeAgo } from "@/lib/format";
-import type { RoleDetail, RoleRow } from "@/lib/types-people";
 import { MoreMenu } from "@/components/common/more-menu";
 import { OpenPanelButton } from "@/components/common/panel";
 import { deleteRoleAction, updateRoleAction } from "@/features/access/actions";
@@ -16,7 +16,7 @@ import { RolePanel } from "../../role-form";
 
 export async function generateMetadata({ params }: { params: Promise<{ key: string }> }) {
   const { key } = await params;
-  const r = await load(() => api.get<RoleDetail>(`/roles/${encodeURIComponent(key)}`));
+  const r = await load(() => roleOf(key));
   return { title: `${r.name} · Roles` };
 }
 
@@ -29,7 +29,7 @@ export async function generateMetadata({ params }: { params: Promise<{ key: stri
 export default async function RolePage({ params }: { params: Promise<{ key: string }> }) {
   const { key } = await params;
   const me = await requireUser();
-  const [r, roles, custom] = await Promise.all([load(() => api.get<RoleDetail>(`/roles/${encodeURIComponent(key)}`)), api.get<RoleRow[]>("/roles"), hasFeature("custom_roles")]);
+  const [r, roles, custom] = await Promise.all([load(() => roleOf(key)), roleList(), hasFeature("custom_roles")]);
   const superAdmin = !!roles.find((x) => x.key === me.role)?.superAdmin;
   const has = new Set(r.permissions);
   const edit = (

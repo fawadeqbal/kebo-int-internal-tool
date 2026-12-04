@@ -2,9 +2,7 @@ import { MonitorSmartphone } from "lucide-react";
 import { buildHref, Card, CardHeader, EmptyState, Pager, toPage, toPageSize, Stack } from "@kebo/ui";
 import { PageHeader } from "@kebo/ui";
 import { crumbsFor } from "@/lib/nav";
-import { api } from "@/lib/api";
-import type { SessionRow } from "@/lib/types-people";
-import type { Paged } from "@/lib/types";
+import { sessionPage } from "@/features/access/data";
 import { FilterCard } from "@/components/common/filter-card";
 import { ConfirmAction } from "@/components/people/confirm-action";
 import { SessionList } from "@/features/access/components/session-list";
@@ -18,7 +16,7 @@ export default async function SessionsPage({ searchParams }: { searchParams: Pro
   const sp = await searchParams;
   const person = sp.person;
   const [list, people] = await Promise.all([
-    api.get<Paged<SessionRow> & { people: number }>("/security/sessions", { userId: person, q: sp.q?.trim() || undefined, page: toPage(sp.page), pageSize: toPageSize(sp.size) }),
+    sessionPage({ userId: person, q: sp.q?.trim() || undefined, page: toPage(sp.page), pageSize: toPageSize(sp.size) }),
     getPeople(),
   ]);
   const who = person ? people.find((p) => p.id === person) : null;

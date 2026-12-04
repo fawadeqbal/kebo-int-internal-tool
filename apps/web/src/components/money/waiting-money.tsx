@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { EXPENSE_CATEGORY_LABEL, PAYMENT_METHOD_LABEL, type ExpenseCategory, type PaymentMethod } from "@kebo/shared";
 import { Badge, linkClass, subTitleClass, RULES, cn } from "@kebo/ui";
-import { api } from "@/lib/api";
+import { submissionList } from "@/lib/reads";
 import { date, dateTime, money } from "@/lib/format";
-import type { Submission, SubmissionList } from "@/lib/types-approvals";
+import type { Submission } from "@/lib/types-approvals";
 import { ApproveButtons, WithdrawButton } from "@/components/money/approval-actions";
 import { approveAction, sendBackAction, withdrawAction } from "@/lib/approval-actions";
 import { isFailed, part } from "@/lib/part";
@@ -34,7 +34,7 @@ export async function WaitingToVerify({
   /** Show this many (Home); the rest are behind one link to the whole list. */
   limit?: number;
 }) {
-  const list = await part("the money waiting for approval", () => api.get<SubmissionList>("/submissions", { status: "all", orderId, mine: verifies ? undefined : "true", pageSize: 100 }));
+  const list = await part("the money waiting for approval", () => submissionList({ status: "all", orderId, mine: verifies ? undefined : "true", pageSize: 100 }));
   // Not read: it says so (money waiting is easy to forget, and a missing box looks like none waiting).
   if (isFailed(list)) return <CouldNotLoad what={list.what} />;
   const rows = (list?.rows ?? []).filter((s) => s.status === "pending" || s.status === "sent_back");

@@ -1,9 +1,9 @@
 import { Card, CardBody, CardHeader } from "@kebo/ui";
 import { lastMonths } from "@kebo/utils";
-import { api } from "@/lib/api";
+import { booksView } from "@/features/settings/data";
 import { date, dateTime } from "@/lib/format";
 import { SettingsPage } from "../section";
-import { CloseBooksForm, type BooksView } from "./form";
+import { CloseBooksForm } from "./form";
 
 export const metadata = { title: "Closed months · Settings" };
 
@@ -20,7 +20,7 @@ function monthsUpTo(latest: string, count = 18) {
  * rule). Opening a month again says why; both are in the audit log.
  */
 export default async function BooksPage() {
-  const v = await api.get<BooksView>("/books/close");
+  const v = await booksView();
   return (
     <SettingsPage href="/settings/books">
       <Card>

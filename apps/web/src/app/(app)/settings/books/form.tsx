@@ -8,7 +8,8 @@ import { ActionForm } from "@/components/common/action-form";
 import { SubmitButton } from "@kebo/ui/client";
 import { closeBooksAction } from "@/features/settings/books-actions";
 
-export type BooksView = { closedThrough: string | null; closedBy: string | null; closedAt: string | null; reason: string | null; latest: string };
+import type { BooksView } from "@/lib/types-money";
+export type { BooksView } from "@/lib/types-money";
 
 /** Close through a month that has ended; a month before the closed one, or none, opens months again (with a reason). */
 export function CloseBooksForm({ view, months }: { view: BooksView; months: { value: string; label: string }[] }) {

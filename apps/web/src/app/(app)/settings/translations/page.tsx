@@ -1,6 +1,6 @@
-import { can, TRANSLATION_SHOWS, type TranslationShow, type TranslationView, type TranslatorStatus } from "@kebo/shared";
+import { can, TRANSLATION_SHOWS, type TranslationShow, type TranslatorStatus } from "@kebo/shared";
 import { Badge, Card, CardBody, CardHeader, LinkTabs, PageHeader, Pager, RULES } from "@kebo/ui";
-import { api } from "@/lib/api";
+import { translationPage, translatorStatus } from "@/features/settings/data";
 import { crumbsFor, labelFor } from "@/lib/nav";
 import { requirePermission, requireUser } from "@/lib/session";
 import { getSettings } from "@/lib/loaders";
@@ -33,8 +33,8 @@ export default async function TranslationsPage({ searchParams }: { searchParams:
   const size = [25, 50, 100].includes(Number(sp.size)) ? Number(sp.size) : 25;
   const [me, status, list] = await Promise.all([
     requireUser(),
-    api.get<TranslatorStatus>("/translations/status"),
-    api.get<{ total: number; rows: TranslationView[]; pageSize: number }>("/translations", { show, page: String(page), pageSize: String(size) }),
+    translatorStatus(),
+    translationPage({ show, page: String(page), pageSize: String(size) }),
   ]);
   const st = STATE[status.state];
   const counts: Record<TranslationShow, number> = { ...status.counts, all: status.counts.done + status.counts.waiting + status.counts.failed };

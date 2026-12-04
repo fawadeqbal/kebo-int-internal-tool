@@ -801,3 +801,6 @@ export interface SpendingReport {
   customers: { customer: { id: string; name: string }; spent: string }[];
   months: { month: string; toSell: string }[];
 }
+
+/** GET /books/close: the books closed through a month, by whom and why, and the latest month there is. */
+export type BooksView = { closedThrough: string | null; closedBy: string | null; closedAt: string | null; reason: string | null; latest: string };

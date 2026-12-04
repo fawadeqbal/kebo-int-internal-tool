@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Check } from "lucide-react";
 import { Badge, buildHref, ButtonLink, Card, cn, DataRow, EmptyState, LinkTabs, PageHeader, Pager, PhoneList, PhoneRow, Td, Th, THead, toPage, toPageSize } from "@kebo/ui";
 import { DataTable } from "@/components/common/data-table";
-import { api } from "@/lib/api";
+import { myAlerts } from "@/features/notifications/data";
 import { requireUser } from "@/lib/session";
 import { dateTime, timeAgo, countOf } from "@/lib/format";
 import { ALERT_GROUPS, alertKind, type AlertGroup } from "@/features/notifications/alerts";
@@ -30,8 +30,7 @@ export default async function NotificationsPage({ searchParams }: { searchParams
   const onlyUnread = sp.show === "unread";
   const group = ALERT_GROUPS.find((g) => g.key === sp.show)?.key as AlertGroup | undefined;
   const page = toPage(sp.page);
-  type Mine = { unread: number; total: number; items: NotificationItem[]; counts?: Record<string, number> };
-  const { unread, total, items, counts } = await api.get<Mine>("/notifications", {
+  const { unread, total, items, counts } = await myAlerts({
     unread: onlyUnread ? "true" : undefined,
     group,
     counts: "true",

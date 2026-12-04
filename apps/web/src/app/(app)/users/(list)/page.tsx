@@ -5,10 +5,11 @@ import { FilterCard } from "@/components/common/filter-card";
 import { DataTable } from "@/components/common/data-table";
 import { RowMenu, type MenuEntry } from "@/components/common/more-menu";
 import { OpenPanelButton } from "@/components/common/panel";
-import { api } from "@/lib/api";
+import { userList } from "@/features/users/data";
+import { roleList } from "@/lib/reads";
 import { requirePermission } from "@/lib/session";
 import { timeAgo, countOf } from "@/lib/format";
-import type { RoleRow, UserRow } from "@/lib/types-people";
+import type { UserRow } from "@/lib/types-people";
 import { RoleBadge } from "@/features/users/components/role-badge";
 import { TwoStepRemind } from "@/features/users/components/two-step-remind";
 import { createUserAction, remindTwoStepAction, setActiveAction } from "@/features/users/actions";
@@ -42,9 +43,9 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
   const sp = await searchParams;
   const adding = sp.panel === "new-user";
   const [users, roles] = await Promise.all([
-    api.get<UserRow[]>("/users"),
+    userList(),
     // Frozen roles (custom roles, not in the company's plan) cannot be given.
-    adding ? api.get<RoleRow[]>("/roles").then((rs) => rs.filter((r) => !r.frozen)) : null,
+    adding ? roleList().then((rs) => rs.filter((r) => !r.frozen)) : null,
   ]);
   const active = users.filter((u) => u.isActive).length;
   const show: Show = SHOWS.includes(sp.show as Show) ? (sp.show as Show) : "all";

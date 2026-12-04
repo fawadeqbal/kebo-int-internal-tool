@@ -4,7 +4,7 @@ import { Badge, buildHref, ButtonLink, Card, cn, DataRow, Scroll, EmptyState, Li
 import { DataTable } from "@/components/common/data-table";
 import { FilterCard } from "@/components/common/filter-card";
 import { RowMenu, type MenuEntry } from "@/components/common/more-menu";
-import { api } from "@/lib/api";
+import { auditPage } from "@/lib/reads";
 import { readableHistory } from "@/components/common/readable-dates";
 import { ExportCsv } from "@/components/sheets/export-link";
 import { cardSentences, fieldLabel, hiddenChange, isCardEdit, valueText } from "@/components/common/history-words";
@@ -12,7 +12,6 @@ import { MessageSquareQuote } from "lucide-react";
 import { hasFeature, requirePermission } from "@/lib/session";
 import { PlanOff } from "@/components/common/plan-off";
 import { dateTime, timeAgo, countOf } from "@/lib/format";
-import type { Paged } from "@/lib/types";
 import type { AuditRow } from "@/lib/types-people";
 import { crumbsFor } from "@/lib/nav";
 import { getPeople } from "@/lib/loaders";
@@ -138,7 +137,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
   // ?type=factory / factory_quote: a link from before R3 of the rename.
   const sp: Record<string, string | undefined> = { ...asked, type: STORED.entityType.read(asked.type) };
   const [data, people] = await Promise.all([
-    api.get<Paged<AuditRow> & { counts: Record<string, number> }>("/audit", { entityType: sp.type, userId: sp.person, q: sp.q?.trim() || undefined, page: toPage(sp.page), pageSize: toPageSize(sp.size, PAGE_SIZE) }),
+    auditPage({ entityType: sp.type, userId: sp.person, q: sp.q?.trim() || undefined, page: toPage(sp.page), pageSize: toPageSize(sp.size, PAGE_SIZE) }),
     getPeople(),
   ]);
   const keep = { type: sp.type, person: sp.person, q: sp.q };
