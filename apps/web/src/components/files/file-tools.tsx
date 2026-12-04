@@ -428,14 +428,17 @@ function useRun(onClose: () => void) {
   return { pending, error, run, setError };
 }
 
-/** A window's buttons, as every window has them: Cancel, then what it does, on the right. */
-function Buttons({ pending, save, onClose, danger }: { pending: boolean; save: string; onClose: () => void; danger?: boolean }) {
+/**
+ * A window's buttons, as every window has them: Cancel, then what it does, on the right. `pending`: saving now
+ * (Saving…, and nothing closes it); `disabled`: the action cannot be done (Cancel still can).
+ */
+function Buttons({ pending, disabled, save, onClose, danger }: { pending: boolean; disabled?: boolean; save: string; onClose: () => void; danger?: boolean }) {
   return (
     <div className="mt-1 flex flex-wrap items-center justify-end gap-2">
       <Button type="button" variant="secondary" data-window-cancel="" onClick={onClose} disabled={pending}>
         Cancel
       </Button>
-      <Button type="submit" variant={danger ? "danger" : "primary"} disabled={pending}>
+      <Button type="submit" variant={danger ? "danger" : "primary"} disabled={pending || disabled}>
         {pending ? "Saving…" : save}
       </Button>
     </div>
@@ -648,7 +651,7 @@ function FileDialog({ dialog, n, tools, onClose }: { dialog: Dialog; n: number; 
           }}
         >
           {error && <Notice tone="bad">{error}</Notice>}
-          <Buttons pending={pending || !files.length} save="Delete" onClose={onClose} danger />
+          <Buttons pending={pending} disabled={!files.length} save="Delete" onClose={onClose} danger />
         </form>
       </Modal>
     );

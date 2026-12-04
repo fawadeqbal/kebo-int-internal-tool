@@ -110,4 +110,29 @@ describe("an order file's windows", () => {
     await act(async () => finish({ ok: true }));
     expect(screen.queryByRole("dialog")).toBeNull();
   });
+
+  it("Delete with none of the chosen files yours to delete: Delete cannot be pressed, Cancel can", () => {
+    const theirs = { ...file, can: { ...file.can, remove: false } } as OrderFile;
+    function Theirs() {
+      const tools = useFileTools()!;
+      return (
+        <button type="button" onClick={() => tools.open({ kind: "delete", files: [theirs] })}>
+          delete theirs
+        </button>
+      );
+    }
+    render(
+      <FileToolsProvider orderId="o1" files={[theirs]} targets={[]} share={{ refNo: "SO-2026-0447" } as never}>
+        <Theirs />
+      </FileToolsProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "delete theirs" }));
+    const window = screen.getByRole("dialog", { name: "Delete 0 files?" });
+    expect(window.textContent).toContain("1 of those chosen are not yours to delete and stay.");
+    expect((screen.getByRole("button", { name: "Delete" }) as HTMLButtonElement).disabled).toBe(true);
+    const cancel = screen.getByRole("button", { name: "Cancel" }) as HTMLButtonElement;
+    expect(cancel.disabled).toBe(false);
+    fireEvent.click(cancel);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
 });
