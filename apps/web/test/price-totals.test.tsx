@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 
 // A quotation option's figures (PriceTotals): written once, drawn in the window's footer (a row, a minus before the
 // discount) or under the sheet (a grid); cost, profit and margin only for people who see costs.
@@ -43,5 +43,14 @@ describe("an option's figures", () => {
   it("cost, profit and margin for people who see costs", () => {
     const figures = show({ showCosts: true }).querySelector("dl")!;
     for (const label of ["Cost", "Profit", "Margin"]) expect(figures.textContent).toContain(label);
+  });
+
+  it("a discount typed in goes to the option it was typed for", () => {
+    const setS = vi.fn();
+    const s = state(2);
+    render(<PriceTotals s={s} setS={setS} offers={offers} showCosts={false} active={1} />);
+    fireEvent.change(screen.getByLabelText("Discount"), { target: { value: "250" } });
+    const next = (setS.mock.calls.at(-1)![0] as (st: typeof s) => { options: { discount: string }[] })(s);
+    expect(next.options.map((o) => o.discount)).toEqual(["100", "250"]);
   });
 });
