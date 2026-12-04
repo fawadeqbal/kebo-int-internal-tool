@@ -2,13 +2,11 @@ import { notFound } from "next/navigation";
 import { Printer } from "lucide-react";
 import { can } from "@kebo/shared";
 import { ButtonLink, Card, CardHeader, StatRow, StatTile } from "@kebo/ui";
-import { api } from "@/lib/api";
+import { supplierOrdersOf } from "@/features/suppliers/data";
+import { expenseList, ledgerParty } from "@/lib/reads";
 import { requirePermission, hasFeature } from "@/lib/session";
 import { supplierOf, supplierPayablesOf } from "@/lib/party-data";
 import { whole, companyToday } from "@/lib/format";
-import type { ExpenseList } from "@/lib/types-money";
-import type { SupplierOrders } from "@/lib/types-facts";
-import type { LedgerParty } from "@/lib/types-ledger";
 import { StatementTable } from "@/components/money/statement-table";
 import { supplierTitle } from "@/lib/titles";
 import { dataOf, failedWhat, part } from "@/lib/part";
@@ -42,10 +40,10 @@ export default async function SupplierCosts({ params }: { params: Promise<{ id: 
   const insights = can(me, "reports.view") && (await hasFeature("insights"));
   const [f, costsPart, payablesPart, posPart, ledgerPart] = await Promise.all([
     supplierOf(id),
-    part("its other costs", () => api.get<ExpenseList>("/expenses", { supplierId: id })),
+    part("its other costs", () => expenseList({ supplierId: id })),
     supplierPayablesOf(id),
-    insights ? part("its orders", () => api.get<SupplierOrders>("/insights/facts/supplier-orders", { supplierId: id })) : null,
-    ledgerOn ? part("the statement from the books", () => api.get<LedgerParty>(`/ledger/parties/supplier/${id}`, { from: "2000-01-01", to: today })) : null,
+    insights ? part("its orders", () => supplierOrdersOf(id)) : null,
+    ledgerOn ? part("the statement from the books", () => ledgerParty("supplier", id, { from: "2000-01-01", to: today })) : null,
   ]);
   const costs = dataOf(costsPart);
   const pos = dataOf(posPart);

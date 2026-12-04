@@ -2,8 +2,8 @@ import { can } from "@kebo/shared";
 import { ButtonLink, Card, CardBody, CardHeader, EmptyLine } from "@kebo/ui";
 import { FileText } from "lucide-react";
 import { hasFeature, requireUser } from "@/lib/session";
-import { api } from "@/lib/api";
-import type { SupplierGroups, SupplierOrders } from "@/lib/types-facts";
+import { supplierOrdersOf } from "@/features/suppliers/data";
+import { supplierGroups } from "@/lib/reads";
 import { supplierOf, supplierPayablesOf } from "@/lib/party-data";
 import { plural, whole } from "@/lib/format";
 import { dataOf, failedWhat, part } from "@/lib/part";
@@ -19,8 +19,8 @@ export async function SupplierSide({ id }: { id: string }) {
   const [f, payablesPart, posPart, groupsPart] = await Promise.all([
     supplierOf(id),
     supplierPayablesOf(id),
-    money ? part("its orders", () => api.get<SupplierOrders>("/insights/facts/supplier-orders", { supplierId: id })) : null,
-    money ? part("what we bought from it", () => api.get<SupplierGroups>("/insights/facts/suppliers/groups", { period: "all", by: "supplier", supplierId: id })) : null,
+    money ? part("its orders", () => supplierOrdersOf(id)) : null,
+    money ? part("what we bought from it", () => supplierGroups({ period: "all", by: "supplier", supplierId: id })) : null,
   ]);
   const pos = dataOf(posPart);
   const groups = dataOf(groupsPart);
