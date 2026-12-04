@@ -8,7 +8,7 @@ import { buttonClass, RULES, cn } from "@kebo/ui";
 import { toast } from "@kebo/ui/client";
 import { FileRow, FileZone } from "@/components/common/file-zone";
 import { send } from "@/components/files/upload";
-import { rowKey } from "@/features/deals/components/form-bits";
+import { rowKey } from "@/features/deals/components/form-rows";
 
 /**
  * The Overview's Files box: each file with its kind and date, to view or download; a drop area adds more right

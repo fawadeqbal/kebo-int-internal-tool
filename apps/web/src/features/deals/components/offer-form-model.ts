@@ -14,13 +14,7 @@ import {
 import type { ActionState } from "@/lib/actions";
 import type { SupplierOption, SupplierQuoteView } from "@/lib/types-deals";
 import { date } from "@/lib/format";
-import {
-  partRows,
-  partsPayload,
-  wholeOrNull,
-  type PartRow,
-  type PartsPreset,
-} from "@/components/deals/terms-fields";
+import { partRows, partsPayload, wholeOrNull, type PartRow, type PartsPreset } from "@/components/deals/terms-model";
 
 export type Action = (prev: ActionState, form: FormData) => Promise<ActionState>;
 

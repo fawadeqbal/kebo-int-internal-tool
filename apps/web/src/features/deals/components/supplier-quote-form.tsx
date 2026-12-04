@@ -26,12 +26,8 @@ import { Facts, ReviewBox } from "./deal-form-pieces";
 import { NewSupplierForm } from "./new-supplier-form";
 import { quickSupplierAction } from "@/features/deals/sourcing-actions";
 import type { Failed } from "@/lib/failed";
-import {
-  LeadField,
-  PartsField,
-  partsProblem,
-  WarrantyFields,
-} from "@/components/deals/terms-fields";
+import { LeadField, PartsField, WarrantyFields } from "@/components/deals/terms-fields";
+import { partsProblem } from "@/components/deals/terms-model";
 import { type Action, taxRateNote, BASIS_WORDS, type QuoteState, initialState, payload, OFFER_PRESETS, type AskedSupplier, type OfferStep, OFFER_PART_LABEL, STEP_ICON, offerChanges, OFFER_REASONS, CHANGE_ROW, type OfferSaved, OFFER_STEPS, lineErrors } from "./offer-form-model";
 import { PortPicker, SupplierPicker, TaxChoice, JumpToError } from "./offer-form-pieces";
 // What offer-work.tsx takes from here.

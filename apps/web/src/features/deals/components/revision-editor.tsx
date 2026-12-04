@@ -22,7 +22,8 @@ import { SubmitButton } from "@kebo/ui/client";
 import { ActionForm } from "@/components/common/action-form";
 import type { ActionState } from "@/lib/actions";
 import type { QuoteOffers, RevisionDraft } from "@/lib/types-deals";
-import { ErrorText, numberText } from "./form-bits";
+import { ErrorText } from "./form-bits";
+import { numberText } from "./form-rows";
 import { convertText, rateSentence, type Fx } from "@/lib/fx";
 import { CurrencySelect } from "@/components/common/currency-select";
 import { PANEL_FORM, PanelSection, useReportDirty, WindowFooter } from "@/components/common/panel";
@@ -30,16 +31,8 @@ import { StepsFooter, StepsFrame, type StepInfo } from "@/components/common/step
 import { PriceSheet, PriceTotals } from "./price-editor";
 import { shortName } from "@/components/deals/offer-facts";
 import { failedWhenRejected, isFailed, type Failed } from "@/lib/failed";
-import {
-  CheckNote,
-  LeadInputs,
-  PartsField,
-  partsProblem,
-  RouteChoice,
-  rowsAsParts,
-  WarrantyFields,
-  wholeOf,
-} from "@/components/deals/terms-fields";
+import { CheckNote, LeadInputs, PartsField, RouteChoice, WarrantyFields } from "@/components/deals/terms-fields";
+import { partsProblem, rowsAsParts, wholeOf } from "@/components/deals/terms-model";
 import { type Action, type QuoteStep, QUOTE_STEPS, type Section, SECTION_STEP, ROUTE_SHORT, type OptionState, type EditorState, valid, fromDraft, payload, priced, optionTotals, startMargin, pricedAll, marginOf, CUSTOMER_PRESETS, LC_PRESET, withFacts, newOption } from "./revision-model";
 import { StepChip } from "./revision-pieces";
 // What the quotation step and the tests take from here; the price editor imports the model and pieces itself.

@@ -7,7 +7,7 @@ vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }), usePathname: () => "/", useSearchParams: () => new URLSearchParams() }));
 
 const { PartsField } = await import("@/components/deals/terms-fields");
-import type { PartRow } from "@/components/deals/terms-fields";
+import type { PartRow } from "@/components/deals/terms-model";
 
 let last: PartRow[] = [];
 function Host({ total }: { total: number | null }) {

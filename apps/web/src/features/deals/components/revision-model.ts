@@ -23,7 +23,7 @@ import {
 } from "@kebo/shared";
 import type { ActionState } from "@/lib/actions";
 import type { OfferLine, QuoteOffers, RevisionDraft } from "@/lib/types-deals";
-import { numberText, rowKey } from "./form-bits";
+import { numberText, rowKey } from "./form-rows";
 import {
   partRows,
   partsPayload,
@@ -31,7 +31,7 @@ import {
   wholeOrNull,
   type PartRow,
   type PartsPreset,
-} from "@/components/deals/terms-fields";
+} from "@/components/deals/terms-model";
 
 export type Action = (prev: ActionState, form: FormData) => Promise<ActionState>;
 
