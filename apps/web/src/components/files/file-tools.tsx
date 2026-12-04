@@ -7,22 +7,19 @@ import {
   createContext,
   useCallback,
   useContext,
-  useEffect,
   useId,
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
   useTransition,
   type ReactNode,
 } from "react";
-import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Download, Eye, FileText, Image as ImageIcon, MoreHorizontal } from "lucide-react";
 import { ATTACHMENT_KIND_LABEL, ATTACHMENT_KINDS, fileSize, FLOW_STEP_LABEL, type AttachmentKind } from "@kebo/shared";
 import { Button, buttonClass, cn, Field, Input, Select, Notice, linkClass } from "@kebo/ui";
-import { useFocusTrap } from "@/components/common/dialog";
+import { Modal } from "@/components/common/dialog";
 import { FloatingMenu, useIsPhone } from "@/components/common/floating";
 import type { ActionState } from "@/lib/actions";
 import type { AttachTarget, OrderFile } from "@/lib/types-files";
@@ -33,14 +30,6 @@ import { fileAttachAction, fileRemoveAction, fileUpdateAction } from "@/lib/file
 import { bodyOf } from "@/lib/quiet";
 
 /* ---------------------------------------------------------------- helpers */
-
-const noop = () => () => {};
-const useMounted = () =>
-  useSyncExternalStore(
-    noop,
-    () => true,
-    () => false,
-  );
 
 const typeLabel = (f: OrderFile) => (f.name.split(".").pop() ?? "").toUpperCase() || f.type;
 
@@ -423,53 +412,6 @@ function toView(
 
 /* ---------------------------------------------------------------- dialogs */
 
-function Modal({
-  title,
-  description,
-  onClose,
-  children,
-}: {
-  title: string;
-  description?: ReactNode;
-  onClose: () => void;
-  children: ReactNode;
-}) {
-  const id = useId();
-  const mounted = useMounted();
-  const head = useRef<HTMLHeadingElement>(null);
-  const box = useRef<HTMLDivElement>(null);
-  // It opens over the page or over the document window: Tab stays in it, and closing gives the focus back.
-  useFocusTrap(box, mounted);
-  useEffect(() => {
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", esc);
-    return () => window.removeEventListener("keydown", esc);
-  }, [onClose]);
-  useEffect(() => {
-    if (mounted) head.current?.focus();
-  }, [mounted]);
-  if (!mounted) return null;
-  return createPortal(
-    <div className="fixed inset-0 z-[90] flex items-end justify-center sm:items-center sm:p-4">
-      <button type="button" aria-label="Close" tabIndex={-1} className="absolute inset-0 bg-black/40" onClick={onClose} />
-      <div
-        ref={box}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={`${id}-t`}
-        className="relative flex max-h-[90dvh] w-full flex-col scroll-y rounded-t-2xl border border-line bg-surface p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-pop sm:max-w-md sm:rounded-xl"
-      >
-        <h2 id={`${id}-t`} ref={head} tabIndex={-1} className="text-base font-semibold outline-none">
-          {title}
-        </h2>
-        {description && <div className="mt-1 text-xs text-muted">{description}</div>}
-        <div className="mt-4 flex flex-col gap-3">{children}</div>
-      </div>
-    </div>,
-    document.body,
-  );
-}
-
 function useRun(onClose: () => void) {
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -486,14 +428,18 @@ function useRun(onClose: () => void) {
   return { pending, error, run, setError };
 }
 
-function Buttons({ pending, save, onClose, danger }: { pending: boolean; save: string; onClose: () => void; danger?: boolean }) {
+/**
+ * A window's buttons, as every window has them: Cancel, then what it does, on the right. `pending`: saving now
+ * (Saving…, and nothing closes it); `disabled`: the action cannot be done (Cancel still can).
+ */
+function Buttons({ pending, disabled, save, onClose, danger }: { pending: boolean; disabled?: boolean; save: string; onClose: () => void; danger?: boolean }) {
   return (
-    <div className="mt-1 flex flex-wrap items-center gap-2">
-      <Button type="submit" size="sm" variant={danger ? "danger" : "primary"} disabled={pending}>
-        {pending ? "Saving…" : save}
-      </Button>
-      <Button type="button" size="sm" variant="ghost" onClick={onClose}>
+    <div className="mt-1 flex flex-wrap items-center justify-end gap-2">
+      <Button type="button" variant="secondary" data-window-cancel="" onClick={onClose} disabled={pending}>
         Cancel
+      </Button>
+      <Button type="submit" variant={danger ? "danger" : "primary"} disabled={pending || disabled}>
+        {pending ? "Saving…" : save}
       </Button>
     </div>
   );
@@ -511,7 +457,7 @@ function FileDialog({ dialog, n, tools, onClose }: { dialog: Dialog; n: number; 
     const f = dialog.file;
     const ext = /\.[^.]{1,10}$/.exec(f.name)?.[0] ?? "";
     return (
-      <Modal title="Rename" description={`Keeps its type (${ext || "no extension"}).`} onClose={onClose}>
+      <Modal title="Rename" sub={`Keeps its type (${ext || "no extension"}).`} onClose={onClose} busy={pending}>
         <form
           className="flex flex-col gap-3"
           onSubmit={(e) => {
@@ -528,7 +474,7 @@ function FileDialog({ dialog, n, tools, onClose }: { dialog: Dialog; n: number; 
               required
               maxLength={200}
               defaultValue={ext ? f.name.slice(0, -ext.length) : f.name}
-              autoFocus
+              data-autofocus=""
             />
           </Field>
           <Buttons pending={pending} save="Rename" onClose={onClose} />
@@ -540,7 +486,7 @@ function FileDialog({ dialog, n, tools, onClose }: { dialog: Dialog; n: number; 
   if (dialog.kind === "describe") {
     const f = dialog.file;
     return (
-      <Modal title="Say what it is" description={f.name} onClose={onClose}>
+      <Modal title="Say what it is" sub={f.name} onClose={onClose} busy={pending}>
         <form
           className="flex flex-col gap-3"
           onSubmit={(e) => {
@@ -579,12 +525,13 @@ function FileDialog({ dialog, n, tools, onClose }: { dialog: Dialog; n: number; 
     return (
       <Modal
         title={files.length === 1 ? "Attach to…" : `Attach ${files.length} files to…`}
-        description={
+        sub={
           files.length === 1
             ? `${files[0]!.name} · now: ${files[0]!.attachedTo.label}`
             : "Only the inquiry's own files move; payments' proofs stay with their payment."
         }
         onClose={onClose}
+        busy={pending}
       >
         <form
           className="flex flex-col gap-3"
@@ -638,12 +585,13 @@ function FileDialog({ dialog, n, tools, onClose }: { dialog: Dialog; n: number; 
     return (
       <Modal
         title="Replace with a newer one"
-        description={
+        sub={
           f.source === "attachment"
             ? `${f.name} stays as version ${f.version}; whatever it is attached to gets the new one.`
             : `${f.name} is replaced.`
         }
         onClose={onClose}
+        busy={pending}
       >
         <form
           className="flex flex-col gap-3"
@@ -681,12 +629,13 @@ function FileDialog({ dialog, n, tools, onClose }: { dialog: Dialog; n: number; 
     return (
       <Modal
         title={one ? `Delete ${one.name}?` : `Delete ${files.length} files?`}
-        description={
+        sub={
           one
             ? `It is taken off ${one.attachedTo.label}. The deletion is noted in History.`
             : `${dialog.files.length - files.length ? `${dialog.files.length - files.length} of those chosen are not yours to delete and stay. ` : ""}The deletions are noted in History.`
         }
         onClose={onClose}
+        busy={pending}
       >
         <form
           className="flex flex-col gap-3"
@@ -702,7 +651,7 @@ function FileDialog({ dialog, n, tools, onClose }: { dialog: Dialog; n: number; 
           }}
         >
           {error && <Notice tone="bad">{error}</Notice>}
-          <Buttons pending={pending || !files.length} save="Delete" onClose={onClose} danger />
+          <Buttons pending={pending} disabled={!files.length} save="Delete" onClose={onClose} danger />
         </form>
       </Modal>
     );

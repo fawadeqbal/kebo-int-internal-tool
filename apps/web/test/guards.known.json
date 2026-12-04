@@ -1,10 +1,10 @@
 {
   "counts": {
-    "rawButton": 139,
+    "rawButton": 137,
     "rawTable": 27,
     "pixelText": 66,
     "hiddenFailure": 0,
-    "handWiredWindow": 16,
+    "handWiredWindow": 13,
     "handDate": 0,
     "apiOutsideData": 66
   },
