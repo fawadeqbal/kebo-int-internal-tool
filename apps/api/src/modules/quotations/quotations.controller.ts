@@ -18,6 +18,7 @@ import { Validate } from "../../common/http/zod.pipe";
 import { CurrentUser, RequirePermissions, SignedIn } from "../../common/auth/decorators";
 import type { SessionUser } from "../../common/auth/session-user";
 import { QuotationsService } from "./quotations.service";
+import { QuotationSendingService } from "./quotation-sending.service";
 
 /** Take a changed supplier offer's prices into a draft: priced again at its margins (update), or its prices kept. */
 const offerPricesInput = z.object({ mode: z.enum(["update", "keep"]) });
@@ -25,7 +26,10 @@ const offerPricesInput = z.object({ mode: z.enum(["update", "keep"]) });
 @ApiTags("quotations")
 @Controller()
 export class QuotationsController {
-  constructor(private readonly quotations: QuotationsService) {}
+  constructor(
+    private readonly quotations: QuotationsService,
+    private readonly sending: QuotationSendingService,
+  ) {}
 
   /** The deal's quotations, A, B, C…, each with every revision (costs only for people who may see them). */
   @SignedIn("checked inside: sourcing.manage")
@@ -76,7 +80,7 @@ export class QuotationsController {
     @Body(Validate(quotationsEmailForm)) body: QuotationsEmailForm,
     @UploadedFiles() pdfs: Express.Multer.File[] | undefined,
   ) {
-    return this.quotations.emailMany(user, id, body, pdfs ?? []);
+    return this.sending.emailMany(user, id, body, pdfs ?? []);
   }
 
   /** Several drafts marked sent at once (sent another way). */
@@ -84,7 +88,7 @@ export class QuotationsController {
   @HttpCode(200)
   @RequirePermissions("quotations.manage")
   markSent(@CurrentUser() user: SessionUser, @Param("id", ParseUUIDPipe) id: string, @Body(Validate(quotationsSentInput)) body: z.infer<typeof quotationsSentInput>) {
-    return this.quotations.markManySent(user, id, body);
+    return this.sending.markManySent(user, id, body);
   }
 
   /** Starting values for one quotation's next revision (a copy of its latest). */
@@ -145,7 +149,7 @@ export class QuotationsController {
     @Param("id", ParseUUIDPipe) id: string,
     @Body(Validate(revisionMoveInput)) body: z.infer<typeof revisionMoveInput>,
   ) {
-    return this.quotations.move(user, id, body.to, body.on, body.reason, body.optionId, { customerRef: body.customerRef, route: body.route, via: body.via });
+    return this.sending.move(user, id, body.to, body.on, body.reason, body.optionId, { customerRef: body.customerRef, route: body.route, via: body.via });
   }
 
   /** Email the revision to the customer (with its PDF, made by the web app) and mark it sent. */
@@ -153,6 +157,6 @@ export class QuotationsController {
   @HttpCode(200)
   @RequirePermissions("quotations.manage")
   email(@CurrentUser() user: SessionUser, @Param("id", ParseUUIDPipe) id: string, @Body(Validate(revisionEmailInput)) body: z.infer<typeof revisionEmailInput>) {
-    return this.quotations.email(user, id, body);
+    return this.sending.email(user, id, body);
   }
 }

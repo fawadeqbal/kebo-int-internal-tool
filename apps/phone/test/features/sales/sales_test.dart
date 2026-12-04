@@ -82,7 +82,7 @@ Map<String, Object?> _answers() => {
           {
             'letter': 'A',
             'discount': '0.00',
-            'factory': {'name': 'Shanghai Pharma Machinery'},
+            'supplier': {'name': 'Shanghai Pharma Machinery'},
             'costing': {'cost': '39600.00', 'profit': '8600.00', 'marginPercent': 17.8, 'uncostedLines': 0},
             'lines': [
               {

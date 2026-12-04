@@ -21,18 +21,18 @@ Map<String, Object?> _answers() => {
       {'id': 'it1', 'no': '1', 'description': 'Rotary tablet press', 'model': 'ZP-35', 'quantity': '1', 'unit': 'set'},
     ],
   },
-  '/api/inquiries/$_id/factory-requests': {
+  '/api/inquiries/$_id/supplier-requests': {
     'counts': {'asked': 2, 'quoted': 1, 'waiting': 1, 'late': 1},
     'items': [
       {
         'id': 'r1',
-        'factory': {'id': 'f1', 'name': 'Shanghai Pharma Machinery'},
+        'supplier': {'id': 'f1', 'name': 'Shanghai Pharma Machinery'},
         'status': 'quoted',
         'statusLabel': 'Quoted',
       },
       {
         'id': 'r2',
-        'factory': {'id': 'f2', 'name': 'Wenzhou Pack'},
+        'supplier': {'id': 'f2', 'name': 'Wenzhou Pack'},
         'status': 'sent',
         'statusLabel': 'Waiting',
         'late': true,
@@ -49,9 +49,9 @@ Map<String, Object?> _answers() => {
     'quotes': [
       {
         'id': 'q1',
-        'factory': {'name': 'Shanghai Pharma Machinery'},
+        'supplier': {'name': 'Shanghai Pharma Machinery'},
         'currency': 'CNY',
-        'factoryTotal': '281000.00',
+        'supplierTotal': '281000.00',
         'receivedOn': '2026-11-12',
         'leadTime': '45 days',
         'lines': [<String, Object?>{}],
@@ -59,8 +59,8 @@ Map<String, Object?> _answers() => {
       },
     ],
   },
-  '/api/factory-requests/r2': {'ok': true},
-  '/api/inquiries/$_id/factory-quotes': {'id': 'q2'},
+  '/api/supplier-requests/r2': {'ok': true},
+  '/api/inquiries/$_id/supplier-quotes': {'id': 'q2'},
   '/api/notifications': {'unread': 0},
 };
 
@@ -101,14 +101,14 @@ void main() {
     expect(find.text('Shanghai Pharma Machinery'), findsWidgets); // in the list behind
     await _tap(t, 'Ruian Machinery');
     await _tap(t, 'Ask 1 supplier');
-    expect(server.sent('POST', '/api/inquiries/$_id/factory-requests')?['factoryIds'], ['f3']);
+    expect(server.sent('POST', '/api/inquiries/$_id/supplier-requests')?['supplierIds'], ['f3']);
   });
 
   testWidgets('a waiting supplier declined', (t) async {
     final server = await _open(t);
     await _tap(t, 'Wenzhou Pack');
     await _tap(t, 'They declined');
-    expect(server.sent('PATCH', '/api/factory-requests/r2'), {'status': 'declined'});
+    expect(server.sent('PATCH', '/api/supplier-requests/r2'), {'status': 'declined'});
   });
 
   testWidgets('an offer with a price per item', (t) async {
@@ -118,8 +118,8 @@ void main() {
     await _tap(t, 'Ruian Machinery');
     await t.enterText(find.widgetWithText(KTextField, '1 Rotary tablet press'), '265000');
     await _tap(t, 'Save the offer');
-    final body = server.sent('POST', '/api/inquiries/$_id/factory-quotes')!;
-    expect(body['factoryId'], 'f3');
+    final body = server.sent('POST', '/api/inquiries/$_id/supplier-quotes')!;
+    expect(body['supplierId'], 'f3');
     expect((body['lines'] as List).single, containsPair('unitPrice', '265000'));
     expect((body['lines'] as List).single, containsPair('requestedItemId', 'it1'));
   });

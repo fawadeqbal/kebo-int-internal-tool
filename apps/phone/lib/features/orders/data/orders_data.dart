@@ -6,11 +6,12 @@ import '../../../core/providers.dart';
 import '../../../design/design.dart';
 
 /// "Confirmed", "In production", "Shipped", "Arrived", "Delivered", "Done", "Cancelled":
-/// where an order stands in one word, as the web shows it.
+/// where an order stands in one word, in the web's colours (`ORDER` in packages/shared/src/records/order.ts):
+/// Confirmed waits on us, the middle ones are moving, Delivered and Done are good.
 abstract final class OrderWord {
   static const order = ['Confirmed', 'In production', 'Shipped', 'Arrived', 'Delivered', 'Done'];
   static KTone tone(String? w) => switch (w) {
-    'Confirmed' => KTone.neutral,
+    'Confirmed' => KTone.warning,
     'In production' => KTone.info,
     'Shipped' || 'Arrived' => KTone.info,
     'Delivered' || 'Done' => KTone.success,

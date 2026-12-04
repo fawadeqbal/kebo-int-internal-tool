@@ -46,7 +46,7 @@ Map<String, Object?> _answers() => {
   },
   '/api/money/payables': [
     {
-      'factory': {'id': 'fac1', 'name': 'Shanghai Pharma Machinery'},
+      'supplier': {'id': 'fac1', 'name': 'Shanghai Pharma Machinery'},
       'currency': 'CNY',
       'owed': '280000.00',
       'paid': '84000.00',
@@ -74,8 +74,8 @@ Map<String, Object?> _answers() => {
   '/api/submissions': {'id': 's9'},
   '/api/submissions/s9/file': {'ok': true},
   '/api/expenses': {'id': 'e3'},
-  '/api/orders/o1/factory-payments': {'createdId': 'fp1'},
-  '/api/factory-payments/fp1/file': {'ok': true},
+  '/api/orders/o1/supplier-payments': {'createdId': 'fp1'},
+  '/api/supplier-payments/fp1/file': {'ok': true},
   '/api/money/transfers': {'ok': true},
   '/api/notifications': {'unread': 0},
 };
@@ -178,13 +178,13 @@ void main() {
     await _inSheet(t, 'Balance');
     await _inSheet(t, 'Take photo');
     await _inSheet(t, 'Record payment');
-    final body = server.sent('POST', '/api/orders/o1/factory-payments')!;
-    expect(body['factoryId'], 'fac1');
+    final body = server.sent('POST', '/api/orders/o1/supplier-payments')!;
+    expect(body['supplierId'], 'fac1');
     expect(body['kind'], 'balance');
     expect(body['amount'], '196000.00');
     expect(body['currency'], 'CNY');
     expect(body['accountId'], 'a2');
-    expect(server.calls.any((c) => c.path == '/api/factory-payments/fp1/file'), isTrue);
+    expect(server.calls.any((c) => c.path == '/api/supplier-payments/fp1/file'), isTrue);
   });
 
   testWidgets('move money between accounts in two currencies asks what arrived', (t) async {

@@ -11,7 +11,7 @@ import '../../../design/design.dart';
 import '../data/sales_data.dart';
 
 /// The quotation on the phone: a new revision starts from the server's draft (a copy of the
-/// latest, or the best factory offer at the default margin), or a saved draft is opened.
+/// latest, or the best supplier offer at the default margin), or a saved draft is opened.
 /// Each line shows its cost (Internal) and our price; a margin sets every price at once.
 /// Charges, extra options and the PDF stay on the web.
 class QuotationEditorScreen extends ConsumerStatefulWidget {
@@ -25,8 +25,8 @@ class QuotationEditorScreen extends ConsumerStatefulWidget {
 
 class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
   Json? _values;
-  Map<String, Json> _lines = const {}; // lineId → the factory line (description, qty, cost)
-  Map<String, String> _factory = const {}; // factoryQuoteId → factory name
+  Map<String, Json> _lines = const {}; // lineId → the supplier's line (description, qty, cost)
+  Map<String, String> _supplierNames = const {}; // supplierQuoteId → the supplier's name
   final _prices = <String, TextEditingController>{};
   final _terms = TextEditingController();
   final _margin = TextEditingController();
@@ -61,7 +61,7 @@ class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
       );
       final lines = <String, Json>{}, names = <String, String>{};
       for (final o in offers.list('offers', (m) => m)) {
-        names[o.str('factoryQuoteId')] = o.at('factory.name') ?? 'Supplier';
+        names[o.str('supplierQuoteId')] = o.at('supplier.name') ?? 'Supplier';
         for (final l in o.list('lines', (m) => m)) {
           lines[l.str('id')] = l;
         }
@@ -74,7 +74,7 @@ class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
       setState(() {
         _values = v;
         _lines = lines;
-        _factory = names;
+        _supplierNames = names;
         _terms.text = v.strOrNull('paymentTerms') ?? '';
         _validUntil = DateTime.tryParse(v.str('validUntil'));
       });
@@ -228,7 +228,7 @@ class _QuotationEditorScreenState extends ConsumerState<QuotationEditorScreen> {
                   const SizedBox(height: KSpace.s6),
                   KSection(
                     title:
-                        '${v.list('options', (m) => m).length > 1 ? 'Option ${String.fromCharCode(65 + i)} · ' : ''}${_factory[o.strOrNull('factoryQuoteId')] ?? 'Our own charges'}',
+                        '${v.list('options', (m) => m).length > 1 ? 'Option ${String.fromCharCode(65 + i)} · ' : ''}${_supplierNames[o.strOrNull('supplierQuoteId')] ?? 'Our own charges'}',
                     children: [
                       for (final p in o.list('prices', (m) => m))
                         Builder(

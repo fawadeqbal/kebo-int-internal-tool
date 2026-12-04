@@ -1,11 +1,10 @@
 import { X } from "lucide-react";
 import { ORDER_WORD_TONE } from "@kebo/shared";
 import { ButtonLink, DataRow, EmptyState, PAGE_SIZE, Pager, PhoneList, PhoneRow, RefCode, StatusBadge, Td, Th, THead, toPage, type StatusMeaning } from "@kebo/ui";
-import { api } from "@/lib/api";
+import { dealRows } from "@/lib/reads";
 import { requireUser } from "@/lib/session";
 import { customerOf, customerPaymentsOf } from "@/lib/party-data";
 import { date, whole, companyToday, countOf } from "@/lib/format";
-import type { DealRow, Paged } from "@/lib/types";
 import type { CustomerPayments } from "@/lib/types-money";
 import { DataTable } from "@/components/common/data-table";
 import { FilterCard } from "@/components/common/filter-card";
@@ -48,7 +47,7 @@ export default async function CustomerOrders({
   const [c, payPart, dealsPart] = await Promise.all([
     customerOf(id),
     customerPaymentsOf(id),
-    part("the inquiries the orders came from", () => api.get<Paged<DealRow>>("/inquiries", { customerId: id, stage: "won", pageSize: 100 })),
+    part("the inquiries the orders came from", () => dealRows({ customerId: id, stage: "won", pageSize: 100 })),
   ]);
   const pay = dataOf(payPart);
   const deals = dataOf(dealsPart);
