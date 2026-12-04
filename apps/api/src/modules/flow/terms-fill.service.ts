@@ -2,7 +2,7 @@ import { Injectable, Logger } from "@nestjs/common";
 import { PrismaService } from "../../database/prisma.service";
 import { CompanyContext } from "../../common/company/company-context";
 import { toInfo } from "../../common/company/companies.service";
-import { agreedView } from "../orders/orders.service";
+import { agreedView } from "../orders/agreed-terms";
 import { copyOfOffer, offerTermsSelect } from "./supplier-terms";
 
 /**
