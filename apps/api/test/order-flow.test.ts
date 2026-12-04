@@ -100,7 +100,7 @@ describe("order flow: from asking suppliers to SAT", () => {
 
     const f = await flow();
     expect(f.modules).toEqual({ bankContracts: true, production: true, shipping: true, bankDocuments: true, deliverySat: true });
-    expect(stepState(f)).toEqual({ payment: "current", factory: "todo", production: "todo", shipping: "todo", documents: "todo", delivery: "todo" });
+    expect(stepState(f)).toEqual({ payment: "current", supplier: "todo", production: "todo", shipping: "todo", documents: "todo", delivery: "todo" });
     // The route the quotation's terms imply (before shipment: informal), shown "from the quotation".
     expect(f.payment).toMatchObject({ route: "informal", fromQuotation: true, depositIn: false, bankContract: null });
     expect(f.factory.factories).toEqual([{ id: henan, name: `Henan Pack ${tag}` }]);
@@ -142,13 +142,13 @@ describe("order flow: from asking suppliers to SAT", () => {
     const o = (await api(app, sana).get(`/orders/${orderId}`)).body;
     await api(app, sana).post(`/orders/${orderId}/payments`).send({}).expect(403); // staff do not record money
     await api(app, admin).post(`/orders/${orderId}/payments`, { kind: "deposit", amount: o.money.deposit, currency: o.currency, paidOn: day(-16), method: "letter_of_credit" }).expect(201);
-    expect(stepState(await flow())).toMatchObject({ payment: "done", factory: "current" });
+    expect(stepState(await flow())).toMatchObject({ payment: "done", supplier: "current" });
   });
 
   it("purchase order and production", async () => {
     await api(app, sana).patch(`/orders/${orderId}/factory-order`, { supplierOrderedOn: "2099-01-01" }).expect(400);
     let f = (await api(app, sana).patch(`/orders/${orderId}/factory-order`, { supplierOrderedOn: day(-15) }).expect(200)).body;
-    expect(stepState(f)).toMatchObject({ factory: "done", production: "current" });
+    expect(stepState(f)).toMatchObject({ supplier: "done", production: "current" });
     // The order's stage follows: ordered from the supplier → In production, said in its history.
     const moved = (await api(app, sana).get(`/orders/${orderId}`)).body;
     expect(moved.stage).toBe("in_production");
@@ -310,10 +310,10 @@ describe("order flow: from asking suppliers to SAT", () => {
     expect(claim).toMatchObject({ status: "open", title: "Dented guard door", amount: null, bearer: null });
     // What it costs and who pays: the amount is in the order's currency.
     f = (await api(app, sana).patch(`/claims/${claim.id}`, { amount: "180", bearer: "factory" }).expect(200)).body;
-    expect(f.delivery.claims[0]).toMatchObject({ amount: "180.00", currency: f.currency ?? expect.any(String), bearer: "factory", status: "open" });
+    expect(f.delivery.claims[0]).toMatchObject({ amount: "180.00", currency: f.currency ?? expect.any(String), bearer: "supplier", status: "open" });
     await api(app, sana).patch(`/claims/${claim.id}`, { bearer: "nobody" }).expect(422);
     f = (await api(app, sana).patch(`/claims/${claim.id}`, { amount: "" }).expect(200)).body;
-    expect(f.delivery.claims[0]).toMatchObject({ amount: null, currency: null, bearer: "factory" });
+    expect(f.delivery.claims[0]).toMatchObject({ amount: null, currency: null, bearer: "supplier" });
     f = (await api(app, sana).patch(`/orders/${orderId}/delivery`, { satDoneOn: day(-9), satSignedBy: "Mr. Ali, QA head" }).expect(200)).body;
     // Installed on and the warranty (months, from the SAT).
     const installed = (await api(app, sana).patch(`/orders/${orderId}/delivery`, { installedOn: day(-9), warrantyMonths: "12" }).expect(200)).body;
@@ -359,7 +359,7 @@ describe("order flow: from asking suppliers to SAT", () => {
   });
 
   it("modules switched off for the company are left out and refused, and come back", async () => {
-    await modulesOff(["shipping", "delivery_sat", "factory_requests", "bank_contracts"]);
+    await modulesOff(["shipping", "delivery_sat", "supplier_requests", "bank_contracts"]);
     try {
       const f = await flow();
       expect(f.modules).toMatchObject({ shipping: false, deliverySat: false, bankContracts: false, production: true });
@@ -413,7 +413,7 @@ describe("order flow: from asking suppliers to SAT", () => {
   it("module presets change only the order-flow modules, and the Lite plan exists without them", async () => {
     const [quotes, simple, full] = MODULE_PRESETS;
     expect(withPreset(["excel", "insights", "shipping", "production"], quotes!).sort()).toEqual(["excel", "insights"]);
-    expect(withPreset(["excel"], simple!).sort()).toEqual(["excel", "factory_requests", "orders_board", "production", "shipping"]);
+    expect(withPreset(["excel"], simple!).sort()).toEqual(["excel", "orders_board", "production", "shipping", "supplier_requests"]);
     expect(withPreset([], full!).sort()).toEqual([...ORDER_FLOW_FEATURES].sort());
     const lite = await prisma.platform.plan.findUnique({ where: { name: "Lite" } });
     expect(lite).toMatchObject({ isActive: true, features: ["excel"], maxUsers: 2 });
@@ -438,10 +438,10 @@ describe("order flow tables are company tables", () => {
         join pg_class pa on pa.oid = k.confrelid
         join pg_attribute a on a.attrelid = k.conrelid and a.attnum = k.conkey[1]
        where k.contype = 'f' and cl.relrowsecurity and pa.relrowsecurity and a.attname <> 'company_id'
-         and cl.relname in ('factory_requests', 'order_bank_contracts', 'shipments', 'order_documents', 'order_bank_steps', 'sat_checks', 'order_claims', 'orders', 'money_movements', 'allocations', 'invoices', 'order_papers')
+         and cl.relname in ('supplier_requests', 'order_bank_contracts', 'shipments', 'order_documents', 'order_bank_steps', 'sat_checks', 'order_claims', 'orders', 'money_movements', 'allocations', 'invoices', 'order_papers')
          and not exists (select 1 from pg_trigger t where t.tgrelid = k.conrelid and t.tgname = left('same_company_' || k.conname, 63))`;
     expect(unchecked).toEqual([]);
-    for (const t of ["factory_requests", "order_bank_contracts", "shipments", "order_documents", "order_bank_steps", "sat_checks", "order_claims", "money_movements", "allocations", "invoices", "order_papers"]) {
+    for (const t of ["supplier_requests", "order_bank_contracts", "shipments", "order_documents", "order_bank_steps", "sat_checks", "order_claims", "money_movements", "allocations", "invoices", "order_papers"]) {
       const [row] = await prisma.platform.$queryRawUnsafe<{ rls: boolean; policies: bigint }[]>(
         `select c.relrowsecurity as rls, (select count(*) from pg_policies p where p.tablename = c.relname) as policies from pg_class c where c.relname = $1`,
         t,

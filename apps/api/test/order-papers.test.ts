@@ -138,7 +138,7 @@ describe("order documents", () => {
     // The route comes from the quotation's terms: the contract can be made at once.
     expect(l.papers.find((p) => p.kind === "sales-contract")).toMatchObject({ step: "payment", state: "can" });
     // A purchase order has its own number (PO-YYYY-NNNN, one per supplier), on the list and on the paper.
-    expect(l.papers.find((p) => p.kind === "purchase-order")).toMatchObject({ step: "factory", number: expect.stringMatching(/^PO-\d{4}-\d{4,}$/) });
+    expect(l.papers.find((p) => p.kind === "purchase-order")).toMatchObject({ step: "supplier", number: expect.stringMatching(/^PO-\d{4}-\d{4,}$/) });
     expect(l.papers.find((p) => p.kind === "proforma")).toMatchObject({ step: "payment" });
     // LC papers only on an LC order; receipts only for payments made.
     expect(l.papers.find((p) => p.kind === "bill-of-exchange")).toBeUndefined();

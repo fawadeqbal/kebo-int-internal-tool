@@ -41,7 +41,7 @@ import {
   hsMismatch,
 } from "@kebo/shared";
 import type { ISODate } from "@kebo/utils";
-import { orderLineNumbers } from "../orders/orders.service";
+import { orderLineNumbers } from "../orders/order-rows";
 import { supplierPositionOf, fxOf, positionOf as orderPositionOf } from "../billing/api";
 import { lcBalanceMinor, termsOf } from "../billing/api";
 import { quotedTermsPrinted } from "../orders/order-docs";
@@ -87,7 +87,7 @@ export const paperOrderInclude = {
   payables: { orderBy: { sortOrder: "asc" } },
   // Charged to the customer (added to what they owe) or borne by a supplier (taken off what we owe it).
   expenses: {
-    where: { voidedAt: null, borneBy: { in: ["customer", "factory"] } },
+    where: { voidedAt: null, borneBy: { in: ["customer", "supplier"] } },
     orderBy: [{ spentOn: "asc" }, { createdAt: "asc" }],
     select: { id: true, amount: true, currency: true, rate: true, borneBy: true, voidedAt: true, supplierId: true, description: true, spentOn: true },
   },
@@ -649,14 +649,14 @@ function purchaseOrder(c: PaperCtx): Built {
   const paid = c.o.supplierPaid.map(asSupplierPayment).filter((p) => f && p.supplierId === f.id);
   // Where we stand with this supplier, as on the order's money (supplierPosition): paid, what it bears, still to pay.
   const position = f && currency ? (supplierPositionOf(c.o, fxOf(c.settings, has(c, "expenses"))).find((r) => r.key === `${f.id}:${currency}`) ?? null) : null;
-  const borne = c.o.expenses.filter((e) => f && e.borneBy === "factory" && e.supplierId === f.id);
+  const borne = c.o.expenses.filter((e) => f && e.borneBy === "supplier" && e.supplierId === f.id);
   const terms = f && currency ? poPaymentTerms(c, f.id, currency, tax.owedMinor) : null;
   const offer = poOffer(c, f?.id ?? null, mine, readyOn);
   const poNumber = (f && c.o.purchaseOrders.find((p) => p.supplierId === f.id)?.number) || null;
   return {
     n: suppliers.length > 1 && f ? suppliers.indexOf(f) + 1 : null,
     checks: [
-      check("factory", "Supplier", f?.name ?? "no item has a supplier", !!f, { required: true, href: "factory" }),
+      check("supplier", "Supplier", f?.name ?? "no item has a supplier", !!f, { required: true, href: "supplier" }),
       check("lines", "Supplier items", `${mine.length} item${mine.length === 1 ? "" : "s"} from the order's item table`, mine.length > 0, {
         required: true,
       }),
@@ -667,7 +667,7 @@ function purchaseOrder(c: PaperCtx): Built {
         mine.length > 0 && priced.length === mine.length && !!currency,
         {
           required: true,
-          href: "factory",
+          href: "supplier",
         },
       ),
       check("readyOn", "Ready date", readyOn ? paperDateText(readyOn) : "not set", !!readyOn, { fix: "readyOn" }),

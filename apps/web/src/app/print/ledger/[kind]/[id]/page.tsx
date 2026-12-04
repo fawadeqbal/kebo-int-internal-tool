@@ -7,7 +7,7 @@ import type { LedgerStatement } from "@/lib/types-ledger";
 import { PaperSheet } from "@/components/print/paper";
 import { PrintToolbar } from "@/components/print/toolbar";
 import { backTo } from "@/components/print/data";
-import { PARTY_PATH } from "@/components/ledger/ledger-parts";
+import { PARTY_PATH } from "@/features/ledger/components/ledger-parts";
 import { UUID } from "@/lib/ids";
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -24,7 +24,9 @@ function queryOf(sp: Query) {
   } as Record<string, string>;
 }
 
-async function getStatement(kind: string, id: string, sp: Query) {
+async function getStatement(asked: string, id: string, sp: Query) {
+  // "factory": a link from before R3 of the rename.
+  const kind = asked === "factory" ? "supplier" : asked;
   if (!LEDGER_PARTY_KINDS.includes(kind as LedgerPartyKind) || !UUID.test(id)) notFound();
   const q = queryOf(sp);
   return load(() =>
@@ -55,7 +57,8 @@ export default async function StatementPrint({
   params: Promise<{ kind: string; id: string }>;
   searchParams: Promise<Query>;
 }) {
-  const [{ kind, id }, sp] = await Promise.all([params, searchParams]);
+  const [{ kind: asked, id }, sp] = await Promise.all([params, searchParams]);
+  const kind = asked === "factory" ? "supplier" : asked;
   const s = await getStatement(kind, id, sp);
   const q = new URLSearchParams(queryOf(sp));
   return (

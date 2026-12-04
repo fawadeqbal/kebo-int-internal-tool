@@ -1,22 +1,22 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { can, dayMonth, DELIVERY_CONDITION_LABEL, SAT_RESULT_LABEL, WARRANTY_FROM_LABEL, warrantyDates } from "@kebo/shared";
+import { can, DELIVERY_CONDITION_LABEL, SAT_RESULT_LABEL, WARRANTY_FROM_LABEL, warrantyDates } from "@kebo/shared";
 import { Badge, RULES, linkClass, cn } from "@kebo/ui";
-import { orderPeopleOf } from "@/lib/order-data";
-import { date } from "@/lib/format";
+import { orderPeopleOf } from "@/features/orders/data";
+import { date, dayMonth } from "@/lib/format";
 import { editsOf } from "@/lib/edit-data";
 import { optional } from "@/components/print/data";
-import { OrderPage } from "@/components/order-sections/order-side";
-import { EmptySection, Section } from "@/components/order-sections/section";
-import { SectionFiles } from "@/components/order-sections/section-files";
-import { FieldsWindow } from "@/components/order-sections/fields-window";
-import { AllDeliveredWindow, ClaimAddWindow, ClaimsTable, SatSignWindow } from "@/components/order-sections/delivery-windows";
-import { OrderLinesEditor, OrderLinesView } from "@/components/orders/order-lines";
-import { PanelButton } from "@/components/orders/step-view";
-import { SatEdit } from "@/components/orders/view-panels";
-import { addClaimAction, satAction, updateClaimAction } from "../../flow-actions";
-import { fieldsAction, lightAction } from "../../light-actions";
-import { stageData } from "../stage-data";
+import { OrderPage } from "@/features/orders/sections/order-side";
+import { EmptySection, Section } from "@/components/sections/section";
+import { SectionFiles } from "@/components/sections/section-files";
+import { FieldsWindow } from "@/features/orders/sections/fields-window";
+import { AllDeliveredWindow, ClaimAddWindow, ClaimsTable, SatSignWindow } from "@/features/orders/sections/delivery-windows";
+import { OrderLinesEditor, OrderLinesView } from "@/features/orders/components/order-lines";
+import { PanelButton } from "@/components/sections/step-view";
+import { SatEdit } from "@/features/orders/components/view-panels";
+import { addClaimAction, satAction, updateClaimAction } from "@/features/orders/flow-actions";
+import { fieldsAction, lightAction } from "@/features/orders/light-actions";
+import { stageData } from "@/features/orders/stage-data";
 import { orderTitle } from "@/lib/titles";
 
 export const generateMetadata = orderTitle("Delivery and SAT");
@@ -38,7 +38,7 @@ export default async function OrderDelivery({ params }: { params: Promise<{ id: 
   const canEdit = can(me, "delivery.manage") && d.open;
   const goodsLines = o.lines.filter((l) => l.type === "goods");
   const delivered = goodsLines.filter((l) => Number(l.delivered?.qty) >= Number(l.quantity)).length;
-  const open = dv.claims.filter((c) => c.status === "open" || c.status === "with_factory").length;
+  const open = dv.claims.filter((c) => c.status === "open" || c.status === "with_supplier").length;
   // The warranty (design "terms that travel"): as agreed with the customer, counted from the moment agreed; one
   // typed here before (an older order) stays as it was, from the SAT day or, without a SAT, the delivery day.
   // The rule itself is the shared one (warrantyDates), so every screen and paper counts it the same way.

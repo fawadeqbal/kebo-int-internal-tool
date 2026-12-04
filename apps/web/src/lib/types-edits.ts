@@ -1,5 +1,5 @@
 /** The records whose cards count their edits (GET /edits). */
-export type EditRecordType = "inquiry" | "factory_quote" | "quotation" | "order" | "customer" | "factory";
+export type EditRecordType = "inquiry" | "supplier_quote" | "quotation" | "order" | "customer" | "supplier";
 
 /** Which card of which record: where an edit is counted. */
 export interface EditRef {

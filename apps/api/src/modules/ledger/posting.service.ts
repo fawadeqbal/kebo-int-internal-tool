@@ -94,7 +94,7 @@ const key = (r: {
   moneyAccountId?: string | null;
 }) => [r.account, r.currency, r.orderId ?? "", r.customerId ?? "", r.supplierId ?? "", r.userId ?? "", r.moneyAccountId ?? ""].join("|");
 
-const isFx = (sourceType: string) => sourceType === "fx_order" || sourceType === "fx_factory";
+const isFx = (sourceType: string) => sourceType === "fx_order" || sourceType === "fx_supplier";
 /** The lines a comparison looks at: not the exchange-difference line that only balances a posting in the main currency. */
 const primary = (sourceType: string, account: string) => isFx(sourceType) || account !== "fx_diff";
 
@@ -107,7 +107,7 @@ const SOURCE_ORDER: Record<LedgerSource, number> = {
   expense: 5,
   account: 7,
   fx_order: 8,
-  fx_factory: 8,
+  fx_supplier: 8,
 };
 
 /**
@@ -370,7 +370,7 @@ export class LedgerPosting {
                 ref: `FP-${po.refNo.replace(/^[A-Za-z]+-/, "")}-${rank.get(p.id) ?? 1}`,
                 kind: p.kind as PaymentKind,
                 order: orderOf(po),
-                factory: m.party!,
+                supplier: m.party!,
                 amountMinor: decimalToMinor(m.amount),
                 currency: m.currency,
                 rate: Number(m.rate),
@@ -588,7 +588,7 @@ export class LedgerPosting {
         tx.$queryRaw<{ orderId: string; account: string; currency: string; minor: string; base: string; n: number; last: Date | null }[]>`
           select order_id as "orderId", account, currency, sum(debit - credit)::text as minor, sum(debit_base - credit_base)::text as base, count(*)::int as n, max(date) as last
             from ledger_entries
-           where order_id = any(${orderIdsF}::uuid[]) and account like 'factory:%' and source_type <> 'fx_factory'
+           where order_id = any(${orderIdsF}::uuid[]) and account like 'supplier:%' and source_type <> 'fx_supplier'
            group by 1, 2, 3`,
         tx.$queryRaw<{ sourceId: string; ref: string }[]>`
           select distinct on (source_id) source_id as "sourceId", ref from ledger_entries
@@ -596,7 +596,7 @@ export class LedgerPosting {
            order by source_id, entry_no desc`,
       ]);
       const ordersById = new Map(orders.map((o) => [o.id, o]));
-      const sumOf = new Map(sums.map((s) => [`${s.orderId}:${s.account.slice("factory:".length)}:${s.currency}`, s]));
+      const sumOf = new Map(sums.map((s) => [`${s.orderId}:${s.account.slice("supplier:".length)}:${s.currency}`, s]));
       const refOf = new Map(refs.map((r) => [r.sourceId, r.ref]));
       for (const [orderId, supplierId, currency] of parts) {
         const o = ordersById.get(orderId);
@@ -604,10 +604,10 @@ export class LedgerPosting {
         const s = sumOf.get(`${orderId}:${supplierId}:${currency}`);
         out.push(
           fxPlan(
-            "fx_factory",
+            "fx_supplier",
             `${orderId}:${supplierId}:${currency}`,
             {
-              account: ledgerAccount.factory(supplierId),
+              account: ledgerAccount.supplier(supplierId),
               currency,
               dims: { orderId, customerId: o.customerId, supplierId, userId: null },
               ref: refOf.get(`${orderId}:${supplierId}`) ?? o.refNo,
@@ -680,7 +680,7 @@ export class LedgerPosting {
       for (const r of rows) {
         const a = parseLedgerAccount(r.account);
         if (a.kind === "customer" && r.orderId) touched.orders.add(r.orderId);
-        if (a.kind === "factory" && r.orderId && a.id) touched.supplierParts.add(`${r.orderId}:${a.id}:${r.currency}`);
+        if (a.kind === "supplier" && r.orderId && a.id) touched.supplierParts.add(`${r.orderId}:${a.id}:${r.currency}`);
         if (r.moneyAccountId) touched.accounts.add(r.moneyAccountId);
       }
     };
@@ -951,7 +951,7 @@ export class LedgerPosting {
   async allRefs(db: Db): Promise<LedgerRef[]> {
     const rows = await db.$queryRaw<{ type: LedgerSource; id: string; day: Date }[]>`
       select 'order' as type, id::text, ordered_on as day from orders
-      union all select 'purchase_order', o.id::text || ':' || l.factory_id::text, min(o.ordered_on) from orders o join order_lines l on l.order_id = o.id where l.factory_id is not null group by 1, 2
+      union all select 'purchase_order', o.id::text || ':' || l.supplier_id::text, min(o.ordered_on) from orders o join order_lines l on l.order_id = o.id where l.supplier_id is not null group by 1, 2
       union all select 'movement', id::text, value_date from money_movements
       union all select 'allocation', a.id::text, a."on" from allocations a join money_movements m on m.id = a.movement_id
        where a.later or (a.voided_at is not null and m.voided_at is null)

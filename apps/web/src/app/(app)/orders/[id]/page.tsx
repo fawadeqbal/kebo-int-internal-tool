@@ -5,24 +5,24 @@ import { CheckCircle2 } from "lucide-react";
 import { can, ITEM_WHERE_TONE, itemWhere, PAPER, PAYMENT_ROUTE_LABEL, type Tone } from "@kebo/shared";
 import { Badge, cn, Notice, linkClass, Dash } from "@kebo/ui";
 import { requireUser } from "@/lib/session";
-import { orderFilesOf, orderFlowOf, orderMoneyOf, orderOf } from "@/lib/order-data";
+import { orderFilesOf, orderFlowOf, orderMoneyOf, orderOf } from "@/features/orders/data";
 import { orderName } from "@/lib/titles";
 import { date, dayMonth, money, qty } from "@/lib/format";
 import { optional } from "@/components/print/data";
-import { today } from "@/components/orders/today";
-import { keyDates } from "@/components/orders/order-facts";
+import { today } from "@/lib/today";
+import { keyDates } from "@/features/orders/components/order-facts";
 import { BoxFacts, RecordBox } from "@/components/common/record-box";
 import { ItemsBox, type ItemsPhoneRow } from "@/components/records/items-box";
 import { PaperFacts, PaperLayout } from "@/components/records/paper-boxes";
 import { SheetFact, SheetPart } from "@/components/records/phone-items";
 import { Totals } from "@/components/records/totals";
 import type { LineColumn, LineRow } from "@/components/lines/line-table";
-import { SectionFiles } from "@/components/order-sections/section-files";
-import { AgreedWindow, OrderWindow } from "@/components/order-sections/overview-windows";
-import { shipByNote } from "@/components/order-sections/agreed";
+import { SectionFiles } from "@/components/sections/section-files";
+import { AgreedWindow, OrderWindow } from "@/features/orders/sections/overview-windows";
+import { shipByNote } from "@/features/orders/sections/agreed";
 import type { OrderLineView, OrderView } from "@/lib/types-orders";
 import type { OrderMoney } from "@/lib/types-money";
-import { agreedAction, detailsAction } from "../actions";
+import { agreedAction, detailsAction } from "@/features/orders/actions";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
@@ -171,7 +171,7 @@ export default async function OrderOverview({ params }: { params: Promise<{ id: 
   const a = o.agreed ?? null;
   const q = o.quotation;
   const from = q ? `${q.refNo} R${q.number}` : null;
-  const poSent = !!flow?.factory.orderedOn || o.word !== "Confirmed";
+  const poSent = !!flow?.supplier.orderedOn || o.word !== "Confirmed";
   const route = m?.route.route ?? flow?.payment.route ?? null;
   const payLine = m
     ? [route ? PAYMENT_ROUTE_LABEL[route] : "How they pay: not decided yet", ...m.plan.items.map((i) => `${i.label}${i.status === "paid" ? ", paid" : ""}`)].join(" · ")

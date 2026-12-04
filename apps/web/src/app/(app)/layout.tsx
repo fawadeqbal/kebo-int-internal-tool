@@ -6,7 +6,7 @@ import { api } from "@/lib/api";
 import { getCompany, requireUser, timeStyleOf } from "@/lib/session";
 import { Notice, linkClass, cn } from "@kebo/ui";
 import { FeaturesProvider } from "@/components/common/features";
-import { leaveCompanyAction } from "@/app/platform/actions";
+import { leaveCompanyAction } from "@/lib/auth-actions";
 import { demoMode } from "@/lib/demo";
 import { AppShell, type NewItem } from "@/components/shell/nav";
 import { buildModules, FOLD_COOKIE, MODULE_PAGES, OPEN_COOKIE, type ModuleKey } from "@/lib/nav";
@@ -76,7 +76,7 @@ export default async function AppLayout({ children, window: win }: { children: R
   const newItems: NewItem[] = [
     has("inquiries.create") && { href: "/inquiries?panel=new-inquiry", label: "Inquiry" },
     has("customers.manage") && { href: "/customers?panel=new-customer", label: "Customer" },
-    has("sourcing.manage") && { href: "/suppliers?panel=new-factory", label: "Supplier" },
+    has("sourcing.manage") && { href: "/suppliers?panel=new-supplier", label: "Supplier" },
     has("payments.record") && { href: "/payments/new", label: "Payment received" },
     has("expenses.manage") && feature("expenses") && { href: "/payments/new?kind=expense", label: "Expense" },
   ].filter((x): x is NewItem => !!x);

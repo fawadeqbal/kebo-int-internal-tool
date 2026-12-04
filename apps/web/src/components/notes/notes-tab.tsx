@@ -1,7 +1,7 @@
 import { NOTE_KIND_LABEL, type NoteKind } from "@kebo/shared";
 import { Avatar, Badge, Card, CardHeader, EmptyLine } from "@kebo/ui";
 import { Plus } from "lucide-react";
-import { PanelButton } from "@/components/orders/step-view";
+import { PanelButton } from "@/components/sections/step-view";
 import { date, companyToday } from "@/lib/format";
 import type { ActionState } from "@/lib/actions";
 import type { Note } from "@/lib/types-notes";

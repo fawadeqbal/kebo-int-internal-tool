@@ -2,7 +2,7 @@ import { Card, CardBody, CardHeader, Notice, linkClass, cn, capsClass } from "@k
 import { api } from "@/lib/api";
 import { date } from "@/lib/format";
 import { AddressEdit } from "./form";
-import type { AddressView } from "./types";
+import type { AddressView } from "@/features/settings/address-types";
 
 /** The company's own address (<short name>.<BASE_DOMAIN>), and changing it. */
 export async function AddressCard({ sendsTo }: { /** The company's own domain, while it is connected: this address sends people on to it. */ sendsTo?: string | null }) {

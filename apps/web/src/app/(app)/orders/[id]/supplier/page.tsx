@@ -4,31 +4,31 @@ import { Mail, Printer } from "lucide-react";
 import { can, PAYMENT_METHOD_LABEL, WARRANTY_FROM_LABEL } from "@kebo/shared";
 import { ButtonLink, RefCode, RULES, linkClass, cn, Dash } from "@kebo/ui";
 import { getSettings } from "@/lib/loaders";
-import { orderMoneyOf, orderPeopleOf, orderPurchaseOrdersOf } from "@/lib/order-data";
+import { orderMoneyOf, orderPeopleOf, orderPurchaseOrdersOf } from "@/features/orders/data";
 import { optional } from "@/components/print/data";
 import { date, dayMonth, money, plural } from "@/lib/format";
-import { OrderPage } from "@/components/order-sections/order-side";
-import { EmptySection, Section } from "@/components/order-sections/section";
-import { SectionFiles } from "@/components/order-sections/section-files";
+import { OrderPage } from "@/features/orders/sections/order-side";
+import { EmptySection, Section } from "@/components/sections/section";
+import { SectionFiles } from "@/components/sections/section-files";
 import {
   ChangeSupplierPaymentWindow,
   SupplierAgreedWindow,
   SupplierOrderWindow,
   PaySupplierWindow,
-} from "@/components/order-sections/supplier-windows";
+} from "@/components/money/supplier-windows";
 import { BoxFacts } from "@/components/common/record-box";
-import { SendForm, type PurchaseOrderView } from "@/components/orders/purchase-order-card";
-import { OrderLinesView } from "@/components/orders/order-lines";
-import { PanelButton } from "@/components/orders/step-view";
-import { SupplierPlanWindow } from "@/components/money/plan-editor";
-import { CustomerMoneyLine, SupplierPlanTable, supplierPlanWords, theirInvoices } from "@/components/order-sections/supplier-plan";
-import { PaymentsList } from "@/components/order-sections/payments-list";
-import { ROW_LINK } from "@/components/order-sections/section-window";
-import { supplierPaymentAction, supplierPlanAction, removePaymentFileAction, voidSupplierPaymentAction } from "../../../money/actions";
-import { sendPurchaseOrderAction } from "../../flow-actions";
-import { supplierTermsAction } from "../../actions";
-import { fieldsAction } from "../../light-actions";
-import { stageData } from "../stage-data";
+import { SendForm, type PurchaseOrderView } from "@/features/orders/components/purchase-order-card";
+import { OrderLinesView } from "@/features/orders/components/order-lines";
+import { PanelButton } from "@/components/sections/step-view";
+import { SupplierPlanWindow } from "@/features/orders/components/plan-editor";
+import { CustomerMoneyLine, SupplierPlanTable, supplierPlanWords, theirInvoices } from "@/components/money/supplier-plan";
+import { PaymentsList } from "@/features/orders/sections/payments-list";
+import { ROW_LINK } from "@/components/sections/section-window";
+import { supplierPaymentAction, supplierPlanAction, removePaymentFileAction, voidSupplierPaymentAction } from "@/lib/money-actions";
+import { sendPurchaseOrderAction } from "@/features/orders/flow-actions";
+import { supplierTermsAction } from "@/features/orders/actions";
+import { fieldsAction } from "@/features/orders/light-actions";
+import { stageData } from "@/features/orders/stage-data";
 import { orderTitle } from "@/lib/titles";
 import { BoxNote } from "@/components/common/record-box";
 
@@ -42,7 +42,7 @@ export const generateMetadata = orderTitle("Purchase order");
  */
 export default async function OrderSupplier({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const d = await stageData(id, "factory");
+  const d = await stageData(id, "supplier");
   const { me, o, flow, now, defaults } = d;
   const seesMoney = can(me, "sourcing.manage");
   const [m, pos, people, settings] = await Promise.all([
@@ -55,8 +55,8 @@ export default async function OrderSupplier({ params }: { params: Promise<{ id: 
   const fx = { main: settings.sales.currency, rates: settings.sales.exchangeRates };
   const owing = m.suppliers?.rows.filter((r) => Number(r.toPay) > 0) ?? [];
   const canPay = !!m.suppliers?.canRecord && owing.length > 0 && o.status !== "cancelled";
-  const orderedOn = flow?.factory.orderedOn ?? null;
-  const orderNo = flow?.factory.orderNo ?? null;
+  const orderedOn = flow?.supplier.orderedOn ?? null;
+  const orderNo = flow?.supplier.orderNo ?? null;
   const basis = defaults.priceBasis
     ? `${defaults.priceBasis.basis}${defaults.priceBasis.place ? ` ${defaults.priceBasis.place}` : ""}`
     : null;
@@ -87,7 +87,7 @@ export default async function OrderSupplier({ params }: { params: Promise<{ id: 
     for (const x of xs) by.set(x.currency, (by.get(x.currency) ?? 0) + Number(x.amount));
     return by.size ? [...by].map(([cur, v]) => money(v.toFixed(2), cur)).join(" + ") : money(0, plans[0]?.currency ?? o.currency);
   };
-  const sub = `${o.refNo} · ${(flow?.factory.suppliers ?? []).map((f) => f.name).join(", ") || "the supplier"}`;
+  const sub = `${o.refNo} · ${(flow?.supplier.suppliers ?? []).map((f) => f.name).join(", ") || "the supplier"}`;
   const pay = (
     label: string,
     main: boolean,
@@ -101,7 +101,7 @@ export default async function OrderSupplier({ params }: { params: Promise<{ id: 
         main={main}
         sub={sub}
         action={supplierPaymentAction.bind(null, o.id, null, null)}
-        factories={owing}
+        suppliers={owing}
         people={people ?? []}
         orderCurrency={o.currency}
         fx={fx}
@@ -162,7 +162,7 @@ export default async function OrderSupplier({ params }: { params: Promise<{ id: 
     return (
       <Section
         key={`agreed-${po.id}`}
-        id={many ? undefined : "factory-agreed"}
+        id={many ? undefined : "supplier-agreed"}
         title={many ? `Agreed with the supplier · ${po.supplier.name}` : "Agreed with the supplier"}
         actions={
           <>
@@ -349,7 +349,7 @@ export default async function OrderSupplier({ params }: { params: Promise<{ id: 
                   <SupplierOrderWindow
                     orderId={o.id}
                     sub={`${po.number} · ${po.supplier.name}`}
-                    action={fieldsAction.bind(null, o.id, "factory")}
+                    action={fieldsAction.bind(null, o.id, "supplier")}
                     today={now}
                     orderNo={orderNo}
                     orderedOn={orderedOn}
@@ -400,7 +400,7 @@ export default async function OrderSupplier({ params }: { params: Promise<{ id: 
 
       {priced.length > 0 && (
         <Section title="Items to the supplier" state={`${priced.length} item${priced.length === 1 ? "" : "s"}`}>
-          <OrderLinesView set="factory" lines={priced} label={`${o.refNo} · items to the supplier`} />
+          <OrderLinesView set="supplier" lines={priced} label={`${o.refNo} · items to the supplier`} />
         </Section>
       )}
 
@@ -456,7 +456,7 @@ export default async function OrderSupplier({ params }: { params: Promise<{ id: 
             title="Payments made"
             state={`${live.length} payment${live.length === 1 ? "" : "s"}`}
             actions={payAny}
-            files={<SectionFiles orderId={o.id} section="factory_payments" canAdd={false} />}
+            files={<SectionFiles orderId={o.id} section="supplier_payments" canAdd={false} />}
           >
             <PaymentsList
               name="Payments made"
@@ -486,7 +486,7 @@ export default async function OrderSupplier({ params }: { params: Promise<{ id: 
                         save={supplierPaymentAction.bind(null, o.id, x.id, x.updatedAt)}
                         remove={voidSupplierPaymentAction.bind(null, o.id, x.id)}
                         removeFile={removePaymentFileAction.bind(null, "out", x.id, o.id)}
-                        factories={m.suppliers!.rows}
+                        suppliers={m.suppliers!.rows}
                         people={people ?? []}
                         orderCurrency={o.currency}
                         fx={fx}

@@ -21,7 +21,7 @@ import type { AuditRow, CustomerRow, SupplierRow } from "./types-people";
 import type { CashBook, ExpenseList, Payable } from "./types-money";
 import type { Receivables } from "./types-insights";
 import type { LedgerListRow, LedgerParty } from "./types-ledger";
-import { insightsSheets } from "./insights-data";
+import { insightsSheets } from "@/features/reports/data";
 import { UUID } from "@/lib/ids";
 import { PURCHASE_ORDER_STATUS } from "@/lib/purchase-orders";
 import { dateIn, formatTime } from "@kebo/utils";
@@ -367,7 +367,9 @@ async function ledger(q: Q): Promise<SheetSpec> {
 
 /** One customer's, supplier's or person's ledger: opening, every row with the balance after it, closing. */
 async function ledgerParty(q: Q): Promise<SheetSpec> {
-  const kind = q.kind === "customer" || q.kind === "factory" || q.kind === "staff" ? q.kind : null;
+  // "factory": a link from before R3 of the rename.
+  const asked = q.kind === "factory" ? "supplier" : q.kind;
+  const kind = asked === "customer" || asked === "supplier" || asked === "staff" ? asked : null;
   if (!kind || !q.id || !UUID_RE.test(q.id)) throw new ExportNotFound();
   const p = await api.get<LedgerParty>(`/ledger/parties/${kind}/${q.id}`, { from: okDay(q.from), to: okDay(q.to), onlyOpen: q.open === "1" ? "true" : undefined });
   const multi = p.currencies.length > 1;
@@ -385,7 +387,7 @@ async function ledgerParty(q: Q): Promise<SheetSpec> {
 
 const CASH_KIND: Record<string, string> = {
   in: "Money in",
-  factory: "Paid to supplier",
+  supplier: "Paid to supplier",
   expense: "Expense",
   transfer_out: "Transfer out",
   transfer_in: "Transfer in",
@@ -772,6 +774,8 @@ export const EXPORTS = {
   inquiries: deals,
   orders,
   customers,
+  suppliers,
+  /** The same, from a link of before step C of the rename. */
   factories: suppliers,
   receivables,
   payables,
@@ -782,6 +786,8 @@ export const EXPORTS = {
   report,
   insights: insightsSheets,
   quotation,
+  "supplier-list": supplierList,
+  /** The same, from a link of before step C of the rename. */
   "factory-list": supplierList,
   ledger,
   "ledger-party": ledgerParty,

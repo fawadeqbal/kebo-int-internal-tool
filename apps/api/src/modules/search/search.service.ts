@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { formatMinor, toMinor } from "@kebo/money";
-import { isCustomer, isSupplier, type Prisma } from "@kebo/database";
+import { fromDbDate, isCustomer, isSupplier, type Prisma } from "@kebo/database";
+import { formatDayMonth, type ISODate } from "@kebo/utils";
 import {
   can,
   INQUIRY_STAGE_LABEL,
@@ -24,6 +25,7 @@ import { orderAccess } from "../../common/auth/order-access";
 import { inquiryAccess } from "../inquiries/inquiries.service";
 import { customerAccess } from "../parties/customers.service";
 import { TreasuryService } from "../treasury/treasury.service";
+import { Clock } from "../../common/time/clock.service";
 
 type Group = SearchResult["groups"][number];
 const like = (v: string) => ({ contains: v, mode: "insensitive" as const });
@@ -37,8 +39,7 @@ const countryName = (code: string | null) => {
     return code;
   }
 };
-/** "13 Nov": a day as a result's line says it. */
-const dayMonth = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+/** A result's line: its parts that have something, with " · " between. */
 const line = (...parts: (string | null | undefined | false)[]) => parts.filter(Boolean).join(" · ");
 
 /** The best first: the words found whole, then at the start, then anywhere; ties keep the list's order. */
@@ -57,7 +58,7 @@ function best<T>(rows: T[], term: string, text: (r: T) => string[]): T[] {
 const PAPER_TAB: Record<string, string> = {
   ...Object.fromEntries(Object.entries(PAPER_PREFIX).map(([kind, prefix]) => [prefix, PAPER_STEP[kind as PaperKind]])),
   // A supplier payment's number (FP-2026-0004-1) and the packing list (PL-2026-0004).
-  FP: "factory",
+  FP: "supplier",
   PL: "packing",
 };
 
@@ -72,7 +73,13 @@ export class SearchService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly treasury: TreasuryService,
+    private readonly clock: Clock,
   ) {}
+
+  /** A day as the company writes it ("05 Dec", "05/12"): a moment in its time zone, a stored day as it is. */
+  private day(d: Date | ISODate): string {
+    return formatDayMonth(d, this.clock.style);
+  }
 
   async find(user: SessionUser, q: SearchQuery): Promise<SearchResult> {
     const term = q.q.trim();
@@ -223,7 +230,7 @@ export class SearchService {
           id: r.id,
           title: r.title,
           ref: r.refNo,
-          sub: line(r.customer?.name, `came ${dayMonth(r.createdAt)}`),
+          sub: line(r.customer?.name, `came ${this.day(r.createdAt)}`),
           badge: r.onHold && r.stage !== "won" && r.stage !== "lost" ? { label: "On hold", tone: "neutral" } : { label: INQUIRY_STAGE_LABEL[r.stage], tone: INQUIRY_STAGE_TONE[r.stage] },
           href: `/inquiries/${r.id}`,
         })),
@@ -267,7 +274,7 @@ export class SearchService {
             id: r.id,
             title: r.inquiry.title,
             ref: `${r.refNo} R${rev.number}`,
-            sub: line(r.inquiry.customer?.name, rev.sentOn ? `sent ${dayMonth(rev.sentOn)}` : null),
+            sub: line(r.inquiry.customer?.name, rev.sentOn ? `sent ${this.day(fromDbDate(rev.sentOn))}` : null),
             badge: { label: REVISION_STATUS_LABEL[rev.status], tone: REVISION_STATUS_TONE[rev.status] },
             href: `/inquiries/${r.inquiryId}/quotation`,
           };
@@ -353,7 +360,7 @@ export class SearchService {
           title: r.supplier.name,
           ref: r.number,
           sub: line(`for ${r.order.refNo}`, r.order.customer.name),
-          badge: r.sentOn ? { label: `Sent ${dayMonth(r.sentOn)}`, tone: "ok" } : { label: "Not sent", tone: "neutral" },
+          badge: r.sentOn ? { label: `Sent ${this.day(fromDbDate(r.sentOn))}`, tone: "ok" } : { label: "Not sent", tone: "neutral" },
           href: `/operations/purchase-orders/${r.orderId}/${r.supplierId}`,
         })),
     };
@@ -372,7 +379,7 @@ export class SearchService {
         // What it was and who: "USD 3,000.00 from Gulf Foods"; its number apart, then the day and what for.
         title: line(formatMinor(toMinor(r.amount), r.currency), r.party ? `${r.direction === "in" ? "from" : "to"} ${r.party.label}` : null),
         ref: r.number,
-        sub: line(dayMonth(new Date(`${r.on}T00:00:00Z`)), r.what),
+        sub: line(this.day(r.on), r.what),
         badge: r.status === "void" ? { label: "Removed", tone: "neutral" } : r.status === "to_verify" ? { label: "To verify", tone: "warn" } : null,
         href: `/payments/${r.kind}/${r.id}`,
       })),
@@ -415,6 +422,6 @@ export class SearchService {
     if (order.refNo.toUpperCase() === `${prefix}-${tail}`) return { kind: "orders", label: order.refNo, href: `/orders/${order.id}` };
     const tab = PAPER_TAB[prefix!];
     if (!tab) return null;
-    return { kind: tab === "factory" && prefix === "FP" ? "payments" : "orders", label: t, href: `/orders/${order.id}/${orderTabPath(tab)}` };
+    return { kind: tab === "supplier" && prefix === "FP" ? "payments" : "orders", label: t, href: `/orders/${order.id}/${orderTabPath(tab)}` };
   }
 }

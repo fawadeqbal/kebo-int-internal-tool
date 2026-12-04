@@ -28,8 +28,8 @@ import type { ActionState } from "@/lib/actions";
 import type { AttachTarget, OrderFile } from "@/lib/types-files";
 import { useFileViewer, type ViewFile } from "@/components/files/viewer";
 import { EmailPanel, ShareNow, type Outgoing, type Recipient } from "@/components/send/send";
-import { emailOutAction, noteSentAction, noteSharedAction } from "@/app/(app)/send-actions";
-import { fileAttachAction, fileRemoveAction, fileUpdateAction } from "@/app/(app)/orders/files-actions";
+import { emailOutAction, noteSentAction, noteSharedAction } from "@/lib/send-actions";
+import { fileAttachAction, fileRemoveAction, fileUpdateAction } from "@/lib/file-actions";
 import { bodyOf } from "@/lib/quiet";
 
 /* ---------------------------------------------------------------- helpers */
@@ -554,7 +554,7 @@ function FileDialog({ dialog, n, tools, onClose }: { dialog: Dialog; n: number; 
           {error && <Notice tone="bad">{error}</Notice>}
           <Field label="Kind" htmlFor={`${id}-k`}>
             <Select id={`${id}-k`} name="kind" defaultValue={f.kind ?? "other"}>
-              {ATTACHMENT_KINDS.filter((k) => k !== "factory_quote").map((k) => (
+              {ATTACHMENT_KINDS.filter((k) => k !== "supplier_quote").map((k) => (
                 <option key={k} value={k}>
                   {ATTACHMENT_KIND_LABEL[k]}
                 </option>

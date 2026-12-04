@@ -3,10 +3,10 @@ import { redirect } from "next/navigation";
 import { api, ApiError } from "@/lib/api";
 import type { Me } from "@/lib/session";
 import type { TwoStepStatus } from "@/lib/types-people";
-import { confirmTwoStepAction, newRecoveryCodesAction, startTwoStepAction, turnOffTwoStepAction } from "@/app/(app)/account/actions";
-import { TwoStepPanel } from "@/app/(app)/account/forms";
-import { logoutAction } from "../actions";
-import { AuthShell } from "../auth-shell";
+import { confirmTwoStepAction, newRecoveryCodesAction, startTwoStepAction, turnOffTwoStepAction } from "@/lib/two-step-actions";
+import { TwoStepPanel } from "@/components/auth/two-step-panel";
+import { logoutAction } from "@/lib/auth-actions";
+import { AuthShell } from "@/components/auth/auth-shell";
 import { linkClass, cn } from "@kebo/ui";
 
 export const metadata = { title: "Set up two-step sign-in" };

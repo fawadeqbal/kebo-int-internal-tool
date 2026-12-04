@@ -64,13 +64,13 @@ describe("one of each", () => {
     // The customer and the supplier pickers draw the one Picker; a long list to choose from (a country, a port) is
     // the one TypeToPick. No other box is a combobox, and no country is a plain select of 130 choices.
     const combos = found(/role="combobox"/g);
-    expect(combos.filter((f) => /customer-picker|factory-quote-form|country-select/.test(f))).toEqual([]);
+    expect(combos.filter((f) => /customer-picker|supplier-quote-form|country-select/.test(f))).toEqual([]);
     expect(combos.filter((f) => /type-to-pick\.tsx:/.test(f))).toHaveLength(1);
     expect(found(/COUNTRIES\.map\(\(\[code, name\]\) => \(\s*<option/g)).toEqual([]);
   });
 
   it("one main button: windows and their adds never use the strong one (it is the page's one big button)", () => {
-    const inWindows = /components\/(orders\/step-view|edits\/batch-lines|common\/dialog|common\/filter-card|lines\/line-table|deals\/offer-work)\.tsx$/;
+    const inWindows = /(components\/sections\/step-view|features\/deals\/components\/offer-work|components\/(edits\/batch-lines|common\/dialog|common\/filter-card|lines\/(?:line-table|line-grid|line-phone|line-pieces|use-line-table)))\.tsx$/;
     expect(SOURCES.filter((s) => inWindows.test(s.file) && /variant="strong"/.test(s.text)).map((s) => s.file)).toEqual([]);
   });
 
@@ -171,7 +171,7 @@ describe("one of each", () => {
 
   it("one record body: every record's panel is RecordBody's 320, no hand-typed page grid, no second RecordFrame", () => {
     // Left on purpose: a report's own side (charts) and a role's access map, which takes its panel only from 1280.
-    const own = ["insights/report-page.tsx", "access/roles/[key]/page.tsx"];
+    const own = ["reports/components/report-page.tsx", "access/roles/[key]/page.tsx"];
     expect(found(/grid-cols-\[minmax\(0,1fr\)_\d+px\]/g).filter((m) => !m.includes("rules.ts") && !own.some((o) => m.includes(o)))).toEqual([]);
     expect(found(/export function RecordFrame\(/g)).toHaveLength(1);
     expect(found(/withSheetPanel|SIDE_COLUMNS/g)).toEqual([]);
@@ -217,7 +217,7 @@ describe("one of each", () => {
   });
 
   it("lists draw the one table and phone rows; a list inside a record is TabList", () => {
-    for (const f of ["components/security/sign-in-list.tsx", "components/security/session-list.tsx", "(app)/notifications/page.tsx"]) {
+    for (const f of ["features/access/components/sign-in-list.tsx", "features/access/components/session-list.tsx", "(app)/notifications/page.tsx"]) {
       const src = SOURCES.find(({ file }) => file.endsWith(f))!;
       expect(src.text, f).toMatch(/<(Table|DataTable)\b/);
       expect(src.text, f).toMatch(/<PhoneList\b/);
@@ -233,7 +233,7 @@ describe("one of each", () => {
   });
 
   it("no second copy of a shared piece: one window opener, one password form, no hand-made menu counts", () => {
-    expect(found(/export function PanelButton\(/g).filter((m) => !m.includes("orders/step-view.tsx"))).toEqual([]);
+    expect(found(/export function PanelButton\(/g).filter((m) => !m.includes("components/sections/step-view.tsx"))).toEqual([]);
     expect(found(/export function PasswordForm\(/g)).toHaveLength(1);
     expect(found(/<span className="[^"]*rounded-full bg-warn-soft px-1\.5/g)).toEqual([]);
     expect(found(/<button[^>]*className="[^"]*rounded-(?:lg|xl)[^"]*(?:border border-line-strong|bg-action-solid)/g)).toEqual([]);
@@ -274,7 +274,7 @@ describe("one of each", () => {
     expect(found(/block h-full rounded-lg border border-line px-3 py-2\.5/g)).toEqual([]);
     // The ledger's ageing and the roles' figures are the facts line; no hand-made grid of tiles.
     expect(found(/<div className="grid grid-cols-2 gap-3 lg:grid-cols-4">\s*<StatTile/g)).toEqual([]);
-    expect(SOURCES.find((f) => f.file.endsWith("ledger/ledger-parts.tsx"))?.text).toContain("<FactsLine");
+    expect(SOURCES.find((f) => f.file.endsWith("ledger/components/ledger-parts.tsx"))?.text).toContain("<FactsLine");
     // Details: label at the left (DetailsCard, DetailList, BoxFacts), not a "label above value" grid.
     expect(found(/<dt className="text-xs text-muted">/g).filter((f) => f.includes("common/record.tsx") || f.includes("primitives.tsx"))).toEqual([]);
     // One board: the orders board draws the shared Board (no dashed "Nothing here").
@@ -314,8 +314,11 @@ describe("one of each", () => {
     expect(SOURCES.find((f) => f.file.endsWith("records/record-frame.tsx"))?.text).toContain("<SideSheet");
     expect(found(/export function RecordNav\b/g)).toEqual([]);
     // The money lists have their phone rows (or phone-sized columns).
-    for (const f of ["finance/ledger/page.tsx", "finance/sections.tsx", "access/roles/page.tsx", "customers/[id]/money/page.tsx", "suppliers/[id]/costs/page.tsx"])
+    for (const f of ["finance/ledger/page.tsx", "money/components/treasury.tsx", "access/roles/page.tsx", "components/money/statement-table.tsx"])
       expect(SOURCES.find((s) => s.file.endsWith(f))?.text, f).toContain("<PhoneList");
+    // A customer's and a supplier's statement are the one statement table.
+    for (const f of ["customers/[id]/money/page.tsx", "suppliers/[id]/costs/page.tsx"])
+      expect(SOURCES.find((s) => s.file.endsWith(f))?.text, f).toContain("<StatementTable");
     // History is read through readableHistory (ids out, amounts grouped).
     expect(found(/readableDates\(e\.summary\)|readableDates\(r\.summary\)/g)).toEqual([]);
   });
@@ -323,7 +326,7 @@ describe("one of each", () => {
   it("a row that stands for a record opens from a click anywhere on it (Tr href), never only from a link in one cell", () => {
     // A row (<tr>/<Tr>) whose first cells hold a link to a page, with no href on the row itself. Kept: rows whose
     // link opens a file in a new tab (a receipt, an inquiry's files), and the approvals queue (no page of its own).
-    const KEPT = ["orders/cost-sheet.tsx", "deals/inquiry-files.tsx", "inquiries/[id]/files/page.tsx", "approvals/page.tsx"];
+    const KEPT = ["money/cost-sheet.tsx", "deals/components/inquiry-files.tsx", "inquiries/[id]/files/page.tsx", "approvals/page.tsx"];
     const bad = SOURCES.filter(({ file }) => !KEPT.some((k) => file.replaceAll("\\", "/").includes(k))).flatMap(({ file, text }) => {
       const lines = text.split("\n");
       return lines.flatMap((line, i) => {
@@ -388,8 +391,8 @@ describe("one of each", () => {
       "app/platform/(admin)/companies/page.tsx",
       "app/platform/(admin)/leads/page.tsx",
       "app/platform/(admin)/companies/[id]/sections.tsx",
-      "components/insights/parties-sections.tsx",
-      "components/insights/profit-section.tsx",
+      "features/reports/components/parties-sections.tsx",
+      "features/reports/components/profit-section.tsx",
     ];
     const sliced = SOURCES.filter(({ file }) => !WHOLE.some((w) => file.endsWith(w))).flatMap(({ file, text }) =>
       [...text.matchAll(/<Pager\b[^>]*total=\{[^}]*\.length\}/g)].map((m) => `${file}: ${m[0].slice(0, 90)}`),
@@ -410,7 +413,7 @@ describe("one of each", () => {
 
   it("a list on a phone is PhoneList and PhoneRow: two compact lines a row, no list drawn by hand", () => {
     // Rows that hold their own controls to edit (prices, a plan's parts) are forms, not lists.
-    const FORMS = ["components/deals/price-editor.tsx", "components/order-sections/payment-plan.tsx", "components/order-sections/supplier-plan.tsx", "components/common/skeletons.tsx", "packages/ui/src/primitives.tsx"];
+    const FORMS = ["features/deals/components/price-editor.tsx", "components/money/payment-plan.tsx", "components/money/supplier-plan.tsx", "components/common/skeletons.tsx", "packages/ui/src/primitives.tsx"];
     const hand = SOURCES.filter(({ file }) => !FORMS.some((f) => file.endsWith(f))).flatMap(({ file, text }) =>
       [...text.matchAll(/<ul\b[^>]*\bsm:hidden\b[^>]*>/g)].map((m) => `${file}: ${m[0].slice(0, 80)}`),
     );

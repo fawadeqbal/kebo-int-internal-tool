@@ -643,7 +643,7 @@ export class MoneyService {
     const step = order ? (input.step === undefined ? (before ? before.step : (STEP_OF_CATEGORY[input.category] ?? null)) : input.step) : null;
     const borneBy = input.borneBy ?? (before?.borneBy as ExpenseBearer | undefined) ?? "us";
     if (borneBy !== "us" && !order) throw new DomainError("Only an order's expense can be charged to the customer or the supplier.");
-    if (borneBy === "factory") {
+    if (borneBy === "supplier") {
       if (!input.supplierId) throw new DomainError("Choose the supplier that bears it.");
       const onOrder = await this.prisma.db.orderLine.count({ where: { orderId: order!.id, supplierId: input.supplierId } });
       if (!onOrder) throw new DomainError("That supplier has nothing on this order, so nothing can be taken off what we owe it.");

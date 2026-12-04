@@ -1,5 +1,5 @@
 import { INQUIRY_STAGE_LABEL, ORDER_STAGE_LABEL } from "@kebo/shared";
-import { readableHistory } from "@/components/insights/readable-dates";
+import { readableHistory } from "@/components/common/readable-dates";
 
 /**
  * The words a change is told in, the same on a record's History and in the Audit log (review 24 Nov: the log

@@ -89,9 +89,9 @@ describe("rows saved before the rename are read with today's names", () => {
     ]);
   });
 
-  it('follow-ups filtered by each kind of record answer (a supplier\'s are stored as "factory")', async () => {
-    for (const about of ["inquiry", "order", "customer", "factory", "none"])
+  it('follow-ups filtered by each kind of record answer (a supplier\'s: "supplier", or "factory" in a link from before R3)', async () => {
+    for (const about of ["inquiry", "order", "customer", "supplier", "factory", "none"])
       await api(app, manager).get(`/follow-ups?about=${about}`).expect(200);
-    await api(app, manager).get("/follow-ups?about=supplier").expect(422);
+    await api(app, manager).get("/follow-ups?about=factories").expect(422);
   });
 });

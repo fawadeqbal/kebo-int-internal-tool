@@ -2,8 +2,8 @@ import "server-only";
 import type { Metadata } from "next";
 import { RECORD_TITLE } from "@kebo/shared";
 import type { OrderView } from "./types-orders";
-import { dealOf } from "./deal-data";
-import { orderOf } from "./order-data";
+import { dealOf } from "@/features/deals/data";
+import { orderOf } from "@/features/orders/data";
 import { customerOf, supplierOf } from "./party-data";
 
 type Props = { params: Promise<{ id: string }> };

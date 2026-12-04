@@ -5,12 +5,12 @@ import { DataTable } from "@/components/common/data-table";
 import { api } from "@/lib/api";
 import { requireUser } from "@/lib/session";
 import { dateTime, timeAgo, countOf } from "@/lib/format";
-import { ALERT_GROUPS, alertKind, type AlertGroup } from "@/lib/alerts";
+import { ALERT_GROUPS, alertKind, type AlertGroup } from "@/features/notifications/alerts";
 import type { NotificationItem } from "@/lib/types-people";
 import { ConfirmAction } from "@/components/people/confirm-action";
 import { FilterCard } from "@/components/common/filter-card";
-import { markAllReadAction } from "./actions";
-import { readableDates } from "@/components/insights/readable-dates";
+import { markAllReadAction } from "@/features/notifications/actions";
+import { readableDates } from "@/components/common/readable-dates";
 
 export const metadata = { title: "Alerts" };
 

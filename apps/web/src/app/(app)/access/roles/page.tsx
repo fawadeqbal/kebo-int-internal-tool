@@ -7,7 +7,7 @@ import { crumbsFor } from "@/lib/nav";
 import { api } from "@/lib/api";
 import type { RoleRow, SecurityOverview } from "@/lib/types-people";
 import { OpenPanelButton } from "@/components/common/panel";
-import { createRoleAction } from "../actions";
+import { createRoleAction } from "@/features/access/actions";
 import { RolePanel } from "../role-form";
 import { AccessMapCard, type AccessRoute } from "./access-map";
 import { dataOf, failedWhat, part } from "@/lib/part";

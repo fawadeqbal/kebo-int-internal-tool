@@ -4,7 +4,7 @@ import { useActionState } from "react";
 import { MailCheck } from "lucide-react";
 import { Field, Input, Notice } from "@kebo/ui";
 import { SubmitButton } from "@kebo/ui/client";
-import { findCompanyAction } from "../actions";
+import { findCompanyAction } from "@/features/site/actions";
 
 export function FindCompanyForm() {
   const [state, action] = useActionState(findCompanyAction, {});

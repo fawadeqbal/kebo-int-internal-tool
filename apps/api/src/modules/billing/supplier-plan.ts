@@ -62,7 +62,7 @@ export function advanceOf(lines: AdvanceLine[], supplierId: string, fallback: nu
  */
 export function startingPlan(lines: AdvanceLine[], supplierId: string, fallback: number, owedMinor: number): SupplierPlanRow[] {
   for (const l of lines) {
-    const parts = l.supplierId === supplierId ? storedParts(l.quoteLine?.supplierQuoteLine?.supplierQuote.paymentParts, "factory") : null;
+    const parts = l.supplierId === supplierId ? storedParts(l.quoteLine?.supplierQuoteLine?.supplierQuote.paymentParts, "supplier") : null;
     const plan = parts ? offerPlan(parts, owedMinor) : null;
     if (plan) return plan;
     if (l.supplierId === supplierId && l.quoteLine?.supplierQuoteLine) break;

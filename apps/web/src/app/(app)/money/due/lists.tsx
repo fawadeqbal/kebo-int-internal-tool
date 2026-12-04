@@ -31,17 +31,17 @@ import { api } from "@/lib/api";
 import { date, money, num2 as n2 } from "@/lib/format";
 
 import { getPeople, getSettings } from "@/lib/loaders";
-import { orderMoneyAloneOf, orderAloneOf, orderPaymentsOf } from "@/lib/order-data";
+import { orderMoneyAloneOf, orderAloneOf, orderPaymentsOf } from "@/lib/order-reads";
 import { hasFeature, type Me } from "@/lib/session";
 import type { Receivables } from "@/lib/types-insights";
 import type { OpenBills, ToPayList } from "@/lib/types-money";
 import { optional } from "@/components/print/data";
 import { FilterCard } from "@/components/common/filter-card";
-import { PayCostWindow, RepayWindow } from "@/components/order-sections/costs-windows";
-import { PaySupplierInList, PlanInList } from "@/components/money/due-windows";
-import { supplierPaymentAction, sendRequestAction } from "../actions";
-import { paymentAction, submitPaymentAction } from "../../orders/actions";
-import { moneyTile } from "@/lib/money-tile";
+import { PayCostWindow, RepayWindow } from "@/components/money/costs-windows";
+import { PaySupplierInList, PlanInList } from "@/features/money/components/due-windows";
+import { supplierPaymentAction, sendRequestAction } from "@/lib/money-actions";
+import { paymentAction, submitPaymentAction } from "@/lib/payment-actions";
+import { moneyTile } from "@/features/money/money-tile";
 
 const HERE = "/money/due";
 /** Payables: its own page since 22 Nov 2026 (it was a side of this one). */
@@ -350,7 +350,7 @@ async function OrderParts({ id, me, today, back, auto }: { id: string; me: Me; t
 
 interface Owed {
   key: string;
-  kind: "factory" | "bill" | "repay";
+  kind: "supplier" | "bill" | "repay";
   who: string;
   what: string;
   detail: string | null;
@@ -370,7 +370,7 @@ const OWE_CHIPS = [
   { key: "all", label: "All open" },
   { key: "late", label: "Late" },
   { key: "week", label: "Due this week" },
-  { key: "factories", label: "Suppliers" },
+  { key: "suppliers", label: "Suppliers" },
   { key: "bills", label: "Freight and other bills" },
   { key: "repay", label: "To repay our people" },
 ] as const;
@@ -387,7 +387,7 @@ export async function WeOwe({ sp, me, today }: { sp: Search; me: Me; today: stri
   const all: Owed[] = [
     ...parts.rows.map((r): Owed => ({
       key: `f:${r.key}`,
-      kind: "factory",
+      kind: "supplier",
       who: r.supplier.name,
       what: `Goods · ${r.label.toLowerCase()}`,
       detail: r.supplierRef ? `their invoice ${r.supplierRef}` : null,
@@ -432,14 +432,16 @@ export async function WeOwe({ sp, me, today }: { sp: Search; me: Me; today: stri
       ? r.late > 0
       : c === "week"
         ? soon(r)
-        : c === "factories"
-          ? r.kind === "factory"
+        : c === "suppliers"
+          ? r.kind === "supplier"
           : c === "bills"
             ? r.kind === "bill"
             : c === "repay"
               ? r.kind === "repay"
               : true;
-  const chip: OweChip = OWE_CHIPS.some((c) => c.key === sp.show) ? (sp.show as OweChip) : "all";
+  // ?show=factories: a link from before R3 of the rename.
+  const asked = sp.show === "factories" ? "suppliers" : sp.show;
+  const chip: OweChip = OWE_CHIPS.some((c) => c.key === asked) ? (asked as OweChip) : "all";
   const q = sp.q?.trim().toLowerCase() ?? "";
   const rows = all
     .filter((r) => inChip(r, chip))
@@ -551,7 +553,7 @@ export async function WeOwe({ sp, me, today }: { sp: Search; me: Me; today: stri
               {shown.map((r) => (
                 <PhoneRow
                   key={r.key}
-                  href={r.order ? `/orders/${r.order.id}/${r.kind === "factory" ? "supplier" : "costs"}` : undefined}
+                  href={r.order ? `/orders/${r.order.id}/${r.kind === "supplier" ? "supplier" : "costs"}` : undefined}
                   title={r.who}
                   figure={money(r.open, r.currency)}
                   line={[r.what, r.order?.refNo ?? "Company"].join(" · ")}
@@ -585,7 +587,7 @@ export async function WeOwe({ sp, me, today }: { sp: Search; me: Me; today: stri
                     <Tr
                       key={r.key}
                       id={r.key}
-                      href={r.order ? `/orders/${r.order.id}/${r.kind === "factory" ? "supplier" : "costs"}` : undefined}
+                      href={r.order ? `/orders/${r.order.id}/${r.kind === "supplier" ? "supplier" : "costs"}` : undefined}
                     >
                       <Td className="font-semibold">
                         {r.who}
@@ -603,7 +605,7 @@ export async function WeOwe({ sp, me, today }: { sp: Search; me: Me; today: stri
                       </Td>
                       <Td className="max-sm:hidden">
                         {r.order ? (
-                          <Link href={`/orders/${r.order.id}/${r.kind === "factory" ? "supplier" : "costs"}`} className={linkClass}>
+                          <Link href={`/orders/${r.order.id}/${r.kind === "supplier" ? "supplier" : "costs"}`} className={linkClass}>
                             {r.order.refNo}
                           </Link>
                         ) : (
@@ -645,7 +647,7 @@ async function PayPart({ part, today }: { part: ToPayList["rows"][number]; today
       label="Pay"
       sub={`${part.order.refNo} · ${part.supplier.name}`}
       action={supplierPaymentAction.bind(null, part.order.id, null, null)}
-      factories={owing}
+      suppliers={owing}
       people={people ?? []}
       orderCurrency={m.currency}
       fx={{ main: settings.sales.currency, rates: settings.sales.exchangeRates }}

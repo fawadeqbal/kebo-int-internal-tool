@@ -23,19 +23,20 @@ import { money, companyToday } from "@/lib/format";
 import { countryName } from "@/lib/countries";
 import { ExportCsv } from "@/components/sheets/export-link";
 import { DataTable } from "@/components/common/data-table";
-import { EntryPanel } from "@/components/ledger/entry-panel";
-import { EntryBody } from "@/components/ledger/entry-body";
-import { StatementButtons } from "@/components/ledger/statement-buttons";
+import { EntryPanel } from "@/features/ledger/components/entry-panel";
+import { EntryBody } from "@/features/ledger/components/entry-body";
+import { StatementButtons } from "@/features/ledger/components/statement-buttons";
 import type { Recipient } from "@/components/send/send";
 import { optional } from "@/components/print/data";
 import type { CustomerDetail, SupplierDetail } from "@/lib/types-people";
-import { AgeingTiles, day, LedgerFilters, PARTY_PATH, periodOf, span, TypeBadge } from "@/components/ledger/ledger-parts";
+import { AgeingTiles, day, LedgerFilters, PARTY_PATH, periodOf, span, TypeBadge } from "@/features/ledger/components/ledger-parts";
 import type { LedgerEntry, LedgerParty } from "@/lib/types-ledger";
 import { UUID } from "@/lib/ids";
 import { dataOf, isFailed, part } from "@/lib/part";
 import { CouldNotLoad } from "@/components/common/could-not-load";
 
-const KIND: Record<string, LedgerPartyKind> = { customers: "customer", factories: "factory", staff: "staff" };
+// "factories": a link from before R3 of the rename.
+const KIND: Record<string, LedgerPartyKind> = { customers: "customer", suppliers: "supplier", factories: "supplier", staff: "staff" };
 
 /** A customer's main contact or a supplier's person, when they can be read (staff: no one to email). */
 async function recipientOf(kind: LedgerPartyKind, id: string): Promise<Recipient | null> {
@@ -44,7 +45,7 @@ async function recipientOf(kind: LedgerPartyKind, id: string): Promise<Recipient
     const k = c?.contacts.find((x) => x.isPrimary) ?? c?.contacts[0];
     return k ? { name: k.name, email: k.email, phone: k.whatsapp ?? k.phone } : null;
   }
-  if (kind === "factory") {
+  if (kind === "supplier") {
     const f = await optional(() => api.get<SupplierDetail>(`/suppliers/${id}`));
     return f ? { name: f.contactPerson ?? f.name, email: f.email, phone: f.phone } : null;
   }
@@ -98,10 +99,10 @@ export default async function PartyLedgerPage({
   const rows = sp.cur ? p.rows.filter((r) => r.currency === sp.cur) : p.rows;
   const currencies = p.currencies.filter((c) => !sp.cur || c.currency === sp.cur);
   const single = currencies.length === 1 ? currencies[0]!.currency : null;
-  const plural = kind === "customer" ? "Customers" : kind === "factory" ? "Suppliers" : "Staff";
+  const plural = kind === "customer" ? "Customers" : kind === "supplier" ? "Suppliers" : "Staff";
   const closing = p.currencies.filter((c) => Number(c.closing) !== 0).map((c) => money(c.closing, c.currency));
   const summary = [
-    kind === "customer" ? "customer" : kind === "factory" ? "factory" : "staff (to repay)",
+    kind === "customer" ? "customer" : kind === "supplier" ? "supplier" : "staff (to repay)",
     p.party.country ? countryName(p.party.country) : null,
     `${kind === "customer" ? "owes us" : "we owe"} ${closing.join(" + ") || money(0, single ?? main)}`,
     kind === "customer"
@@ -113,7 +114,7 @@ export default async function PartyLedgerPage({
   const head =
     kind === "customer"
       ? { debit: "They owe (debit)", credit: "Paid (credit)" }
-      : kind === "factory"
+      : kind === "supplier"
         ? { debit: "Paid / taken off (debit)", credit: "Ordered (credit)" }
         : { debit: "Repaid (debit)", credit: "Paid from own money (credit)" };
   const openEntry = (groupId: string) => buildHref(base, all, { panel: "entry", id: groupId });
@@ -147,7 +148,7 @@ export default async function PartyLedgerPage({
           { key: "all", label: "All entries" },
           { key: "accounts", label: "By account" },
           { key: "customers", label: "Customers" },
-          { key: "factories", label: "Suppliers" },
+          { key: "suppliers", label: "Suppliers" },
           { key: "staff", label: "Staff" },
           { key: "orders", label: "Orders" },
         ].map((v) => ({

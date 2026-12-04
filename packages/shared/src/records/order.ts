@@ -1,4 +1,4 @@
-import { addDays, type ISODate } from "@kebo/utils";
+import { addDays, DEFAULT_DATE_FORMAT, type DateFormat, type ISODate } from "@kebo/utils";
 import type { Tone } from "../labels";
 import type { OrderWord } from "../workflows/progress";
 import { dayMonth, type OrderTab } from "../workflows/order-sections";
@@ -54,16 +54,20 @@ export interface OrderStanding {
 /**
  * Where an order stands, beside its one word (the order's header; design "the order, final"): until the goods
  * leave, the next two dates (ready, ship by) and red once ship-by has passed; after that only whether it is paid.
- * A closed or cancelled order says nothing more.
+ * A closed or cancelled order says nothing more. `dates`: how the company writes a day (its settings); the usual
+ * way when not given.
  */
-export function orderStanding(f: OrderStandingFacts, today: ISODate): OrderStanding {
+export function orderStanding(f: OrderStandingFacts, today: ISODate, dates: DateFormat = DEFAULT_DATE_FORMAT): OrderStanding {
   const open = f.status === "open";
   const left = f.word !== "Confirmed" && f.word !== "In production";
   const notes = !open
     ? []
     : left
       ? [f.due !== null && f.due <= 0 ? "paid in full" : null]
-      : [f.goodsIn ? "goods in" : f.readyOn ? `ready ${dayMonth(f.readyOn)}` : null, f.shipBy ? `ship by ${dayMonth(f.shipBy)}` : null];
+      : [
+          f.goodsIn ? "goods in" : f.readyOn ? `ready ${dayMonth(f.readyOn, dates)}` : null,
+          f.shipBy ? `ship by ${dayMonth(f.shipBy, dates)}` : null,
+        ];
   const late = open && !left && !!f.shipBy && f.shipBy < today;
   const tone = f.status === "cancelled" ? "bad" : f.status === "closed" ? "neutral" : late ? "bad" : ORDER.states[f.word].tone;
   return { notes: notes.filter((n): n is string => n !== null), late, tone };
@@ -147,14 +151,14 @@ export interface OrderStep {
 const STEP: Record<OrderStepKey, Omit<OrderStep, "key">> = {
   choose_route: { label: "Choose how they pay", tab: "payment", window: "route" },
   record_deposit: { label: "Record the deposit", tab: "payment", window: "record-payment" },
-  send_po: { label: "Send the PO", tab: "factory", window: "send-po" },
-  pay_supplier: { label: "Pay the supplier's deposit", tab: "factory", window: "pay-supplier" },
+  send_po: { label: "Send the PO", tab: "supplier", window: "send-po" },
+  pay_supplier: { label: "Pay the supplier's deposit", tab: "supplier", window: "pay-supplier" },
   set_ready: { label: "Set the ready date", tab: "production", window: "ready-date" },
   goods_in: { label: "Goods received", tab: "production", window: "all-received" },
   book: { label: "Book the shipment", tab: "shipping", window: "booking" },
   ask_balance: { label: "Ask for the balance", tab: "payment", window: "ask-balance" },
   record_balance: { label: "Record the balance", tab: "payment", window: "record-payment" },
-  pay_supplier_balance: { label: "Pay the supplier's balance", tab: "factory", window: "pay-supplier" },
+  pay_supplier_balance: { label: "Pay the supplier's balance", tab: "supplier", window: "pay-supplier" },
   sailed: { label: "Record the sailing", tab: "shipping", window: "vessel" },
   send_advice: { label: "Send the shipping advice", tab: "shipping", path: "papers/shipping-advice" },
   arrived: { label: "Record the arrival", tab: "shipping", window: "arrival" },

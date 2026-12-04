@@ -1,13 +1,13 @@
 import { Injectable } from "@nestjs/common";
 import { fromDbDate, type Prisma } from "@kebo/database";
 import { fromMinor, toMinor } from "@kebo/money";
-import { can, OPEN_STAGES } from "@kebo/shared";
+import { can, OPEN_STAGES, STORED } from "@kebo/shared";
 import { addDays, ForbiddenError, lastMonths, monthEnd, monthStart, type ISODate } from "@kebo/utils";
 import { PrismaService } from "../../database/prisma.service";
 import { Clock } from "../../common/time/clock.service";
 import type { SessionUser } from "../../common/auth/session-user";
 import { SettingsService } from "../settings/settings.service";
-import { OrdersService } from "../orders/orders.service";
+import { OrdersListService } from "../orders/orders-list.service";
 import { inquiryAccess } from "../inquiries/inquiries.service";
 import { optionFigures, worthView } from "../quotations/revision-figures";
 import { FactsReadService } from "../insights/facts/facts-read.service";
@@ -27,7 +27,7 @@ export class ReportsService {
     private readonly prisma: PrismaService,
     private readonly clock: Clock,
     private readonly settings: SettingsService,
-    private readonly orders: OrdersService,
+    private readonly orders: OrdersListService,
     private readonly facts: FactsReadService,
   ) {}
 
@@ -255,12 +255,12 @@ export class ReportsService {
     // role with only the Audit log saw supplier prices and payments to suppliers): supplier prices and payments
     // without "supplier prices", expenses without "expenses".
     const hidden: Prisma.AuditLogWhereInput[] = [
-      ...(can(user, "sourcing.manage") ? [] : [{ entityType: { in: ["factory_quote", "factory"] } }, { action: { startsWith: "payment_out" } }]),
+      ...(can(user, "sourcing.manage") ? [] : [{ entityType: { in: ["supplier_quote", "supplier"] } }, { action: { startsWith: "payment_out" } }]),
       ...(can(user, "expenses.manage") ? [] : [{ action: { startsWith: "expense" } }, { entityType: "expense" }]),
     ];
     const where: Prisma.AuditLogWhereInput = {
       ...(hidden.length ? { NOT: hidden } : {}),
-      ...(q.entityType ? { entityType: q.entityType } : {}),
+      ...(q.entityType ? { entityType: STORED.entityType.read(q.entityType) } : {}),
       ...(q.entityId ? { entityId: q.entityId } : {}),
       ...(q.userId ? { userId: q.userId } : {}),
       ...(term

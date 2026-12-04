@@ -12,24 +12,24 @@ import { FilterCard } from "@/components/common/filter-card";
 import type { DealRow } from "@/lib/types";
 import type { OrderRow } from "@/lib/types-orders";
 import type { FollowUp, FollowUpList } from "@/lib/types-notes";
-import { PanelButton } from "@/components/orders/step-view";
+import { PanelButton } from "@/components/sections/step-view";
 import { FollowUpCheck, FollowUpDoneNext, FollowUpFields, type AboutOption } from "@/components/notes/note-forms";
 import { dueText, todayHere } from "@/components/notes/kinds";
 import { DataTable } from "@/components/common/data-table";
-import { NewFollowUpBody } from "@/components/notes/new-follow-up";
-import { addFollowUpAction, editFollowUpAction, followUpDoneAction, followUpReopenAction, removeFollowUpAction } from "./actions";
+import { NewFollowUpBody } from "@/features/follow-ups/components/new-follow-up";
+import { addFollowUpAction, editFollowUpAction, followUpDoneAction, followUpReopenAction, removeFollowUpAction } from "@/lib/follow-up-actions";
 import { getPeople } from "@/lib/loaders";
 import { dataOf, failedWhat, part } from "@/lib/part";
 import { CouldNotLoad } from "@/components/common/could-not-load";
 
 export const metadata = { title: "Follow-ups" };
 
-const ON_LABEL = { inquiry: "Inquiry", order: "Order", customer: "Customer", factory: "Supplier" } as const;
+const ON_LABEL = { inquiry: "Inquiry", order: "Order", customer: "Customer", supplier: "Supplier" } as const;
 const ABOUT = [
   { value: "inquiry", label: "Inquiries" },
   { value: "order", label: "Orders" },
   { value: "customer", label: "Customers" },
-  { value: "factory", label: "Suppliers" },
+  { value: "supplier", label: "Suppliers" },
   { value: "none", label: "Nothing in particular" },
 ] as const;
 const DUE = [
@@ -84,7 +84,8 @@ export default async function FollowUpsPage({
   const viewAll = can(me, "followups.viewAll");
   const everyone = viewAll && sp.view === "everyone";
   const due = DUE.find((d) => d.value === sp.due)?.value;
-  const about = ABOUT.find((a) => a.value === sp.about)?.value;
+  // ?about=factory: a link from before R3 of the rename.
+  const about = ABOUT.find((a) => a.value === (sp.about === "factory" ? "supplier" : sp.about))?.value;
   const q = sp.q?.trim() || undefined;
   const filters = { ...dueRange(due, today), q, who: viewAll ? sp.who || undefined : undefined, about };
   const [list, peoplePart, ordersPart, inquiriesPart, customersPart, suppliersPart, otherPart] = await Promise.all([

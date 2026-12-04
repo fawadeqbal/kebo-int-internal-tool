@@ -6,7 +6,7 @@ import { FOLLOW_UP_KIND_LABEL, FOLLOW_UP_KINDS, NOTE_KIND_LABEL, NOTE_KINDS } fr
 import { Button, cn, Field, Input, Select, Textarea } from "@kebo/ui";
 import { SubmitButton, toast } from "@kebo/ui/client";
 import { useRouter } from "next/navigation";
-import { followUpReopenAction, removeFollowUpAction, removeNoteAction } from "@/app/(app)/follow-ups/actions";
+import { followUpReopenAction, removeFollowUpAction, removeNoteAction } from "@/lib/follow-up-actions";
 import Link from "next/link";
 import { ActionForm } from "@/components/common/action-form";
 import { Modal, useConfirm } from "@/components/common/dialog";

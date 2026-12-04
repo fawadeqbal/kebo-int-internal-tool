@@ -1,4 +1,4 @@
-import { AuthShell } from "@/app/login/auth-shell";
+import { AuthShell } from "@/components/auth/auth-shell";
 import { PlatformLoginForm } from "../forms";
 
 export const metadata = { title: "Platform sign in" };

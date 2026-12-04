@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { OrderView } from "@/lib/types-orders";
 import type { OrderFlow } from "@/lib/types-flow";
-import { orderStepFacts } from "@/components/orders/order-facts";
+import { orderStepFacts } from "@/features/orders/components/order-facts";
 
 /** The header's next step reads gone and in as the order's word does: every shipment's status (review of #442). */
 describe("the next step's shipping facts", () => {
@@ -10,7 +10,7 @@ describe("the next step's shipping facts", () => {
     ({
       payment: { route: "tt", balanceWhen: null },
       modules: { production: true, shipping: true },
-      factory: { orderedOn: "2026-11-01", readyOn: null },
+      supplier: { orderedOn: "2026-11-01", readyOn: null },
       shipping: { shipments: statuses.map((status, i) => ({ id: `s${i}`, status, bookingNo: "B1", etd: null, eta: null, departedOn: "2026-11-10", arrivedOn: null })) },
       delivery: null,
     }) as unknown as OrderFlow;

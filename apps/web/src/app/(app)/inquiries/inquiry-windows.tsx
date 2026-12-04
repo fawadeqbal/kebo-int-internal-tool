@@ -7,9 +7,9 @@ import { date, dateTime } from "@/lib/format";
 import type { DealDetail } from "@/lib/types";
 import type { ContactOption, CustomerOption } from "@/lib/types-deals";
 import { editsOf } from "@/lib/edit-data";
-import type { RequestStep } from "@/components/deals/deal-form";
+import type { RequestStep } from "@/features/deals/components/deal-form";
 import { InquiryPanel } from "./inquiry-panel";
-import { createDealAction, customerContactsAction, quickCustomerAction, recentCustomersAction, removeRequestFileAction, saveRequestAction, searchCustomersAction } from "./actions";
+import { createDealAction, customerContactsAction, quickCustomerAction, recentCustomersAction, removeRequestFileAction, saveRequestAction, searchCustomersAction } from "@/features/deals/actions";
 import { dataOf, isFailed, part } from "@/lib/part";
 
 /** The link that opens "New inquiry" over the Inquiries list (from anywhere), for a customer when one is given. */

@@ -138,7 +138,7 @@ type Line = {
   quantity: number;
   unit?: string;
   supplierPrice: number;
-  factory: number;
+  supplier: number;
   type?: "goods" | "charge";
 };
 
@@ -241,10 +241,10 @@ export async function seedDemoData(
     if (o.stage === "new") return;
 
     // Supplier prices (CNY, without tax; each item's 13% tax is added on top): one offer per supplier with its lines.
-    const costByLine = new Map<number, { lineId: string; costMinor: number; costCny: number; factory: number }>();
+    const costByLine = new Map<number, { lineId: string; costMinor: number; costCny: number; supplier: number }>();
     const offerOf = new Map<number, string>();
-    for (const f of [...new Set(o.lines.filter((l) => l.type !== "charge").map((l) => l.factory))]) {
-      const mine = [...o.lines.entries()].filter(([, l]) => l.type !== "charge" && l.factory === f);
+    for (const f of [...new Set(o.lines.filter((l) => l.type !== "charge").map((l) => l.supplier))]) {
+      const mine = [...o.lines.entries()].filter(([, l]) => l.type !== "charge" && l.supplier === f);
       const fq = await db.supplierQuote.create({
         data: {
           inquiryId: inquiry.id,
@@ -273,7 +273,7 @@ export async function seedDemoData(
       offerOf.set(f, fq.id);
       for (const [k, [i, l]] of mine.entries()) {
         const costCny = withTaxMinor(toMinor(l.supplierPrice), Number(fq.lines[k].taxRate));
-        costByLine.set(i, { lineId: fq.lines[k].id, costMinor: Math.round(costCny / rate), costCny, factory: f });
+        costByLine.set(i, { lineId: fq.lines[k].id, costMinor: Math.round(costCny / rate), costCny, supplier: f });
       }
     }
     if (!o.revisions?.length) return;
@@ -309,7 +309,7 @@ export async function seedDemoData(
         data: {
           revisionId: rev.id,
           letter: "A",
-          supplierQuoteId: offerOf.get(o.lines.find((l) => l.type !== "charge")!.factory) ?? null,
+          supplierQuoteId: offerOf.get(o.lines.find((l) => l.type !== "charge")!.supplier) ?? null,
           status: status === "accepted" ? "accepted" : "open",
           leadTime: "35 days after deposit",
           ...header,
@@ -456,7 +456,7 @@ export async function seedDemoData(
     const owed = new Map<number, number>();
     for (const [i, l] of o.lines.entries()) {
       const c = costByLine.get(i);
-      if (c) owed.set(c.factory, (owed.get(c.factory) ?? 0) + Math.round(c.costCny * Number(l.quantity)));
+      if (c) owed.set(c.supplier, (owed.get(c.supplier) ?? 0) + Math.round(c.costCny * Number(l.quantity)));
     }
     for (const [f, cny] of owed) {
       const pay = async (kind: "deposit" | "balance", minor: number, on: string) =>
@@ -541,14 +541,14 @@ export async function seedDemoData(
     stage: "new",
     category: "Machinery",
     daysAgo: 0,
-    lines: [{ description: "Rotary tablet press, 35 stations", quantity: 1, supplierPrice: 0, factory: 0 }],
+    lines: [{ description: "Rotary tablet press, 35 stations", quantity: 1, supplierPrice: 0, supplier: 0 }],
   });
   await deal({
     customer: 3,
     stage: "new",
     category: "Chemicals",
     daysAgo: 3,
-    lines: [{ description: "Urea 46% granular", quantity: 50, unit: "ton", supplierPrice: 0, factory: 2 }],
+    lines: [{ description: "Urea 46% granular", quantity: 50, unit: "ton", supplierPrice: 0, supplier: 2 }],
   });
   await deal({
     customer: 1,
@@ -556,7 +556,7 @@ export async function seedDemoData(
     stage: "sourcing",
     category: "Machinery",
     daysAgo: 2,
-    lines: [{ description: "Gate valve DN100 PN16", quantity: 120, supplierPrice: 410, factory: 1 }],
+    lines: [{ description: "Gate valve DN100 PN16", quantity: 120, supplierPrice: 410, supplier: 1 }],
   });
   await deal({
     customer: 2,
@@ -565,7 +565,7 @@ export async function seedDemoData(
     category: "Building materials",
     daysAgo: 8,
     revisions: ["sent"],
-    lines: [{ description: "PVC pipe 110mm, 6m", quantity: 800, supplierPrice: 58, factory: 2 }],
+    lines: [{ description: "PVC pipe 110mm, 6m", quantity: 800, supplierPrice: 58, supplier: 2 }],
   });
   await deal({
     customer: 0,
@@ -575,8 +575,8 @@ export async function seedDemoData(
     daysAgo: 12,
     revisions: ["superseded", "sent"],
     lines: [
-      { description: "Blister packing machine DPP-260", quantity: 1, supplierPrice: 98000, factory: 0 },
-      { description: "Sea freight to Lagos", quantity: 1, supplierPrice: 2400, factory: 0, type: "charge" },
+      { description: "Blister packing machine DPP-260", quantity: 1, supplierPrice: 98000, supplier: 0 },
+      { description: "Sea freight to Lagos", quantity: 1, supplierPrice: 2400, supplier: 0, type: "charge" },
     ],
   });
   await deal({
@@ -587,7 +587,7 @@ export async function seedDemoData(
     category: "Packaging",
     daysAgo: 20,
     revisions: ["rejected"],
-    lines: [{ description: "Shrink film 25 micron", quantity: 10, unit: "ton", supplierPrice: 11000, factory: 2 }],
+    lines: [{ description: "Shrink film 25 micron", quantity: 10, unit: "ton", supplierPrice: 11000, supplier: 2 }],
   });
   await deal({
     customer: 0,
@@ -598,8 +598,8 @@ export async function seedDemoData(
     revisions: ["superseded", "accepted"],
     order: { stage: "in_production", paid: "deposit", readyInDays: 15 },
     lines: [
-      { description: "Capsule filling machine NJP-1200", quantity: 2, supplierPrice: 125000, factory: 0 },
-      { description: "Spare parts kit", quantity: 2, supplierPrice: 6000, factory: 0 },
+      { description: "Capsule filling machine NJP-1200", quantity: 2, supplierPrice: 125000, supplier: 0 },
+      { description: "Spare parts kit", quantity: 2, supplierPrice: 6000, supplier: 0 },
     ],
   });
   await deal({
@@ -610,7 +610,7 @@ export async function seedDemoData(
     daysAgo: 30,
     revisions: ["accepted"],
     order: { stage: "confirmed", paid: "none", terms: "against_bl_copy" },
-    lines: [{ description: "Butterfly valve DN200", quantity: 60, supplierPrice: 780, factory: 1 }],
+    lines: [{ description: "Butterfly valve DN200", quantity: 60, supplierPrice: 780, supplier: 1 }],
   });
   await deal({
     customer: 3,
@@ -620,7 +620,7 @@ export async function seedDemoData(
     daysAgo: 90,
     revisions: ["accepted"],
     order: { stage: "done", paid: "full", shippedAfterDays: 35 },
-    lines: [{ description: "Woven PP bags 50kg", quantity: 100000, supplierPrice: 1.15, factory: 2 }],
+    lines: [{ description: "Woven PP bags 50kg", quantity: 100000, supplierPrice: 1.15, supplier: 2 }],
   });
   await deal({
     customer: 1,
@@ -630,7 +630,7 @@ export async function seedDemoData(
     daysAgo: 60,
     revisions: ["accepted"],
     order: { stage: "shipped", paid: "deposit", terms: "against_bl_copy", shippedAfterDays: 38 },
-    lines: [{ description: "Ball valve DN50, stainless", quantity: 300, supplierPrice: 165, factory: 1 }],
+    lines: [{ description: "Ball valve DN50, stainless", quantity: 300, supplierPrice: 165, supplier: 1 }],
   });
   // Company costs for the last two months.
   for (const back of [0, 1]) {
@@ -774,5 +774,5 @@ export async function seedDemoData(
   await db.followUp.create({
     data: { title: "Plan next month's factory visits", kind: "meeting", dueOn: toDbDate(addDays(today, -3)), assigneeId: people.manager.id, createdById: people.manager.id, doneAt: new Date(), doneById: people.manager.id, doneNote: "Two visits, both in Wenzhou." },
   });
-  log("demo data created: 4 customers, 3 factories, 10 inquiries (orders: 1 confirmed, 1 in production, 1 shipped, 1 done)");
+  log("demo data created: 4 customers, 3 suppliers, 10 inquiries (orders: 1 confirmed, 1 in production, 1 shipped, 1 done)");
 }

@@ -1,6 +1,6 @@
 import type { Settings } from "@kebo/shared";
 import { Card, CardHeader, RULES } from "@kebo/ui";
-import { savePapersAction } from "./actions";
+import { savePapersAction } from "@/features/settings/papers-actions";
 import { PapersEditor } from "./editor";
 
 /** Settings › Papers we use: every paper the app makes or tracks, each with a switch that saves at once; all on until the company turns one off. */

@@ -132,7 +132,7 @@ export async function orderFacts(db: Db, id: string, s: Settings, expensesOn: bo
     contact: contactLine(contact),
     handler: o.inquiry.assignee?.name ?? null,
     handlerId: o.inquiry.assigneeId,
-    factories: suppliers,
+    supplierNames: suppliers,
     totalMinor,
     value: money(totalMinor, o.currency),
     terms: [o.incoterm, o.incotermPlace].filter(Boolean).join(" "),

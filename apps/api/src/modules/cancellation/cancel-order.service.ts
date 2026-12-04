@@ -110,7 +110,7 @@ export class CancelOrderService {
               inquiryId: o.inquiryId,
               supplierId: x.supplier.id,
               category: "other",
-              step: "factory",
+              step: "supplier",
               borneBy: "us",
               description: `Paid to ${x.supplier.name}, lost when ${o.refNo} was cancelled`.slice(0, 200),
               amount: fromMinor(x.minor),

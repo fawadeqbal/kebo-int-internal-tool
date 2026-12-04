@@ -204,7 +204,7 @@ describe("the ledger", () => {
     // CNY 71,000 + 13% tax: what supplierPosition says we owe.
     expect(po.map((r) => [r.type, r.account, r.currency, n(r.debit), n(r.credit)])).toEqual([
       ["purchase_order", "goods_cost", "CNY", 80230, 0],
-      ["purchase_order", `factory:${supplierId}`, "CNY", 0, 80230],
+      ["purchase_order", `supplier:${supplierId}`, "CNY", 0, 80230],
     ]);
     expect(po[0]!.ref).toContain(o.refNo);
     balanced([...order, ...po]);
@@ -357,7 +357,7 @@ describe("the ledger", () => {
     await agrees();
   });
 
-  it("factory payments: posted, changed, removed; paid at another rate than the order's, the difference is an exchange difference", async () => {
+  it("supplier payments: posted, changed, removed; paid at another rate than the order's, the difference is an exchange difference", async () => {
     const orderId = await newOrder(10000);
     const part = `${orderId}:${supplierId}:CNY`;
     // What we owe: CNY 11,300 (with 13% tax), posted at Settings' 7.1; paid at 7.0 per USD.
@@ -378,18 +378,18 @@ describe("the ledger", () => {
     const entry = (await db().allocation.findUniqueOrThrow({ where: { id } })).movementId;
     const rows = await rowsOf("movement", entry);
     expect(rows.map((r) => [r.type, r.account, r.currency, n(r.debit), n(r.credit)])).toEqual([
-      ["money_out", `factory:${supplierId}`, "CNY", 11300, 0],
+      ["money_out", `supplier:${supplierId}`, "CNY", 11300, 0],
       ["money_out", `money:${cnyAccount}`, "CNY", 0, 11300],
     ]);
     expect(rows[0]!.ref).toMatch(/^FP-\d{4}-\d{4}-1$/);
     // Settled in CNY; in USD it was worth 1,591.55 when owed and cost 1,614.29: a 22.74 loss.
-    const fx = await rowsOf("fx_factory", part);
+    const fx = await rowsOf("fx_supplier", part);
     expect(fx.map((r) => [r.type, r.account, n(r.debit), n(r.credit), n(r.debitBase), n(r.creditBase)])).toEqual([
-      ["fx", `factory:${supplierId}`, 0, 0, 0, 22.74],
+      ["fx", `supplier:${supplierId}`, 0, 0, 0, 22.74],
       ["fx", "fx_diff", 22.74, 0, 22.74, 0],
     ]);
     const base = await db().$queryRaw<{ b: string }[]>`
-      select sum(debit_base - credit_base)::text as b from ledger_entries where order_id = ${orderId}::uuid and account = ${`factory:${supplierId}`}`;
+      select sum(debit_base - credit_base)::text as b from ledger_entries where order_id = ${orderId}::uuid and account = ${`supplier:${supplierId}`}`;
     expect(Number(base[0]!.b)).toBe(0);
     await agrees();
 
@@ -405,7 +405,7 @@ describe("the ledger", () => {
         reason: "Part only",
       })
       .expect(200);
-    expect((await rowsOf("fx_factory", part)).filter((r) => r.reversesId)).toHaveLength(2);
+    expect((await rowsOf("fx_supplier", part)).filter((r) => r.reversesId)).toHaveLength(2);
     await agrees();
     await api(app, manager).post(`/factory-payments/${id}/void`, { reason: "Bank sent it back" }).expect(200);
     const after = await rowsOf("movement", entry);
@@ -505,7 +505,7 @@ describe("the ledger", () => {
         .expect(201)
     ).body;
     rows = await rowsOf("expense", f.id);
-    expect(rows.map((r) => [r.account, r.currency, n(r.debit), n(r.credit)])).toContainEqual([`factory:${supplierId}`, "CNY", 710, 0]);
+    expect(rows.map((r) => [r.account, r.currency, n(r.debit), n(r.credit)])).toContainEqual([`supplier:${supplierId}`, "CNY", 710, 0]);
     await agrees();
     await api(app, manager).post(`/expenses/${f.id}/void`, { reason: "Supplier refused" }).expect(200);
     await agrees();
@@ -578,7 +578,7 @@ describe("the ledger", () => {
     await agrees();
   });
 
-  it("an order cancelled: reversed with the reason; the money in kept as credit; what the factory had is a loss", async () => {
+  it("an order cancelled: reversed with the reason; the money in kept as credit; what the supplier had is a loss", async () => {
     const orderId = await newOrder(40000);
     await api(app, manager)
       .post(`/orders/${orderId}/payments`, {
@@ -608,10 +608,10 @@ describe("the ledger", () => {
     ]);
     // The customer owes nothing on it any more; the supplier's money written off.
     expect((await owedOn(orderId)).minor).toBe(0);
-    const loss = await db().expense.findFirstOrThrow({ where: { orderId, step: "factory" } });
+    const loss = await db().expense.findFirstOrThrow({ where: { orderId, step: "supplier" } });
     expect((await rowsOf("expense", loss.id)).map((r) => [r.account, n(r.debit), n(r.credit)])).toEqual([
       ["expense:other", 5000, 0],
-      [`factory:${supplierId}`, 0, 5000],
+      [`supplier:${supplierId}`, 0, 5000],
     ]);
     await agrees();
   });
@@ -657,7 +657,7 @@ describe("the ledger", () => {
     // 1,000 more a unit, with 13% tax: 1,130.
     expect(po.filter((r) => r.type === "correction").map((r) => [r.account, n(r.debit), n(r.credit)])).toEqual([
       ["goods_cost", 1130, 0],
-      [`factory:${supplierId}`, 0, 1130],
+      [`supplier:${supplierId}`, 0, 1130],
     ]);
     await agrees();
   });

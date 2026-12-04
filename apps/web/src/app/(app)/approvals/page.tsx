@@ -9,8 +9,8 @@ import { hasFeature, requireUser } from "@/lib/session";
 import { date, dateTime, money, timeAgo, whole } from "@/lib/format";
 import type { Submission, SubmissionList, SubmissionStatus } from "@/lib/types-approvals";
 import { ApproveButtons, VerifyChosen, WithdrawButton } from "@/components/money/approval-actions";
-import { approveAction, approveManyAction, sendBackAction, withdrawAction } from "./actions";
-import { today } from "@/components/orders/today";
+import { approveAction, approveManyAction, sendBackAction, withdrawAction } from "@/lib/approval-actions";
+import { today } from "@/lib/today";
 
 export const metadata = { title: "To verify" };
 

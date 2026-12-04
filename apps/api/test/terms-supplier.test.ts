@@ -114,7 +114,7 @@ describe("the supplier's side starts from its offer", () => {
     expect(paper.bullets).toContain("Warranty: 12 months from shipment, parts, not labour.");
   });
 
-  it("agreed with the factory: its offer's until sent, its own once sent; a change from the offer asks why; ready by from the advance", async () => {
+  it("agreed with the supplier: its offer's until sent, its own once sent; a change from the offer asks why; ready by from the advance", async () => {
     const id = await accepted(THREE);
     const po = (await purchaseOrders(id)).items[0];
     expect(po.agreed).toMatchObject({
@@ -152,7 +152,7 @@ describe("the supplier's side starts from its offer", () => {
     // The history: what changed, in words, under the supplier order.
     const history = (await api(app, sana).get(`/history?type=order&id=${id}`).expect(200)).body as { summary: string; step: string | null; reason: string | null; changes: { field: string; from: string | null; to: string | null }[] }[];
     const lead = history.find((e) => e.summary.includes(`${po.number}: what was agreed with`) && e.summary.includes("lead time 35 days after the deposit"));
-    expect(lead).toMatchObject({ step: "factory", reason: "Agreed a new lead time" });
+    expect(lead).toMatchObject({ step: "supplier", reason: "Agreed a new lead time" });
     expect(lead?.changes).toEqual([{ field: "leadTime", from: "30 days after the deposit", to: "35 days after the deposit" }]);
   });
 

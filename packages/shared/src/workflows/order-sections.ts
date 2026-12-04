@@ -2,8 +2,9 @@ import type { ISODate } from "@kebo/utils";
 import type { BankContractStatus, BankStepKind, OrderDocumentKind, PaymentRoute, ShipMode, ShipmentStatus } from "../enums";
 import type { Tone } from "../labels";
 import type { LcCheck } from "./money-route";
-import { daysBetween } from "@kebo/utils";
+import { DEFAULT_DATE_FORMAT, daysBetween, formatDayMonth, type DateFormat } from "@kebo/utils";
 import { documentDone, FLOW_STEP_LABEL, FLOW_STEPS, PAYMENT_ROUTE_LABEL, type FlowStep } from "./flow";
+import { STORED, withOldKeys } from "../stored-values";
 import { documentsInUse } from "./papers";
 import { shipmentIn, shipmentLeft } from "./progress";
 
@@ -17,23 +18,23 @@ import { shipmentIn, shipmentLeft } from "./progress";
  * app share it) and the words worked out from the order's facts.
  */
 
-export const ORDER_TABS = ["overview", "payment", "factory", "production", "shipping", "delivery", "documents", "costs", "history"] as const;
+export const ORDER_TABS = ["overview", "payment", "supplier", "production", "shipping", "delivery", "documents", "costs", "history"] as const;
 export type OrderTab = (typeof ORDER_TABS)[number];
 
-export const ORDER_TAB_LABEL: Record<OrderTab, string> = {
+export const ORDER_TAB_LABEL: Record<OrderTab, string> = withOldKeys({
   overview: "Overview",
   payment: "Payment",
-  factory: "Purchase order",
+  supplier: "Purchase order",
   production: "Production",
   shipping: "Shipping",
   delivery: "Delivery & SAT",
   documents: "Documents",
   costs: "Costs",
   history: "History",
-};
+}, STORED.word);
 
 /** The six stages among the tabs, in the tabs' order (Delivery & SAT comes before Documents). */
-export const ORDER_FLOW_STAGES = ["payment", "factory", "production", "shipping", "delivery", "documents"] as const satisfies readonly FlowStep[];
+export const ORDER_FLOW_STAGES = ["payment", "supplier", "production", "shipping", "delivery", "documents"] as const satisfies readonly FlowStep[];
 
 /**
  * Every section that can hold files, with the tab it is on. A file added in a
@@ -47,7 +48,7 @@ export const ORDER_SECTIONS = [
   "bank_contract",
   "lc",
   "purchase_order",
-  "factory_payments",
+  "supplier_payments",
   "ready_date",
   "fat",
   "goods",
@@ -67,14 +68,14 @@ export const ORDER_SECTIONS = [
 ] as const;
 export type OrderSection = (typeof ORDER_SECTIONS)[number];
 
-export const ORDER_SECTION_LABEL: Record<OrderSection, string> = {
+export const ORDER_SECTION_LABEL: Record<OrderSection, string> = withOldKeys({
   order: "The order",
   payment_plan: "Payment plan",
   payments: "Payments received",
   bank_contract: "The bank contract",
   lc: "The letter of credit",
   purchase_order: "Purchase order",
-  factory_payments: "Payments made",
+  supplier_payments: "Payments made",
   ready_date: "Ready date",
   fat: "Factory test (FAT)",
   goods: "Goods from the supplier",
@@ -91,17 +92,17 @@ export const ORDER_SECTION_LABEL: Record<OrderSection, string> = {
   originals: "Originals to the customer",
   bank_steps: "The bank's steps",
   expenses: "Expenses",
-};
+}, STORED.section);
 
 /** The tab a section is on. */
-export const ORDER_SECTION_TAB: Record<OrderSection, OrderTab> = {
+export const ORDER_SECTION_TAB: Record<OrderSection, OrderTab> = withOldKeys({
   order: "overview",
   payment_plan: "payment",
   payments: "payment",
   bank_contract: "payment",
   lc: "payment",
-  purchase_order: "factory",
-  factory_payments: "factory",
+  purchase_order: "supplier",
+  supplier_payments: "supplier",
   ready_date: "production",
   fat: "production",
   goods: "production",
@@ -118,7 +119,7 @@ export const ORDER_SECTION_TAB: Record<OrderSection, OrderTab> = {
   originals: "documents",
   bank_steps: "documents",
   expenses: "costs",
-};
+}, STORED.section);
 
 /** The stage a section's files are kept under (null: the order itself, or its costs). */
 export function sectionStep(section: OrderSection): FlowStep | null {
@@ -140,9 +141,9 @@ export type FreightTerms = (typeof FREIGHT_TERMS)[number];
 export const FREIGHT_TERMS_LABEL: Record<FreightTerms, string> = { prepaid: "Prepaid", collect: "Collect" };
 
 /** Who bears a claim. */
-export const CLAIM_BEARERS = ["factory", "us", "customer"] as const;
+export const CLAIM_BEARERS = ["supplier", "us", "customer"] as const;
 export type ClaimBearer = (typeof CLAIM_BEARERS)[number];
-export const CLAIM_BEARER_LABEL: Record<ClaimBearer, string> = { factory: "The supplier", us: "We do", customer: "The customer" };
+export const CLAIM_BEARER_LABEL: Record<ClaimBearer, string> = withOldKeys({ supplier: "The supplier", us: "We do", customer: "The customer" }, STORED.bearer);
 
 /** What is stored about one order, gathered once: every section's word is read from it. Dates are YYYY-MM-DD. */
 export interface StoredFacts {
@@ -242,9 +243,12 @@ export interface SectionFacts extends StoredFacts {
   fat?: { supplier: string | null; plannedOn: ISODate | null; doneOn: ISODate | null; result: FatResult | null }[];
 }
 
-/** "5 Dec": a day without its year, for a word on a tab. */
-export function dayMonth(d: ISODate): string {
-  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${d}T00:00:00Z`));
+/**
+ * A day without its year, for a word on a tab, written the company's way: "05 Dec", "05/12", "12/05", "12-05".
+ * The format is required: a page writes days with the web's own dayMonth (lib/format), which knows the company's.
+ */
+export function dayMonth(d: ISODate, dates: DateFormat): string {
+  return formatDayMonth(d, { zone: "UTC", date: dates, time: "24h" });
 }
 
 export interface StageWord {
@@ -263,7 +267,8 @@ const earliest = (days: (ISODate | null | undefined)[]): ISODate | null => days.
  * Where each stage stands, in one word, read from what is stored. The same
  * word on the Overview, on the tab and in the reminders; never typed.
  */
-export function stageWords(f: SectionFacts, today: ISODate): Record<(typeof ORDER_FLOW_STAGES)[number], StageWord> {
+export function stageWords(f: SectionFacts, today: ISODate, dates: DateFormat = DEFAULT_DATE_FORMAT): Record<(typeof ORDER_FLOW_STAGES)[number], StageWord> {
+  const day = (d: ISODate) => dayMonth(d, dates);
   // Payment: the money in, then the bank's paper for the routes that have one.
   const paid = Number(f.due) === 0 && !!f.paidInFullOn;
   const atBank = f.route !== "informal" && f.route !== null && !!f.bankContract && OPEN_AT_BANK.includes(f.bankContract.status);
@@ -291,7 +296,7 @@ export function stageWords(f: SectionFacts, today: ISODate): Record<(typeof ORDE
   const production: StageWord = received
     ? { word: "Received", tone: "ok", tab: "received" }
     : f.readyOn
-      ? { word: `Ready ${dayMonth(f.readyOn)}`, tone: f.readyOn < today ? "bad" : "warn", tab: `ready ${dayMonth(f.readyOn)}` }
+      ? { word: `Ready ${day(f.readyOn)}`, tone: f.readyOn < today ? "bad" : "warn", tab: `ready ${day(f.readyOn)}` }
       : { word: "Not started", tone: "neutral", tab: "" };
 
   // Shipping: booked, left, arrived (every shipment in for "arrived").
@@ -301,18 +306,18 @@ export function stageWords(f: SectionFacts, today: ISODate): Record<(typeof ORDE
   const arrivedOn = latest(ships.map((s) => s.arrivedOn));
   const shipping: StageWord =
     ships.length > 0 && ships.every((s) => shipmentIn(s.status))
-      ? { word: arrivedOn ? `Arrived ${dayMonth(arrivedOn)}` : "Arrived", tone: "ok", tab: "arrived" }
+      ? { word: arrivedOn ? `Arrived ${day(arrivedOn)}` : "Arrived", tone: "ok", tab: "arrived" }
       : ships.some((s) => shipmentLeft(s.status))
-        ? { word: `${sea ? "Sailed" : "Left"}${leftOn ? ` ${dayMonth(leftOn)}` : ""}`, tone: "info", tab: sea ? "sailed" : "left" }
+        ? { word: `${sea ? "Sailed" : "Left"}${leftOn ? ` ${day(leftOn)}` : ""}`, tone: "info", tab: sea ? "sailed" : "left" }
         : ships.some((s) => !!s.bookingNo || !!s.forwarder)
           ? { word: "Booked", tone: "info", tab: "booked" }
           : { word: "Not booked", tone: "neutral", tab: "" };
 
   // Delivery & SAT.
   const delivery: StageWord = f.satDoneOn
-    ? { word: `SAT signed ${dayMonth(f.satDoneOn)}`, tone: "ok", tab: "signed off" }
+    ? { word: `SAT signed ${day(f.satDoneOn)}`, tone: "ok", tab: "signed off" }
     : f.deliveredOn
-      ? { word: `Delivered ${dayMonth(f.deliveredOn)}`, tone: "ok", tab: "delivered" }
+      ? { word: `Delivered ${day(f.deliveredOn)}`, tone: "ok", tab: "delivered" }
       : { word: "Not yet", tone: "neutral", tab: "" };
 
   // Documents: how many of the order's papers are ready. The papers the route and the ship mode ask for
@@ -324,7 +329,7 @@ export function stageWords(f: SectionFacts, today: ISODate): Record<(typeof ORDE
   const ready = asked.filter(done).length + (f.proforma || done("proforma_invoice") ? 1 : 0) + extra.filter((d) => documentDone(d.status)).length;
   const documents: StageWord = { word: `${ready} of ${total} documents`, tone: ready >= total ? "ok" : "neutral", tab: `${ready} of ${total}` };
 
-  return { payment, factory: supplier, production, shipping, delivery, documents };
+  return { payment, supplier, production, shipping, delivery, documents };
 }
 
 const amount = (currency: string | null | undefined, value: string | null | undefined) => {
@@ -362,8 +367,9 @@ export interface StageStand extends StageWord {
  * The Overview's "Where it stands": one line per stage, in the tabs' order —
  * its word, a sentence of facts, and what is still empty.
  */
-export function stageStands(f: SectionFacts, today: ISODate): StageStand[] {
-  const w = stageWords(f, today);
+export function stageStands(f: SectionFacts, today: ISODate, dates: DateFormat = DEFAULT_DATE_FORMAT): StageStand[] {
+  const day = (d: ISODate) => dayMonth(d, dates);
+  const w = stageWords(f, today, dates);
   const cur = f.currency;
 
   // Payment
@@ -371,9 +377,9 @@ export function stageStands(f: SectionFacts, today: ISODate): StageStand[] {
   const through = f.route === "letter_of_credit" ? " through the LC" : f.route === "bank_contract" ? " through the banks" : "";
   const paid = Number(f.due) === 0 && !!f.paidInFullOn;
   const payment = paid
-    ? join(f.depositPercent > 0 && f.depositOn ? `Deposit ${dayMonth(f.depositOn)}` : null, `paid in full ${dayMonth(f.paidInFullOn!)}`)
+    ? join(f.depositPercent > 0 && f.depositOn ? `Deposit ${day(f.depositOn)}` : null, `paid in full ${day(f.paidInFullOn!)}`)
     : f.depositIn && f.depositPercent > 0
-      ? join(route, `${f.depositPercent}% ${amount(cur, f.deposit)} in${f.depositOn ? ` on ${dayMonth(f.depositOn)}` : ""}`, `balance ${amount(cur, f.due)}${through}`)
+      ? join(route, `${f.depositPercent}% ${amount(cur, f.deposit)} in${f.depositOn ? ` on ${day(f.depositOn)}` : ""}`, `balance ${amount(cur, f.due)}${through}`)
       : join(
           route,
           Number(f.received ?? 0) > 0 ? `${amount(cur, f.received!)} in so far` : null,
@@ -387,7 +393,7 @@ export function stageStands(f: SectionFacts, today: ISODate): StageStand[] {
     ? join(names || "Not ordered from the supplier yet", fac.length === 1 ? amount(fac[0]!.currency, fac[0]!.owed) : null)
     : join(
         names,
-        `ordered ${dayMonth(f.supplierOrderedOn)}`,
+        `ordered ${day(f.supplierOrderedOn)}`,
         f.supplierOrderNo ? `their no. ${f.supplierOrderNo}` : null,
         fac.length === 1 ? (Number(fac[0]!.toPay) === 0 ? `${amount(fac[0]!.currency, fac[0]!.paid)} paid` : `${amount(fac[0]!.currency, fac[0]!.paid)} paid of ${amount(fac[0]!.currency, fac[0]!.owed)}`) : null,
       );
@@ -396,14 +402,14 @@ export function stageStands(f: SectionFacts, today: ISODate): StageStand[] {
   const received = f.goods.lines > 0 && f.goods.received >= f.goods.lines;
   const test = (f.fat ?? []).find((t) => t.doneOn || t.plannedOn);
   const fat = test?.doneOn
-    ? `factory test ${test.result ? FAT_RESULT_LABEL[test.result].toLowerCase() : "done"} ${dayMonth(test.doneOn)}`
+    ? `factory test ${test.result ? FAT_RESULT_LABEL[test.result].toLowerCase() : "done"} ${day(test.doneOn)}`
     : test?.plannedOn
-      ? `factory test planned ${dayMonth(test.plannedOn)}`
+      ? `factory test planned ${day(test.plannedOn)}`
       : null;
   const left = f.readyOn ? daysBetween(today, f.readyOn) : 0;
   const goods = f.goods.lines > 0 && f.goods.received > 0 ? `${f.goods.received} of ${many(f.goods.lines, "item")} received` : null;
   const production = received
-    ? join(f.readyOn ? `Ready ${dayMonth(f.readyOn)}` : null, fat, `${f.goods.received} of ${many(f.goods.lines, "item")} received`)
+    ? join(f.readyOn ? `Ready ${day(f.readyOn)}` : null, fat, `${f.goods.received} of ${many(f.goods.lines, "item")} received`)
     : f.readyOn
       ? join(left > 0 ? `${many(left, "day")} left` : left === 0 ? "ready today" : `${many(-left, "day")} late`, fat, goods)
       : join("No ready date yet", fat);
@@ -413,15 +419,15 @@ export function stageStands(f: SectionFacts, today: ISODate): StageStand[] {
   const sh = f.shipments[0];
   const shipping = !sh || !(sh.forwarder || sh.bookingNo || sh.departedOn)
     ? f.shipBy
-      ? `Ship by ${dayMonth(f.shipBy)}`
+      ? `Ship by ${day(f.shipBy)}`
       : "Nothing booked yet"
     : join(
         sh.forwarder,
         sh.bookingNo,
         sh.vessel,
         sh.blNo ? `B/L ${sh.blNo}` : null,
-        sh.departedOn ? `${sh.mode === "sea" ? "sailed" : "left"} ${dayMonth(sh.departedOn)}` : sh.etd ? `${sh.mode === "sea" ? "sails" : "leaves"} ${dayMonth(sh.etd)}` : null,
-        sh.arrivedOn ? `arrived ${dayMonth(sh.arrivedOn)}` : sh.eta ? `arrives ${dayMonth(sh.eta)}` : null,
+        sh.departedOn ? `${sh.mode === "sea" ? "sailed" : "left"} ${day(sh.departedOn)}` : sh.etd ? `${sh.mode === "sea" ? "sails" : "leaves"} ${day(sh.etd)}` : null,
+        sh.arrivedOn ? `arrived ${day(sh.arrivedOn)}` : sh.eta ? `arrives ${day(sh.eta)}` : null,
         f.shipments.length > 1 ? `${f.shipments.length} shipments` : null,
       );
   const empty = sh && (sh.forwarder || sh.bookingNo) && !sh.arrivedOn ? [!sh.containerNo && sh.mode === "sea" ? "container" : null, !sh.blNo ? (sh.mode === "air" ? "AWB" : "B/L") : null].filter(Boolean) : [];
@@ -430,8 +436,8 @@ export function stageStands(f: SectionFacts, today: ISODate): StageStand[] {
   // Delivery & SAT
   const delivery =
     join(
-      f.deliveredOn ? `Delivered ${dayMonth(f.deliveredOn)}` : null,
-      f.satDoneOn ? `SAT signed ${dayMonth(f.satDoneOn)}${f.satSignedBy ? ` by ${f.satSignedBy}` : ""}` : null,
+      f.deliveredOn ? `Delivered ${day(f.deliveredOn)}` : null,
+      f.satDoneOn ? `SAT signed ${day(f.satDoneOn)}${f.satSignedBy ? ` by ${f.satSignedBy}` : ""}` : null,
       f.claims.open ? `${many(f.claims.open, "open claim")}` : f.claims.total ? `${many(f.claims.total, "claim")} settled` : null,
     ) || "After arrival";
   const deliveryMissing = f.deliveredOn && !f.satDoneOn ? "SAT not signed" : "";
@@ -449,7 +455,7 @@ export function stageStands(f: SectionFacts, today: ISODate): StageStand[] {
   const row = (stage: (typeof ORDER_FLOW_STAGES)[number], fact: string, missing = ""): StageStand => ({ stage, label: ORDER_TAB_LABEL[stage], ...w[stage], fact, missing });
   return [
     row("payment", payment),
-    row("factory", supplier),
+    row("supplier", supplier),
     row("production", production, productionMissing),
     row("shipping", shipping, shippingMissing),
     row("delivery", delivery, deliveryMissing),
@@ -481,18 +487,19 @@ export interface SectionReminder {
  * ready date passed and the goods are not all in; a factory test planned and
  * not done; our ship-by date passed and nothing has left.
  */
-export function sectionReminders(f: SectionReminderFacts, today: ISODate): SectionReminder[] {
+export function sectionReminders(f: SectionReminderFacts, today: ISODate, dates: DateFormat = DEFAULT_DATE_FORMAT): SectionReminder[] {
+  const day = (d: ISODate) => dayMonth(d, dates);
   const out: SectionReminder[] = [];
   if (f.closedOn) return out;
   const received = f.goods.lines > 0 && f.goods.received >= f.goods.lines;
   if (f.readyOn && f.readyOn < today && !received && f.goods.lines > 0)
-    out.push({ key: "goods_late", tab: "production", due: f.readyOn, text: `Goods were to be ready ${dayMonth(f.readyOn)}: ${f.goods.received} of ${f.goods.lines} received` });
+    out.push({ key: "goods_late", tab: "production", due: f.readyOn, text: `Goods were to be ready ${day(f.readyOn)}: ${f.goods.received} of ${f.goods.lines} received` });
   for (const t of f.fat ?? []) {
     if (t.plannedOn && !t.doneOn && t.plannedOn < today)
-      out.push({ key: "fat_late", tab: "production", due: t.plannedOn, text: `Factory test planned ${dayMonth(t.plannedOn)}${t.supplier ? ` at ${t.supplier}` : ""}: no result yet` });
+      out.push({ key: "fat_late", tab: "production", due: t.plannedOn, text: `Factory test planned ${day(t.plannedOn)}${t.supplier ? ` at ${t.supplier}` : ""}: no result yet` });
   }
   const left = f.shipments.some((s) => shipmentLeft(s.status));
-  if (f.shipBy && f.shipBy < today && !left) out.push({ key: "ship_late", tab: "shipping", due: f.shipBy, text: `Ship by ${dayMonth(f.shipBy)} has passed: nothing has left yet` });
+  if (f.shipBy && f.shipBy < today && !left) out.push({ key: "ship_late", tab: "shipping", due: f.shipBy, text: `Ship by ${day(f.shipBy)} has passed: nothing has left yet` });
   return out;
 }
 
@@ -509,11 +516,11 @@ export const EDIT_CARDS: Record<string, { label: string; step?: FlowStep }> = {
   "request.details": { label: "Details" },
   lines: { label: "Offer items" },
   /** A supplier offer's boxes (design 18 Nov): what changed in each part, with its reason. */
-  "offer.factory": { label: "Supplier" },
+  "offer.supplier": { label: "Supplier" },
   "offer.prices": { label: "Prices" },
   "offer.terms": { label: "Delivery & payment" },
   "offer.conditions": { label: "Warranty & conditions" },
-  factory: { label: "Purchase order", step: "factory" },
+  supplier: { label: "Purchase order", step: "supplier" },
   production: { label: "Production", step: "production" },
   "lines.received": { label: "Items from the supplier", step: "production" },
   "lines.packing": { label: "Packing list", step: "shipping" },
@@ -525,7 +532,7 @@ export const EDIT_CARDS: Record<string, { label: string; step?: FlowStep }> = {
   "lines.customs": { label: "Names and HS codes", step: "documents" },
 };
 /** "Lines from the factory" for "lines.received"; the key itself when it is not a known card. */
-export const editCardLabel = (card: string) => EDIT_CARDS[cardKey(card)]?.label ?? card;
+export const editCardLabel = (card: string) => EDIT_CARDS[cardKey(STORED.editCard.read(card))]?.label ?? card;
 
 /**
  * The stage a change in the order's history belongs to, for the history's
@@ -533,19 +540,21 @@ export const editCardLabel = (card: string) => EDIT_CARDS[cardKey(card)]?.label 
  */
 export function STEP_OF_ACTION(action: string, newValues?: unknown): FlowStep | null {
   const nv = (newValues && typeof newValues === "object" ? newValues : {}) as Record<string, unknown>;
-  const step = typeof nv.step === "string" && (FLOW_STEPS as readonly string[]).includes(nv.step) ? (nv.step as FlowStep) : null;
+  // History keeps what was saved: a step or card saved before R3 of the rename says "factory".
+  const saved = typeof nv.step === "string" ? STORED.step.read(nv.step) : null;
+  const step = saved && (FLOW_STEPS as readonly string[]).includes(saved) ? (saved as FlowStep) : null;
   // "checklist.": what was ticked before the order's sections; those entries keep their stage in the history.
   if (action.startsWith("checklist.") || action.startsWith("paper.") || action.startsWith("file.")) return step;
-  if (action === "card.edit" || action === "card.first") return typeof nv.card === "string" ? (EDIT_CARDS[cardKey(nv.card)]?.step ?? null) : null;
+  if (action === "card.edit" || action === "card.first") return typeof nv.card === "string" ? (EDIT_CARDS[cardKey(STORED.editCard.read(nv.card))]?.step ?? null) : null;
   if (action.startsWith("expense")) return step;
-  if (action.startsWith("payment_out")) return "factory";
+  if (action.startsWith("payment_out")) return "supplier";
   if (action.startsWith("payment_") || action === "payment_plan") return "payment";
   switch (action) {
     case "flow.route":
     case "flow.bank_contract":
       return "payment";
-    case "flow.factory_order":
-      return "factory";
+    case "flow.supplier_order":
+      return "supplier";
     case "goods_received":
     case "flow.production":
       return "production";
@@ -572,19 +581,19 @@ export function STEP_OF_ACTION(action: string, newValues?: unknown): FlowStep | 
 }
 
 /** Each step's page under /orders/:id. */
-export const STEP_PATH: Record<FlowStep, string> = {
+export const STEP_PATH: Record<FlowStep, string> = withOldKeys({
   payment: "payment",
-  factory: "supplier",
+  supplier: "supplier",
   production: "production",
   shipping: "shipping",
   documents: "documents",
   delivery: "delivery",
-};
+}, STORED.step);
 
 /**
- * The address of an order's tab under /orders/:id (rename R1b, 28 Nov 2026): its key, but the supplier step's is
- * "supplier" while its stored key is still factory (until R3). Every link to a tab goes through this.
+ * The address of an order's tab under /orders/:id: its key. A key from before R3 of the rename ("factory", in an
+ * answer of the API of the day before, during a deploy) is the supplier step's. Every link to a tab goes through this.
  */
-export const orderTabPath = (tab: string): string => (tab === "factory" ? STEP_PATH.factory : tab);
+export const orderTabPath = (tab: string): string => (tab === "factory" ? STEP_PATH.supplier : tab);
 
 export const stepLabel = (step: FlowStep) => FLOW_STEP_LABEL[step];

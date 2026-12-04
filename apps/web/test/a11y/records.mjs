@@ -96,8 +96,8 @@ for (const viewport of [
   for (const [what, path, url, title] of [
     ["/customers/:id/edit", `/customers/${customer}/edit`, /\/customers\/[^/?]+\?panel=edit-customer/, /^Edit customer · /],
     ["/customers/new", "/customers/new", /\/customers\?panel=new-customer/, /^New customer$/],
-    ["/factories/new", "/factories/new", /\/factories\?panel=new-factory/, /^New factory$/],
-    ["/factories/:id/edit", `/factories/${supplier}/edit`, /\/factories\/[^/?]+\?panel=edit-factory/, /^Edit factory · /],
+    ["/factories/new", "/factories/new", /\/suppliers\?panel=new-supplier/, /^New supplier$/],
+    ["/factories/:id/edit", `/factories/${supplier}/edit`, /\/suppliers\/[^/?]+\?panel=edit-supplier/, /^Edit supplier · /],
     ["/users/new", "/users/new", /\/users\?panel=new-user/, /^Add a person$/],
     ["?tab=history", `/customers/${customer}?tab=history`, /panel=history/, /^History · /],
     ["user ?panel=edit-user", `/users/${user}?panel=edit-user&id=${user}`, /panel=edit-user/, /^Edit person · /],

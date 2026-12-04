@@ -19,7 +19,7 @@ const RANK: Record<InquiryStage, number> = { new: 0, sourcing: 1, quoted: 2, won
 /** Things that happen to a deal and move it on by themselves. */
 export type InquiryEvent =
   | "assigned"
-  | "factory_price_added"
+  | "supplier_price_added"
   | "quotation_sent"
   | "quotation_accepted"
   /** The order made from the accepted quotation was cancelled. */
@@ -30,7 +30,7 @@ export function stageAfter(current: InquiryStage, event: InquiryEvent): InquiryS
   const forward = (to: InquiryStage) => (isOpen(current) && RANK[to] > RANK[current] ? to : null);
   switch (event) {
     case "assigned":
-    case "factory_price_added":
+    case "supplier_price_added":
       return forward("sourcing");
     case "quotation_sent":
       return forward("quoted");

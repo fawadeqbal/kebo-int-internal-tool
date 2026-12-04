@@ -1,4 +1,4 @@
-import { ReportPage, type ReportSearch } from "@/components/insights/report-page";
+import { ReportPage, type ReportSearch } from "@/features/reports/components/report-page";
 
 export const metadata = { title: "Customers · Reports" };
 

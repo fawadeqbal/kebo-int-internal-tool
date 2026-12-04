@@ -25,7 +25,7 @@ export class SupplierRequestsService {
   ) {}
 
   private async must(user: SessionUser) {
-    await this.limits.require("factory_requests");
+    await this.limits.require("supplier_requests");
     if (!can(user, "sourcing.manage")) throw new ForbiddenError("You cannot ask suppliers for prices.");
   }
 
@@ -51,10 +51,10 @@ export class SupplierRequestsService {
       this.prisma.db.supplierQuote.groupBy({ by: ["supplierId"], where: { deletedAt: null }, _count: { _all: true } }),
       // Orders each supplier supplied, and how many of them were in this inquiry's category.
       this.prisma.db.$queryRaw<{ supplierId: string; won: number; inCategory: number }[]>`
-        select f.factory_id as "supplierId", count(distinct f.order_id)::int as won,
+        select f.supplier_id as "supplierId", count(distinct f.order_id)::int as won,
                count(distinct f.order_id) filter (where lower(i.category) = lower(${inquiry.category}))::int as "inCategory"
-        from factory_order_facts f join orders o on o.id = f.order_id join inquiries i on i.id = o.inquiry_id
-        where f.status <> 'cancelled' group by f.factory_id`,
+        from supplier_order_facts f join orders o on o.id = f.order_id join inquiries i on i.id = o.inquiry_id
+        where f.status <> 'cancelled' group by f.supplier_id`,
     ]);
     const today = this.clock.today();
     const items = rows.map((r) => {

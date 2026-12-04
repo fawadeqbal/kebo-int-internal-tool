@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { DomainDiagnosis } from "@kebo/shared";
 import { cn, linkClass, Notice, subTitleClass } from "@kebo/ui";
-import { AuthShell } from "@/app/login/auth-shell";
+import { AuthShell } from "@/components/auth/auth-shell";
 import { DiagnosisList, DiagnosisVerdict } from "@/components/domains/diagnosis";
 import { apiFetch } from "@/lib/api";
 import { checkPath, CheckForm, RecordTable } from "../parts";

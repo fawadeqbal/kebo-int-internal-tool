@@ -1,6 +1,6 @@
 import { writeSheet } from "@/lib/sheets";
 import { SHEET_LIMITS, type SheetCol, type SheetSpec } from "@/lib/sheet-spec";
-import { sheetGuard } from "../guard";
+import { sheetGuard } from "@/lib/sheets-guard";
 import { bodyOf } from "@/lib/quiet";
 
 const MAX_ROWS = 20_000;

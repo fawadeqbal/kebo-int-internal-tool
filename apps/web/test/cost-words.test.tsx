@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { COST_FROM, costState } from "@/components/orders/cost-words";
+import { COST_FROM, costState } from "@/components/money/cost-words";
 
 describe("the cost sheet's words", () => {
   it("says where a cost stands", () => {
@@ -12,6 +12,6 @@ describe("the cost sheet's words", () => {
   });
 
   it("names where each cost comes from", () => {
-    expect(COST_FROM).toEqual({ factory: "Purchase order", shipment: "Shipping", payment: "Payment", quotation: "Quotation", typed: "Added here" });
+    expect(COST_FROM).toEqual({ supplier: "Purchase order", shipment: "Shipping", payment: "Payment", quotation: "Quotation", typed: "Added here" });
   });
 });

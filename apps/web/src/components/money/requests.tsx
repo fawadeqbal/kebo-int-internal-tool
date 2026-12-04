@@ -6,7 +6,7 @@ import type { ActionState } from "@/lib/actions";
 import { requestPdfHref, requestPrintHref } from "@/lib/requests";
 import { EmailPanel } from "@/components/send/send";
 import { useFileTools } from "@/components/files/file-tools";
-import { emailRequestAction } from "@/app/(app)/send-actions";
+import { emailRequestAction } from "@/lib/send-actions";
 
 interface SendWhat {
   action: (prev: ActionState, form: FormData) => Promise<ActionState>;

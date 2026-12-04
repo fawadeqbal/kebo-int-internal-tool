@@ -50,6 +50,12 @@ describe("order flow on Home and the supplier page", () => {
     expect((await titles(bilal)).some((x) => x.includes(`Slow Works ${tag}`))).toBe(false);
   });
 
+  it("its link opens the deal's Sourcing tab, where the suppliers asked are listed", async () => {
+    const items = (await api(app, sana).get("/reminders").expect(200)).body.items as { title: string; href: string }[];
+    const slow = items.find((i) => i.title.includes(`Slow Works ${tag} hasn't answered`))!;
+    expect(slow.href).toBe(`/inquiries/${inquiryId}/sourcing`);
+  });
+
   it("late production, the LC's last day to ship and an open claim come up", async () => {
     const draft = (await api(app, sana).get(`/inquiries/${inquiryId}/quotation/draft`)).body;
     const r1 = (await api(app, sana).post(`/inquiries/${inquiryId}/quotation/revisions`, draft).expect(201)).body;

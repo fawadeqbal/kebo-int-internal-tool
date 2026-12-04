@@ -13,13 +13,13 @@ import { AllLink, DetailsCard, RecordListCard, RecordRow, RecordSection } from "
 import { RecordShell } from "@/components/records/record-frame";
 import { RecordTop } from "@/components/records/record-page";
 import { RecordLanding } from "@/components/common/record-nav";
-import { SidePanelCard, SideSection } from "@/components/orders/side-panel-parts";
+import { SidePanelCard, SideSection } from "@/components/records/side-panel-parts";
 import { changeRows, compactChanges } from "@/components/common/change-lines";
-import { RoleBadge } from "@/components/people/role-badge";
-import { PerformanceCard } from "@/components/insights/performance";
-import { PersonOwedCard, PersonSpendingCard } from "@/components/people/person-spending";
+import { RoleBadge } from "@/features/users/components/role-badge";
+import { PerformanceCard } from "@/features/users/components/performance";
+import { PersonOwedCard, PersonSpendingCard } from "@/features/users/components/person-spending";
 import type { PersonSpending } from "@/lib/types-money";
-import { resetTwoStepAction, setActiveAction, setPasswordAction, updateUserAction } from "../actions";
+import { resetTwoStepAction, setActiveAction, setPasswordAction, updateUserAction } from "@/features/users/actions";
 import { EditUserPanel, PasswordPanel } from "../forms";
 import { cache } from "react";
 import { EmailText } from "@/components/common/email-text";

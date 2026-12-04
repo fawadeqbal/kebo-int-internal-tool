@@ -9,9 +9,9 @@ import type { OrderMoney } from "@/lib/types-money";
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }), usePathname: () => "/", useSearchParams: () => new URLSearchParams() }));
 
-const { sideBySide, shipByNote } = await import("@/components/order-sections/agreed");
-const { AgreedWindow } = await import("@/components/order-sections/overview-windows");
-const { SupplierAgreedWindow } = await import("@/components/order-sections/supplier-windows");
+const { sideBySide, shipByNote } = await import("@/features/orders/sections/agreed");
+const { AgreedWindow } = await import("@/features/orders/sections/overview-windows");
+const { SupplierAgreedWindow } = await import("@/components/money/supplier-windows");
 
 const agreed = (a: Partial<NonNullable<OrderView["agreed"]>> = {}): NonNullable<OrderView["agreed"]> => ({
   copied: true,
@@ -88,7 +88,7 @@ const THREE = money([item("Deposit 30%", "9037.50", "deposit", "fixed", null, "2
 describe("the customer and the supplier, side by side", () => {
   it("the basis, the lead time, the payment and the warranty, each checked", () => {
     const [t] = sideBySide(order(), THREE);
-    expect(t!.factory).toBe("Jinan Pharma");
+    expect(t!.supplier).toBe("Jinan Pharma");
     expect(t!.rows.map((r) => [r.key, r.ours, r.theirs, r.check?.ok, r.check?.word])).toEqual([
       ["basis", "FOB Qingdao", "FOB Qingdao", true, "The same"],
       ["lead", "45 days after the deposit", "30 days after the deposit", true, "15 days to spare"],

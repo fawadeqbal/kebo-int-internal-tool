@@ -310,7 +310,7 @@ export interface CostSheetRow {
   category: ExpenseCategory | null;
   owedTo: string | null;
   /** Where it comes from: the supplier order, a shipment, the customer's payments, the quotation, or typed on the sheet. */
-  from: "factory" | "shipment" | "payment" | "quotation" | "typed";
+  from: "supplier" | "shipment" | "payment" | "quotation" | "typed";
   amount: string;
   currency: string;
   inOrder: string | null;
@@ -444,7 +444,7 @@ export interface CustomerAccount {
 export interface CashRow {
   key: string;
   id: string;
-  kind: "in" | "factory" | "expense" | "transfer_out" | "transfer_in" | "refund";
+  kind: "in" | "supplier" | "expense" | "transfer_out" | "transfer_in" | "refund";
   on: string;
   /** Signed: in positive, out negative. */
   amount: string;

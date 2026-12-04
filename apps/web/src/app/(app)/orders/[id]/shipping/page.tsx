@@ -4,7 +4,6 @@ import { Globe } from "lucide-react";
 import {
   can,
   CURRENCIES,
-  dayMonth,
   FREIGHT_TERMS,
   FREIGHT_TERMS_LABEL,
   portsOf,
@@ -18,24 +17,24 @@ import {
   shipmentLeft,
 } from "@kebo/shared";
 import { Badge, buttonClass, ButtonLink, cn, linkClass, Dash } from "@kebo/ui";
-import { date, money } from "@/lib/format";
+import { date, dayMonth, money } from "@/lib/format";
 import { editsOf } from "@/lib/edit-data";
-import { orderPapersOf } from "@/lib/order-data";
+import { orderPapersOf } from "@/features/orders/data";
 import { optional } from "@/components/print/data";
 import type { ShipmentView } from "@/lib/types-flow";
-import type { DetailField } from "@/components/orders/step-view";
-import { OrderPage } from "@/components/order-sections/order-side";
-import { EmptySection, Section } from "@/components/order-sections/section";
+import type { DetailField } from "@/components/sections/step-view";
+import { OrderPage } from "@/features/orders/sections/order-side";
+import { EmptySection, Section } from "@/components/sections/section";
 import { PartsBox, type BoxPart } from "@/components/records/parts-box";
-import { SectionFiles } from "@/components/order-sections/section-files";
-import { FieldsWindow } from "@/components/order-sections/fields-window";
-import { fieldsAction } from "../../light-actions";
-import { casesAction, packingMarksAction } from "../../actions";
+import { SectionFiles } from "@/components/sections/section-files";
+import { FieldsWindow } from "@/features/orders/sections/fields-window";
+import { fieldsAction } from "@/features/orders/light-actions";
+import { casesAction, packingMarksAction } from "@/features/orders/actions";
 import { docHref, goodsOf } from "../shared";
 import { PackingCard } from "../goods";
-import { RemoveButton } from "@/components/orders/flow-forms";
-import { removeShipmentAction } from "../../flow-actions";
-import { stageData } from "../stage-data";
+import { RemoveButton } from "@/features/orders/components/flow-forms";
+import { removeShipmentAction } from "@/features/orders/flow-actions";
+import { stageData } from "@/features/orders/stage-data";
 import { orderTitle } from "@/lib/titles";
 
 export const generateMetadata = orderTitle("Shipping");

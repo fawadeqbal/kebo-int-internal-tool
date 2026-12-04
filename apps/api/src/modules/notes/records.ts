@@ -22,9 +22,9 @@ export interface RecordRef {
 }
 
 export const recordLink = (type: RecordType, id: string) =>
-  ({ inquiry: `/inquiries/${id}`, order: `/orders/${id}`, customer: `/customers/${id}`, factory: `/factories/${id}` })[type];
+  ({ inquiry: `/inquiries/${id}`, order: `/orders/${id}`, customer: `/customers/${id}`, supplier: `/factories/${id}` })[type];
 
-const NAMES: Record<RecordType, string> = { inquiry: "Inquiry", order: "Order", customer: "Customer", factory: "Supplier" };
+const NAMES: Record<RecordType, string> = { inquiry: "Inquiry", order: "Order", customer: "Customer", supplier: "Supplier" };
 
 type Db = PrismaService["db"];
 
@@ -65,7 +65,7 @@ export async function seeRecord(db: Db, user: SessionUser, type: RecordType, id:
 export function canAddTo(user: SessionUser, type: RecordType): boolean {
   if (type === "order") return can(user, "orders.update");
   if (type === "customer") return can(user, "customers.manage");
-  if (type === "factory") return can(user, "sourcing.manage");
+  if (type === "supplier") return can(user, "sourcing.manage");
   return true;
 }
 
@@ -77,7 +77,7 @@ export function canAddTo(user: SessionUser, type: RecordType): boolean {
 export function managesNotesOf(user: SessionUser, type: RecordType): boolean {
   if (type === "order") return can(user, "orders.manage");
   if (type === "customer") return can(user, "customers.delete");
-  if (type === "factory") return can(user, "sourcing.manage") && can(user, "inquiries.updateAny");
+  if (type === "supplier") return can(user, "sourcing.manage") && can(user, "inquiries.updateAny");
   return can(user, "inquiries.updateAny");
 }
 
@@ -101,11 +101,11 @@ export async function recordLabels(db: Db, refs: { type: RecordType; id: string 
         })
       : [],
     ids("customer").length ? db.party.findMany({ where: { ...isCustomer, id: { in: ids("customer") } }, select: { id: true, name: true } }) : [],
-    ids("factory").length ? db.party.findMany({ where: { ...isSupplier, id: { in: ids("factory") } }, select: { id: true, name: true } }) : [],
+    ids("supplier").length ? db.party.findMany({ where: { ...isSupplier, id: { in: ids("supplier") } }, select: { id: true, name: true } }) : [],
   ]);
   for (const i of inquiries) put("inquiry", i.id, `${i.refNo} · ${i.customer.name}`, i.customerId);
   for (const o of orders) put("order", o.id, `${o.refNo} · ${o.customer.name}`, o.customerId);
   for (const c of customers) put("customer", c.id, c.name, c.id);
-  for (const f of suppliers) put("factory", f.id, f.name, null);
+  for (const f of suppliers) put("supplier", f.id, f.name, null);
   return out;
 }

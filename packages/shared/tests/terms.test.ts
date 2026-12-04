@@ -36,9 +36,9 @@ const JINAN = [part("Deposit 30%", 30, "on_order"), part("Balance 70%", 70, "on_
 describe("lead times are days from a moment", () => {
   it("words for each side", () => {
     expect(leadWords(45, "after_payment", "customer")).toBe("45 days after the deposit");
-    expect(leadWords(30, "after_payment", "factory")).toBe("30 days after the deposit");
+    expect(leadWords(30, "after_payment", "supplier")).toBe("30 days after the deposit");
     expect(leadWords(1, "after_order", "customer")).toBe("1 day after the order");
-    expect(leadWords(60, "after_drawings", "factory")).toBe("60 days after the drawings are approved");
+    expect(leadWords(60, "after_drawings", "supplier")).toBe("60 days after the drawings are approved");
   });
 
   it("old words that say them plainly give the days and the moment", () => {
@@ -108,7 +108,7 @@ describe("the payment is parts", () => {
     expect(quotePaymentSentence([part("Deposit", 30, "on_order"), part("LC", 70, "lc", 90)])).toBe(
       "Our usual payment is made by 30% deposit and 70% by letter of credit, 90 days after the documents.",
     );
-    expect(partsWords(JINAN, "factory")).toBe("30% when we order · 70% when ready");
+    expect(partsWords(JINAN, "supplier")).toBe("30% when we order · 70% when ready");
   });
 
   it("parts must add up to 100%, and only the rules that take days keep them", () => {
@@ -151,7 +151,7 @@ describe("what we promise, beside what the supplier gives", () => {
     ...o,
   });
   const theirs = (t: Partial<TheirTerms> = {}): TheirTerms => ({
-    factory: "Jinan",
+    supplier: "Jinan",
     leadDays: 30,
     leadFrom: "after_payment",
     parts: JINAN,

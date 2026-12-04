@@ -23,17 +23,17 @@ Shared names: `packages/shared/src/workflows/ledger.ts`. Tests: `apps/api/test/l
 company). One row per account touched; the rows of one posting share `group_id` and `entry_no` (numbered per company)
 and their debits equal their credits in the main currency.
 
-| column                                                                 |                                                                                                                                                                                                                             |
-| ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `entry_no`, `group_id`, `line`                                         | the posting, and the row's place in it                                                                                                                                                                                      |
-| `posted_at`, `date`                                                    | when it was written; the day it counts on (the document's day; a correction's: the day it was made)                                                                                                                         |
-| `type`                                                                 | `order` · `purchase_order` · `money_in` · `money_out` · `transfer` · `expense` · `credit` · `correction` · `opening` · `fx`                                                                                                 |
-| `source_type`, `source_id`, `part`                                     | the document (`order`, `purchase_order` = `orderId:factoryId`, `payment`, `receipt`, `credit`, `factory_payment`, `expense`, `transfer`, `account`, `fx_order`, `fx_factory`); `part` = `repaid` for an expense's repayment |
-| `ref`                                                                  | the document's number: SO-…, PO-… (or "SO-… · factory" before a purchase-order paper exists), RC-…-n, FP-…-n, EX-…, TR-…, CR-…                                                                                              |
-| `order_id`, `customer_id`, `factory_id`, `user_id`, `money_account_id` | what it is about                                                                                                                                                                                                            |
-| `account`                                                              | the fixed account key (below)                                                                                                                                                                                               |
-| `debit`, `credit`, `currency`, `rate`, `debit_base`, `credit_base`     | in the entry's currency; its rate (units per one of the main currency); in the main currency                                                                                                                                |
-| `memo`, `reverses_id`, `reason`, `created_by`                          |                                                                                                                                                                                                                             |
+| column                                                                  |                                                                                                                                                                                          |
+| ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `entry_no`, `group_id`, `line`                                          | the posting, and the row's place in it                                                                                                                                                   |
+| `posted_at`, `date`                                                     | when it was written; the day it counts on (the document's day; a correction's: the day it was made)                                                                                      |
+| `type`                                                                  | `order` · `purchase_order` · `money_in` · `money_out` · `transfer` · `expense` · `credit` · `correction` · `opening` · `fx`                                                              |
+| `source_type`, `source_id`, `part`                                      | the document (`order`, `purchase_order` = `orderId:supplierId`, `movement`, `allocation`, `expense`, `account`, `fx_order`, `fx_supplier`); `part` = `repaid` for an expense's repayment |
+| `ref`                                                                   | the document's number: SO-…, PO-… (or "SO-… · factory" before a purchase-order paper exists), RC-…-n, FP-…-n, EX-…, TR-…, CR-…                                                           |
+| `order_id`, `customer_id`, `supplier_id`, `user_id`, `money_account_id` | what it is about                                                                                                                                                                         |
+| `account`                                                               | the fixed account key (below)                                                                                                                                                            |
+| `debit`, `credit`, `currency`, `rate`, `debit_base`, `credit_base`      | in the entry's currency; its rate (units per one of the main currency); in the main currency                                                                                             |
+| `memo`, `reverses_id`, `reason`, `created_by`                           |                                                                                                                                                                                          |
 
 **Append-only.** A trigger refuses `UPDATE`, `DELETE` and `TRUNCATE` on the company connection (`kebo_app`), unless the
 transaction says `SET LOCAL kebo.ledger_rewrite = 'on'` — only `ledger rebuild --reset` does. The owner's connection
@@ -49,7 +49,7 @@ transaction says `SET LOCAL kebo.ledger_rewrite = 'on'` — only `ledger rebuild
 | `money:none:<CUR>`    | money not put on an account, one per currency (as the cash book counts it) |
 | `customer:<id>`       | what a customer owes us, per order (`order_id`)                            |
 | `credit:<customerId>` | the customer's credit we hold                                              |
-| `factory:<id>`        | what we owe a factory, per order (`order_id`) and currency                 |
+| `supplier:<id>`       | what we owe a supplier, per order (`order_id`) and currency                |
 | `staff:<userId>`      | what we owe a person back (expenses from their own money)                  |
 | `sales`, `goods_cost` | from orders and what we owe factories for them                             |
 | `expense:<category>`  | one per expense category                                                   |
@@ -117,6 +117,11 @@ Every night the worker first posts anything a save did not post (a missing hook,
 hand), logging `ledger_catch_up` in the platform log when it had to, then runs the check; a difference is logged as
 `ledger_mismatch` (Platform › Platform log) with the first 20 differences.
 
+When a money account differs, `docs/ledger/money-account-diff.sql` (read only) lists the documents behind it: the
+account's two totals, then for each document what the cash book counts on that account against what the ledger
+posted there, then any document posted on both sides of the account's opening day (one dated before it and removed
+after leaves the opening line short). Its head says how to run it.
+
 ## The API (read only, `ledger.view`)
 
 `ledger.view` is held by the Manager and Super Admin roles and every role that records payments or manages
@@ -129,7 +134,7 @@ expenses (granted by the migration).
 - `GET /api/ledger/entries/:id` — a posting (by a row's id or its group id): its rows, totals, who posted it, what it
   reverses or was reversed by, the document's other postings, and the document (`source`: where it is, its file, who
   recorded and approved it, what it settles).
-- `GET /api/ledger/parties/:kind/:id?from&to&onlyOpen&removed` — `kind` customer | factory | staff: opening and
+- `GET /api/ledger/parties/:kind/:id?from&to&onlyOpen&removed` — `kind` customer | supplier (`factory` still accepted) | staff: opening and
   closing (per currency and in the main currency), every row with the running balance, the credit we hold
   (customers), and ageing.
 - `GET /api/ledger/ageing?side=receivable|payable|staff` — each party's open amounts by how late: not due, 1–30,
@@ -148,7 +153,7 @@ expenses (granted by the migration).
   (Day, Type, Reference, With, Order, Debit → credit, the main-currency amount, as recorded), removed lines struck
   through, corrections saying what they reverse and why; the totals show debits equal credits; Excel
   (`/sheets/export/ledger`). A row opens the entry in the side panel (`?panel=entry&id=<posting>`).
-- **A party's ledger** (`/finance/ledger/customers|factories|staff/<id>`): what they owe or we owe, ageing tiles,
+- **A party's ledger** (`/finance/ledger/customers|suppliers|staff/<id>`): what they owe or we owe, ageing tiles,
   opening, rows with the running balance, closing, Only open items; Excel (`/sheets/export/ledger-party`);
   **Statement PDF** (numbers it and opens `/print/ledger/<kind>/<id>`, PDF at `/pdf/ledger-<kind>/<id>`) and
   **Share statement** (the share sheet on a phone; on a computer the PDF downloads and the message is copied).

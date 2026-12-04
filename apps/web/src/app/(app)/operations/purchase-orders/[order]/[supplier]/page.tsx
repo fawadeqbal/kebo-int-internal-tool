@@ -5,23 +5,23 @@ import { PAYMENT_METHOD_LABEL, RECORD_KIND, RECORD_TITLE } from "@kebo/shared";
 import { ButtonLink, StatusBadge, linkClass } from "@kebo/ui";
 import { api } from "@/lib/api";
 import { getSettings } from "@/lib/loaders";
-import { orderFilesOf, orderMoneyOf, orderOf, orderPeopleOf, orderPurchaseOrdersOf } from "@/lib/order-data";
+import { orderFilesOf, orderMoneyOf, orderOf, orderPeopleOf, orderPurchaseOrdersOf } from "@/features/orders/data";
 import type { OrderView } from "@/lib/types-orders";
 import { requirePermission } from "@/lib/session";
 import { optional } from "@/components/print/data";
 import { date, money, whole } from "@/lib/format";
 import { PURCHASE_ORDER_STATUS, PURCHASE_ORDERS, type PurchaseOrderRow } from "@/lib/purchase-orders";
-import { EmptySection, Section } from "@/components/order-sections/section";
-import { SectionFiles } from "@/components/order-sections/section-files";
-import { PaySupplierWindow } from "@/components/order-sections/supplier-windows";
-import { OrderLinesView } from "@/components/orders/order-lines";
-import { SidePanelCard, SideSection } from "@/components/orders/side-panel-parts";
-import { CustomerMoneyLine, SupplierPlanTable, supplierPlanWords } from "@/components/order-sections/supplier-plan";
-import { PaymentsList } from "@/components/order-sections/payments-list";
-import { ROW_LINK } from "@/components/order-sections/section-window";
+import { EmptySection, Section } from "@/components/sections/section";
+import { SectionFiles } from "@/components/sections/section-files";
+import { PaySupplierWindow } from "@/components/money/supplier-windows";
+import { OrderLinesView } from "@/features/orders/components/order-lines";
+import { SidePanelCard, SideSection } from "@/components/records/side-panel-parts";
+import { CustomerMoneyLine, SupplierPlanTable, supplierPlanWords } from "@/components/money/supplier-plan";
+import { PaymentsList } from "@/features/orders/sections/payments-list";
+import { ROW_LINK } from "@/components/sections/section-window";
 import { FileToolsProvider } from "@/components/files/file-tools";
-import { supplierPaymentAction } from "../../../../money/actions";
-import { stageData } from "../../../../orders/[id]/stage-data";
+import { supplierPaymentAction } from "@/lib/money-actions";
+import { stageData } from "@/features/orders/stage-data";
 import { cache } from "react";
 import { RecordShell } from "@/components/records/record-frame";
 import { RecordTop } from "@/components/records/record-page";
@@ -52,7 +52,7 @@ const linesOf = (o: OrderView, supplier: string) => o.lines.filter((l) => l.type
 export default async function PurchaseOrderPage({ params }: { params: Promise<{ order: string; supplier: string }> }) {
   const { order, supplier } = await params;
   await requirePermission("sourcing.manage");
-  const d = await stageData(order, "factory");
+  const d = await stageData(order, "supplier");
   const { o, flow, now, defaults } = d;
   const [m, pos, rows, people, settings, files] = await Promise.all([
     orderMoneyOf(order),
@@ -99,7 +99,7 @@ export default async function PurchaseOrderPage({ params }: { params: Promise<{ 
         main={main}
         sub={`${po.number} · ${po.supplier.name}`}
         action={supplierPaymentAction.bind(null, o.id, null, null)}
-        factories={owing}
+        suppliers={owing}
         people={people ?? []}
         orderCurrency={o.currency}
         fx={fx}
@@ -107,7 +107,7 @@ export default async function PurchaseOrderPage({ params }: { params: Promise<{ 
         prefill={prefill}
       />
     ) : null;
-  // Pay is on the plan's next part; "Pay the factory" only when money is owed with no part left to pay it on.
+  // Pay is on the plan's next part; "Pay the supplier" only when money is owed with no part left to pay it on.
   const payAny = owing.some((f) => !plans.some((p) => p.currency === f.currency && p.rows.some((r) => r.status !== "paid" && Number(r.open) > 0))) ? pay("Pay the supplier", true) : null;
   const sent = po.sentOn ? (po.sentEarlyReason ? `Sent ${date(po.sentOn)} · before the deposit` : `Sent ${date(po.sentOn)}`) : "Not sent";
   const meta = [
@@ -249,7 +249,7 @@ export default async function PurchaseOrderPage({ params }: { params: Promise<{ 
                   </>
                 ),
               },
-              { label: "Their order no.", value: po.supplierRef ?? flow?.factory.orderNo ?? null },
+              { label: "Their order no.", value: po.supplierRef ?? flow?.supplier.orderNo ?? null },
               { label: "Incoterm", value: basis },
               { label: "Currency", value: po.currency },
               { label: "Tax", value: taxes.length ? taxes.join(", ") : null },
@@ -263,7 +263,7 @@ export default async function PurchaseOrderPage({ params }: { params: Promise<{ 
 
           {lines.length > 0 ? (
             <Section title="Items" state={`${lines.length} item${lines.length === 1 ? "" : "s"}`}>
-              <OrderLinesView set="factory" lines={lines} label={`${o.refNo} · items to the supplier`} />
+              <OrderLinesView set="supplier" lines={lines} label={`${o.refNo} · items to the supplier`} />
             </Section>
           ) : (
             <EmptySection title="Items" text="This supplier's items are on the order." />

@@ -3,7 +3,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { FOLLOW_UP_KIND_LABEL } from "@kebo/shared";
 import { Card, CardBody, CardHeader, cn, StatusBadge, EmptyLine, linkClass } from "@kebo/ui";
 import { ConfirmAction } from "@/components/people/confirm-action";
-import { PanelButton } from "@/components/orders/step-view";
+import { PanelButton } from "@/components/sections/step-view";
 import {
   addFollowUpAction,
   addNoteAction,
@@ -11,7 +11,7 @@ import {
   followUpReopenAction,
   removeFollowUpAction,
   removeNoteAction,
-} from "@/app/(app)/follow-ups/actions";
+} from "@/lib/follow-up-actions";
 import type { FollowUp, Note, RecordKey } from "@/lib/types-notes";
 import { dueText, KindIcon, todayHere, whenText } from "./kinds";
 import { FollowUpForm, FollowUpToggle, NoteAddForm, FollowUpDoneNext } from "./note-forms";

@@ -1,15 +1,15 @@
 import { Banknote, Printer } from "lucide-react";
 import { can, PAYMENT_KIND_LABEL, PAYMENT_METHOD_LABEL } from "@kebo/shared";
-import { PhoneList, PhoneRow, ButtonLink, Card, CardHeader, RefCode, Td, Th, THead, Tr, EmptyLine } from "@kebo/ui";
+import { ButtonLink, Card, CardHeader } from "@kebo/ui";
 import { api } from "@/lib/api";
 import { hasFeature, requireUser } from "@/lib/session";
 import { getPeople, getSettings } from "@/lib/loaders";
 import type { CustomerAccount, ExpenseList } from "@/lib/types-money";
-import { CustomerSpending, WhereMoneyWent } from "@/components/money/customer-spending";
+import { CustomerSpending, WhereMoneyWent } from "@/features/customers/components/customer-spending";
 import { customerOf, customerPaymentsOf } from "@/lib/party-data";
 import { date, companyToday } from "@/lib/format";
 import type { LedgerParty } from "@/lib/types-ledger";
-import { DataTable } from "@/components/common/data-table";
+import { StatementTable } from "@/components/money/statement-table";
 import { customerTitle } from "@/lib/titles";
 import { dataOf, failedWhat, part } from "@/lib/part";
 import { CouldNotLoad } from "@/components/common/could-not-load";
@@ -28,9 +28,6 @@ interface Line {
   paid: number;
   balance: number;
 }
-
-const amount = (v: number) =>
-  Math.abs(v) < 0.005 ? "" : v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /**
  * The customer's Money tab (board "Customer — Money tab (statement)"): Sold, Received, They owe (with what is
@@ -111,9 +108,6 @@ export default async function CustomerMoneyTab({ params }: { params: Promise<{ i
     let running = 0;
     lines = events.map((e) => ({ ...e, balance: (running += e.charged - e.paid) }));
   }
-  const charged = lines.reduce((s, l) => s + l.charged, 0);
-  const paid = lines.reduce((s, l) => s + l.paid, 0);
-  const closing = lines.length ? lines[lines.length - 1]!.balance : 0;
 
   return (
     <div className="flex flex-col gap-4">
@@ -146,68 +140,12 @@ export default async function CustomerMoneyTab({ params }: { params: Promise<{ i
             </span>
           }
         />
-        {lines.length === 0 ? (
-          <EmptyLine inset>Nothing yet: their orders and payments show here as a statement, with the balance after each.</EmptyLine>
-        ) : (
-          <>
-          {/* A phone: a row per line — what, its day and order, what it moved; the balance after it on the right. */}
-          <PhoneList label="Statement">
-            {lines.map((l) => (
-              <PhoneRow
-                key={l.key}
-                href={l.order ? `/orders/${l.order.id}` : undefined}
-                title={l.what}
-                line={[date(l.date), l.order?.refNo, Math.abs(l.charged) >= 0.005 ? `${"charged"} ${amount(l.charged)}` : null, l.paid ? `paid ${amount(l.paid)}` : null].filter(Boolean).join(" · ")}
-                figure={l.balance.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-              />
-            ))}
-          </PhoneList>
-          <div className="max-sm:hidden">
-          <DataTable label="Statement">
-              <THead>
-                <tr>
-                  <Th>Date</Th>
-                  <Th>What</Th>
-                  <Th>Order</Th>
-                  <Th>Account</Th>
-                  <Th className="text-right">Charged</Th>
-                  <Th className="text-right">Paid</Th>
-                  <Th className="text-right">Balance</Th>
-                </tr>
-              </THead>
-              <tbody>
-                {lines.map((l) => (
-                  <Tr key={l.key} href={l.order ? `/orders/${l.order.id}` : undefined}>
-                    <Td className="whitespace-nowrap">{date(l.date)}</Td>
-                    <Td>
-                      <span className={l.paid ? "block font-semibold" : "block"}>{l.what}</span>
-                      {l.sub && <span className="block text-xs text-text-2">{l.sub}</span>}
-                    </Td>
-                    <Td>{l.order ? <RefCode href={`/orders/${l.order.id}`}>{l.order.refNo}</RefCode> : "—"}</Td>
-                    <Td>{l.account ?? "—"}</Td>
-                    <Td className="text-right tabular">{amount(l.charged)}</Td>
-                    <Td className="text-right tabular">{amount(l.paid)}</Td>
-                    <Td className="text-right tabular">
-                      {l.balance.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                    </Td>
-                  </Tr>
-                ))}
-              </tbody>
-              <tfoot>
-                <tr className="border-t-2 border-line bg-faint font-bold">
-                  <Td colSpan={3} />
-                  <Td>Total ({main})</Td>
-                  <Td className="text-right tabular">{amount(charged) || "0.00"}</Td>
-                  <Td className="text-right tabular">{amount(paid) || "0.00"}</Td>
-                  <Td className="text-right tabular">
-                    {closing.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                  </Td>
-                </tr>
-              </tfoot>
-          </DataTable>
-          </div>
-          </>
-        )}
+        <StatementTable
+          lines={lines.map((l) => ({ ...l, added: l.charged, strong: !!l.paid }))}
+          added={{ label: "Charged", word: "charged" }}
+          currency={main}
+          empty="Nothing yet: their orders and payments show here as a statement, with the balance after each."
+        />
       </Card>
 
       {spent && people && settings && (

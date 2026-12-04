@@ -128,7 +128,7 @@ test("the offer and the quotation in four groups; the quotation checked against 
   expect(errors).toEqual([]);
 });
 
-test("the order keeps what was agreed: their order, the agreed terms (a change asks why), the factory beside them; the shipping and paper settings in their tabs", async ({ page }) => {
+test("the order keeps what was agreed: their order, the agreed terms (a change asks why), the supplier beside them; the shipping and paper settings in their tabs", async ({ page }) => {
   test.setTimeout(120_000);
   const errors = watchErrors(page);
   const deal = await newDeal(page, {

@@ -12,7 +12,7 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/platform/plans",
 }));
 // The shell's Sign out is a server action; not called here.
-vi.mock("@/app/platform/actions", () => ({ platformLogoutAction: vi.fn() }));
+vi.mock("@/features/platform/actions", () => ({ platformLogoutAction: vi.fn() }));
 
 const where = async (run: () => unknown) => {
   try {
@@ -96,7 +96,7 @@ describe("platform overview", () => {
 
 describe("platform menu", () => {
   it("down the left, with counts; the page you are on is marked", async () => {
-    const { PlatformShell } = await import("@/components/platform/shell");
+    const { PlatformShell } = await import("@/features/platform/components/shell");
     render(
       <PlatformShell admin={{ name: "Fawad Iqbal", email: "f@example.com" }} counts={{ companies: 24, newLeads: 7, plans: 3 }}>
         <p>page</p>

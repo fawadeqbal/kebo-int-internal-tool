@@ -36,7 +36,7 @@ export const factsInclude = {
 export type FactsOrderRow = Prisma.OrderGetPayload<{ include: typeof factsInclude }>;
 
 /**
- * The facts of one order (what every section's word is read from). `factories` comes from the order's money
+ * The facts of one order (what every section's word is read from). `suppliers` comes from the order's money
  * (null when the person may not see supplier money).
  */
 export function orderFactsOf(o: FactsOrderRow, suppliers: SectionFacts["suppliers"], timeZone: string, fx: MoneyCtx, lcCourierDays = 4): SectionFacts {
@@ -118,7 +118,7 @@ export function orderFactsOf(o: FactsOrderRow, suppliers: SectionFacts["supplier
     deliveredOn: fromDbDateOrNull(o.delivery?.deliveredOn),
     satDoneOn: fromDbDateOrNull(o.delivery?.satDoneOn),
     satSignedBy: o.delivery?.satSignedBy ?? null,
-    claims: { open: o.claims.filter((c) => c.status === "open" || c.status === "with_factory").length, total: o.claims.length },
+    claims: { open: o.claims.filter((c) => c.status === "open" || c.status === "with_supplier").length, total: o.claims.length },
     closedOn: o.status === "closed" ? (o.closedAt ? dateIn(o.closedAt, timeZone) : fromDbDate(o.orderedOn)) : null,
     // What the sections added.
     shipBy: fromDbDateOrNull(o.shipBy),

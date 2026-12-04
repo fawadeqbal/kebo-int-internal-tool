@@ -197,7 +197,7 @@ describe("order files", () => {
     await api(app, sana)
       .post(`/orders/${orderId}/files/attachment/${urs.sourceId}/attach`, { to: "step", target: "production" })
       .expect(200);
-    expect(await byName(`URS rev B ${tag}.pdf`)).toMatchObject({ step: "production", group: "factory", attachedTo: { link: "step" } });
+    expect(await byName(`URS rev B ${tag}.pdf`)).toMatchObject({ step: "production", group: "supplier", attachedTo: { link: "step" } });
     await api(app, sana).post(`/orders/${orderId}/files/attachment/${urs.sourceId}/attach`, { to: "step", target: "nowhere" }).expect(422);
 
     const h = await history("shipping");

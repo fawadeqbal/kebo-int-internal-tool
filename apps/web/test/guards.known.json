@@ -9,12 +9,8 @@
     "apiOutsideData": 71
   },
   "longFiles": [
-    "components/deals/deal-form.tsx",
-    "components/deals/supplier-quote-form.tsx",
-    "components/deals/offer-work.tsx",
-    "components/deals/revision-editor.tsx",
-    "components/lines/line-table.tsx",
-    "components/orders/make-paper.tsx",
+    "features/deals/components/supplier-quote-form.tsx",
+    "features/orders/components/make-paper.tsx",
     "components/shell/nav.tsx"
   ]
 }

@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import { buildModules } from "@/lib/nav";
-import { AgeingTiles, asRecorded, entryCells, periodOf, span } from "@/components/ledger/ledger-parts";
-import { EntryBody, sourceHref } from "@/components/ledger/entry-body";
+import { AgeingTiles, asRecorded, entryCells, periodOf, span } from "@/features/ledger/components/ledger-parts";
+import { EntryBody, sourceHref } from "@/features/ledger/components/entry-body";
 import type { LedgerEntry, LedgerListRow } from "@/lib/types-ledger";
 
 // Finance › Ledger (approved page 34): the sidebar item, the period, one line of All entries (removed struck
@@ -300,22 +300,22 @@ describe("the statement", () => {
   it("is given its number and answers where it prints, downloads and what to say; bad input makes none", async () => {
     api.post.mockResolvedValueOnce({ no: 12, number: "ST-F-2026-0012" });
     api.get.mockResolvedValueOnce({ share: { fileName: "Statement ST-F-2026-0012 Henan Pack", message: "Dear Henan Pack…" } });
-    const { issueStatementAction } = await import("@/app/(app)/finance/ledger/actions");
+    const { issueStatementAction } = await import("@/features/ledger/actions");
     const id = "0b6c7a8e-1c2d-4e5f-8a9b-0c1d2e3f4a5b";
-    const s = await issueStatementAction("factory", id, {
+    const s = await issueStatementAction("supplier", id, {
       from: "2026-10-01",
       to: "2026-11-04",
       cur: "CNY",
-      back: "/finance/ledger/factories/x",
+      back: "/finance/ledger/suppliers/x",
     });
-    expect(api.post).toHaveBeenCalledWith(`/ledger/parties/factory/${id}/statement`, { year: 2026 });
+    expect(api.post).toHaveBeenCalledWith(`/ledger/parties/supplier/${id}/statement`, { year: 2026 });
     expect(s).toMatchObject({
       ok: true,
       number: "ST-F-2026-0012",
-      pdf: `/pdf/ledger-factory/${id}?from=2026-10-01&to=2026-11-04&cur=CNY&no=12`,
+      pdf: `/pdf/ledger-supplier/${id}?from=2026-10-01&to=2026-11-04&cur=CNY&no=12`,
     });
-    expect(s.view).toContain(`/print/ledger/factory/${id}?from=2026-10-01&to=2026-11-04&cur=CNY&no=12&back=`);
-    expect((await issueStatementAction("factory", "not-an-id", { from: "2026-10-01", to: "2026-11-04" })).ok).toBe(false);
+    expect(s.view).toContain(`/print/ledger/supplier/${id}?from=2026-10-01&to=2026-11-04&cur=CNY&no=12&back=`);
+    expect((await issueStatementAction("supplier", "not-an-id", { from: "2026-10-01", to: "2026-11-04" })).ok).toBe(false);
     expect((await issueStatementAction("nobody" as never, id, { from: "2026-10-01", to: "2026-11-04" })).ok).toBe(false);
   });
 });

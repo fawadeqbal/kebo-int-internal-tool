@@ -19,6 +19,6 @@ export const customerPaymentsOf = cache((id: string) => part("their payments", (
 
 export const supplierOf = cache((id: string) => load(() => api.get<SupplierDetail>(`/suppliers/${id}`)));
 /** What we still owe this supplier (Finance › Payables, one row per supplier and currency); a Failed: not read, and the tab says so. */
-export const supplierPayablesOf = cache((id: string) => part("what we still owe them", () => api.get<Payable[]>("/money/payables", { factory: id })));
+export const supplierPayablesOf = cache((id: string) => part("what we still owe them", () => api.get<Payable[]>("/money/payables", { supplier: id })));
 /** The record's notes and calls; a Failed: not read, and the list says so (never "No notes yet"). */
 export const partyNotesOf = cache((kind: "customers" | "suppliers", id: string) => part("the notes", () => api.get<Note[]>(`/${kind}/${id}/notes`)));

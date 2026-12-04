@@ -10,13 +10,13 @@ import { requirePermission } from "@/lib/session";
 import type { ExpenseList, RepeatingCosts } from "@/lib/types-money";
 import { PlanOff } from "@/components/common/plan-off";
 import { ExportCsv } from "@/components/sheets/export-link";
-import { Section } from "@/components/order-sections/section";
-import { ExpenseList as Costs } from "@/components/money/expense-list";
-import { RepeatingRow } from "@/components/money/company-costs";
+import { Section } from "@/components/sections/section";
+import { ExpenseList as Costs } from "@/features/money/components/expense-list";
+import { RepeatingRow } from "@/features/money/components/company-costs";
 import { AddCost, type CostSetup } from "@/components/money/cost-window";
 import { COMPANY } from "@/components/money/cost-kinds";
-import { companyKind } from "@/components/money/company-kinds";
-import { moneyAccess } from "../../finance/sections";
+import { companyKind } from "@/features/money/components/company-kinds";
+import { moneyAccess } from "@/features/money/components/treasury";
 import { FilterCard } from "@/components/common/filter-card";
 
 export const metadata = { title: "Expenses" };
@@ -82,6 +82,11 @@ export default async function CompanyCostsPage({ searchParams }: { searchParams:
   const foundCount = list.byCategory.reduce((t, k) => t + k.count, 0);
   const change = Number(before.total) > 0 ? Math.round(((monthTotal - Number(before.total)) / Number(before.total)) * 100) : null;
   const biggest = month0.byCategory[0];
+  // Every kind the company uses has its tab and its number, 0 in a month without one ("every tab shows its number"),
+  // in a still order: the year's kinds by what they cost (the year holds this month, so every kind listed here),
+  // then last month's (a month's first days) and the one asked for in the address. A search changes the numbers only.
+  const counts = new Map(list.byCategory.map((k) => [k.category, k.count]));
+  const kinds = [...new Set([...year.byCategory, ...before.byCategory].map((k) => k.category).concat(category ?? []))];
 
   return (
     <Stack>
@@ -133,11 +138,11 @@ export default async function CompanyCostsPage({ searchParams }: { searchParams:
           label="Which kind"
           tabs={[
             { href: href({ kind: undefined, removed: undefined }), label: "All", count: foundCount, active: !category && !removed },
-            ...list.byCategory.map((k) => ({
-              href: href({ kind: k.category, removed: undefined }),
-              label: companyKind(k.category),
-              count: k.count,
-              active: category === k.category,
+            ...kinds.map((k) => ({
+              href: href({ kind: k, removed: undefined }),
+              label: companyKind(k),
+              count: counts.get(k) ?? 0,
+              active: category === k,
             })),
             ...(list.removed > 0 || removed ? [{ href: href({ kind: undefined, removed: "1" }), label: "Removed", count: list.removed, active: removed }] : []),
           ]}

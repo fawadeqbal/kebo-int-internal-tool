@@ -40,7 +40,7 @@ export interface OrderFlow {
     depositIn: boolean;
     bankContract: BankContract | null;
   };
-  factory: {
+  supplier: {
     orderedOn: string | null;
     orderNo?: string | null;
     /** The order's ready date: the latest of its suppliers' (known once each has given one). */
@@ -160,7 +160,7 @@ export interface ClaimView {
   openedOn: string;
   resolvedOn: string | null;
   resolution: string | null;
-  /** What it is worth, and who bears it: factory (the supplier) | us | customer. */
+  /** What it is worth, and who bears it: supplier | us | customer. */
   amount?: string | null;
   currency?: string | null;
   bearer?: string | null;
@@ -218,7 +218,7 @@ export interface SupplierRequests {
 
 /** GET /orders/:id/defaults — what a step's row fills in from earlier orders and the quote. */
 export interface OrderDefaults {
-  forwarder: { name: string; refNo: string; why: "route" | "factory" } | null;
+  forwarder: { name: string; refNo: string; why: "route" | "supplier" } | null;
   banks: { customerBank: string | null; ourBank: string | null; refNo: string } | null;
   leadTime: { text: string; days: number | null; from: string; readyOn: string | null } | null;
   priceBasis: { basis: string; place: string | null } | null;

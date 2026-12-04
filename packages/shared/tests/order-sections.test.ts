@@ -52,7 +52,7 @@ const TODAY = "2026-11-25";
 
 describe("the tabs and sections of an order", () => {
   it("has nine tabs, and the six stages among them in the tabs' order", () => {
-    expect(ORDER_TABS).toEqual(["overview", "payment", "factory", "production", "shipping", "delivery", "documents", "costs", "history"]);
+    expect(ORDER_TABS).toEqual(["overview", "payment", "supplier", "production", "shipping", "delivery", "documents", "costs", "history"]);
     expect(ORDER_FLOW_STAGES.map((s) => ORDER_TABS.indexOf(s))).toEqual([1, 2, 3, 4, 5, 6]);
   });
 
@@ -78,7 +78,7 @@ describe("where each stage stands", () => {
   it("a new order: nothing in, not sent, not started, not booked, not yet, 1 of 5 documents", () => {
     const w = stageWords(fresh(), TODAY);
     expect(w.payment).toEqual({ word: "Nothing in", tone: "warn", tab: "nothing in" });
-    expect(w.factory).toEqual({ word: "Not sent", tone: "neutral", tab: "not sent" });
+    expect(w.supplier).toEqual({ word: "Not sent", tone: "neutral", tab: "not sent" });
     expect(w.production).toEqual({ word: "Not started", tone: "neutral", tab: "" });
     expect(w.shipping).toEqual({ word: "Not booked", tone: "neutral", tab: "" });
     expect(w.delivery).toEqual({ word: "Not yet", tone: "neutral", tab: "" });
@@ -100,8 +100,10 @@ describe("where each stage stands", () => {
       TODAY,
     );
     expect(w.payment.word).toBe("Deposit in");
-    expect(w.factory).toEqual({ word: "PO sent", tone: "ok", tab: "PO sent" });
-    expect(w.production).toEqual({ word: "Ready 5 Dec", tone: "warn", tab: "ready 5 Dec" });
+    expect(w.supplier).toEqual({ word: "PO sent", tone: "ok", tab: "PO sent" });
+    expect(w.production).toEqual({ word: "Ready 05 Dec", tone: "warn", tab: "ready 05 Dec" });
+    // The company's own way of writing a day (Settings › date format), as on every other page.
+    expect(stageWords(fresh({ readyOn: "2026-12-05" }), TODAY, "dd_mm_yyyy").production).toMatchObject({ word: "Ready 05/12", tab: "ready 05/12" });
     expect(w.shipping).toEqual({ word: "Booked", tone: "info", tab: "booked" });
     expect(w.documents.tab).toBe("2 of 5");
   });
@@ -134,13 +136,13 @@ describe("where each stage stands", () => {
       TODAY,
     );
     expect(w.payment).toEqual({ word: "Paid in full", tone: "ok", tab: "paid in full" });
-    expect(w.factory).toEqual({ word: "Paid", tone: "ok", tab: "paid" });
+    expect(w.supplier).toEqual({ word: "Paid", tone: "ok", tab: "paid" });
     expect(w.delivery).toEqual({ word: "Delivered 26 Jan", tone: "ok", tab: "delivered" });
-    expect(stageWords(fresh({ deliveredOn: "2027-01-26", satDoneOn: "2027-02-04" }), TODAY).delivery).toEqual({ word: "SAT signed 4 Feb", tone: "ok", tab: "signed off" });
+    expect(stageWords(fresh({ deliveredOn: "2027-01-26", satDoneOn: "2027-02-04" }), TODAY).delivery).toEqual({ word: "SAT signed 04 Feb", tone: "ok", tab: "signed off" });
   });
 
   it("a person who may not see supplier money still reads PO sent", () => {
-    expect(stageWords(fresh({ supplierOrderedOn: "2026-11-16", suppliers: null }), TODAY).factory.word).toBe("PO sent");
+    expect(stageWords(fresh({ supplierOrderedOn: "2026-11-16", suppliers: null }), TODAY).supplier.word).toBe("PO sent");
   });
 
   it("by LC: the open LC is the word until the money is in; the documents are seven", () => {
@@ -195,8 +197,8 @@ describe("the Overview's lines", () => {
       documents: [{ kind: "packing_list", status: "ready", number: "PL-0412", issuedOn: null }],
     });
     expect(line(f, "payment").fact).toBe("Informal · 30% USD 55,260 in on 16 Nov · balance USD 128,940");
-    expect(line(f, "factory").fact).toBe("Jiangsu Filling Machinery · ordered 16 Nov · their no. JF-26-1107 · CNY 380,000 paid of CNY 950,000");
-    expect(line(f, "production")).toMatchObject({ fact: "10 days left · factory test planned 3 Dec", missing: "" });
+    expect(line(f, "supplier").fact).toBe("Jiangsu Filling Machinery · ordered 16 Nov · their no. JF-26-1107 · CNY 380,000 paid of CNY 950,000");
+    expect(line(f, "production")).toMatchObject({ fact: "10 days left · factory test planned 03 Dec", missing: "" });
     expect(line(f, "shipping")).toMatchObject({ fact: "Sino-Africa Logistics · SAL-88213 · sails 14 Dec · arrives 18 Jan", missing: "container, B/L empty" });
     expect(line(f, "documents")).toMatchObject({ fact: "Proforma and packing list ready", missing: "B/L, invoice, origin to come" });
   });
@@ -219,10 +221,10 @@ describe("the Overview's lines", () => {
       claims: { open: 0, total: 1 },
     });
     expect(line(f, "payment").fact).toBe("Deposit 16 Nov · paid in full 10 Dec");
-    expect(line(f, "factory").fact).toBe("Jiangsu · ordered 16 Nov · CNY 950,000 paid");
-    expect(line(f, "production").fact).toBe("Ready 5 Dec · factory test passed 3 Dec · 4 of 4 items received");
+    expect(line(f, "supplier").fact).toBe("Jiangsu · ordered 16 Nov · CNY 950,000 paid");
+    expect(line(f, "production").fact).toBe("Ready 05 Dec · factory test passed 03 Dec · 4 of 4 items received");
     expect(line(f, "shipping")).toMatchObject({ fact: "Sino-Africa Logistics · MSC Aurora · B/L MEDUSH887120 · sailed 14 Dec · arrived 19 Jan", missing: "" });
-    expect(line(f, "delivery")).toMatchObject({ fact: "Delivered 26 Jan · SAT signed 4 Feb by Mr Ade Bello · 1 claim settled", missing: "" });
+    expect(line(f, "delivery")).toMatchObject({ fact: "Delivered 26 Jan · SAT signed 04 Feb by Mr Ade Bello · 1 claim settled", missing: "" });
   });
 
   it("the ready date passed without the goods, and a delivery without its SAT, are named", () => {
@@ -291,14 +293,14 @@ describe("what the sections say is late", () => {
 
 describe("the stages an order has, and the stage of a change", () => {
   it("has the five core stages, and Delivery & SAT with its module", () => {
-    expect(orderSteps(null)).toEqual(["payment", "factory", "production", "shipping", "documents", "delivery"]);
-    expect(orderSteps(["shipping"])).toEqual(["payment", "factory", "production", "shipping", "documents"]);
+    expect(orderSteps(null)).toEqual(["payment", "supplier", "production", "shipping", "documents", "delivery"]);
+    expect(orderSteps(["shipping"])).toEqual(["payment", "supplier", "production", "shipping", "documents"]);
     expect(orderSteps(["delivery_sat"])).toContain("delivery");
   });
 
   it("files a change in the history under its stage; the order as a whole otherwise", () => {
     expect(STEP_OF_ACTION("flow.route")).toBe("payment");
-    expect(STEP_OF_ACTION("payment_out")).toBe("factory");
+    expect(STEP_OF_ACTION("payment_out")).toBe("supplier");
     expect(STEP_OF_ACTION("payment_in")).toBe("payment");
     expect(STEP_OF_ACTION("flow.production")).toBe("production");
     expect(STEP_OF_ACTION("goods_received")).toBe("production");

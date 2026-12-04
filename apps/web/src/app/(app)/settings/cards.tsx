@@ -14,7 +14,7 @@ import { ColoursCard } from "./colours";
 import { BrandPreview, Control, CurrenciesControl, rateText } from "./forms";
 import { useTime } from "@/lib/time-client";
 import { plural } from "@/lib/format";
-import { SETTING_GROUPS, toFormText, type SettingCard, type SettingField, type SettingGroup } from "./groups";
+import { SETTING_GROUPS, toFormText, type SettingCard, type SettingField, type SettingGroup } from "@/features/settings/groups";
 
 type Action = (prev: ActionState, form: FormData) => Promise<ActionState>;
 

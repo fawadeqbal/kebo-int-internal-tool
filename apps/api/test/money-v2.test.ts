@@ -366,7 +366,7 @@ describe("money v2", () => {
     expect(m.factories.plans[0].rows[0]).toMatchObject({ status: "paid", dueDays: null });
   });
 
-  it("cancels with money in: credit, refund or a fee; the factory's money a refund or a loss", async () => {
+  it("cancels with money in: credit, refund or a fee; the supplier's money a refund or a loss", async () => {
     const usd = await account("Cancel USD", "USD");
     const payDeposit = async (id: string) => {
       const p = await payments(id);
@@ -401,7 +401,7 @@ describe("money v2", () => {
     await api(app, manager).post(`/orders/${d}/factory-payments`, { supplierId, kind: "deposit", amount: 3600, currency: "CNY", rate: 7.1, paidOn: today }).expect(201);
     await api(app, manager).post(`/orders/${d}/cancel`, { reason: "Supplier failed", supplierMoney: "loss" }).expect(200);
     const loss = await prisma.platform.expense.findFirst({ where: { orderId: d } });
-    expect(loss).toMatchObject({ category: "other", currency: "CNY", borneBy: "us", step: "factory" });
+    expect(loss).toMatchObject({ category: "other", currency: "CNY", borneBy: "us", step: "supplier" });
     expect(loss!.amount.toFixed(2)).toBe("3600.00");
     // …or a refund expected from the supplier (the default).
     const e = await newOrder(12000);

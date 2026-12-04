@@ -13,6 +13,7 @@ import {
 } from "../enums";
 import { REQUEST_CHANNELS } from "../workflows/flow";
 import { CLAIM_BEARERS, FREIGHT_TERMS } from "../workflows/order-sections";
+import { STORED } from "../stored-values";
 import { BALANCE_WHENS, LC_TERMS } from "../workflows/money-route";
 import { id, isoDate, optionalAmount, optionalDate, optionalId, optionalText, text, keptText } from "./common";
 
@@ -259,7 +260,7 @@ export const satAllPassedInput = z.object({ satDoneOn: optionalDate.optional(), 
 export type SatAllPassedInput = z.infer<typeof satAllPassedInput>;
 
 /** What a claim is worth (in the order's currency) and who bears it: the supplier, us or the customer. */
-const claimMoney = { amount: maybe(optionalAmount), bearer: maybe(optionalEnum(CLAIM_BEARERS)) };
+const claimMoney = { amount: maybe(optionalAmount), bearer: z.preprocess(STORED.bearer.input, maybe(optionalEnum(CLAIM_BEARERS))) };
 
 export const claimInput = z.object({
   title: text(160, "Say what is wrong"),
@@ -272,7 +273,7 @@ export type ClaimInput = z.infer<typeof claimInput>;
 export const claimUpdateInput = z.object({
   title: maybe(text(160, "Say what is wrong")),
   detail: maybe(optionalText(4000)),
-  status: maybe(z.enum(CLAIM_STATUSES)),
+  status: z.preprocess(STORED.claimStatus.input, maybe(z.enum(CLAIM_STATUSES))),
   resolution: maybe(optionalText(4000)),
   resolvedOn: maybe(optionalDate),
   ...claimMoney,

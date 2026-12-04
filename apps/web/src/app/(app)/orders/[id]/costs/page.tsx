@@ -3,18 +3,18 @@ import { ORDER_TAB_LABEL } from "@kebo/shared";
 import { Badge, buttonClass, cn, Notice, EmptyLine, RULES } from "@kebo/ui";
 import { money, whole, dayMonth } from "@/lib/format";
 import type { CostSheetRow } from "@/lib/types-money";
-import { OrderPage } from "@/components/order-sections/order-side";
-import { EmptySection, Section } from "@/components/order-sections/section";
-import { SectionFiles } from "@/components/order-sections/section-files";
-import { ROW_LINK } from "@/components/order-sections/section-window";
-import { PayCostWindow, RepayWindow } from "@/components/order-sections/costs-windows";
-import { orderCostsSetup } from "@/components/orders/costs-data";
+import { OrderPage } from "@/features/orders/sections/order-side";
+import { EmptySection, Section } from "@/components/sections/section";
+import { SectionFiles } from "@/components/sections/section-files";
+import { ROW_LINK } from "@/components/sections/section-window";
+import { PayCostWindow, RepayWindow } from "@/components/money/costs-windows";
+import { orderCostsSetup } from "@/features/orders/costs-data";
 import { AddCost, ChangeCost } from "@/components/money/cost-window";
 import { costForOf, costKind } from "@/components/money/cost-kinds";
-import { CostSheetTable, OwedBack, paidHow } from "@/components/orders/cost-sheet";
-import { CostsExcel } from "@/components/orders/costs-tables";
-import { costState } from "@/components/orders/cost-words";
-import { stageData } from "../stage-data";
+import { CostSheetTable, OwedBack, paidHow } from "@/components/money/cost-sheet";
+import { CostsExcel } from "@/features/orders/components/costs-tables";
+import { costState } from "@/components/money/cost-words";
+import { stageData } from "@/features/orders/stage-data";
 import { orderTitle } from "@/lib/titles";
 import { RecordBox } from "@/components/common/record-box";
 
@@ -86,7 +86,7 @@ export default async function OrderCostsPage({ params }: { params: Promise<{ id:
     since: r.items.reduce((a, x) => (x.spentOn < a ? x.spentOn : a), r.items[0]?.spentOn ?? now),
   }));
   const fromHref: Partial<Record<CostSheetRow["from"], string>> = {
-    factory: `${base}/supplier`,
+    supplier: `${base}/supplier`,
     shipment: `${base}/shipping`,
     payment: `${base}/payment`,
   };
@@ -100,11 +100,11 @@ export default async function OrderCostsPage({ params }: { params: Promise<{ id:
       <span className="flex items-center justify-end gap-2">
         {r.borneBy === "customer" ? (
           <Badge tone="info">The customer pays</Badge>
-        ) : r.borneBy === "factory" ? (
+        ) : r.borneBy === "supplier" ? (
           <Badge tone="info">Off the supplier</Badge>
         ) : r.kind === "goods" && r.state !== "paid" && r.state !== "estimate" ? (
           <Link href={`${base}/supplier`} className={ROW_LINK}>
-            {ORDER_TAB_LABEL.factory} →
+            {ORDER_TAB_LABEL.supplier} →
           </Link>
         ) : r.state === "to_pay" && e && canEdit ? (
           <PayCostWindow

@@ -1,6 +1,6 @@
 import { cache } from "react";
 import { api } from "@/lib/api";
-import { sourcingOf } from "@/lib/deal-data";
+import { sourcingOf } from "@/features/deals/data";
 import type { SupplierRequests } from "@/lib/types-flow";
 import type { OfferFacts } from "./steps";
 import { failedWhat, isFailed, part, type Failed } from "@/lib/part";

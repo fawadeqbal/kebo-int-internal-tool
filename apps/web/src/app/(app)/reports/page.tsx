@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { buildHref } from "@kebo/ui";
-import { ReportPage, type ReportSearch } from "@/components/insights/report-page";
+import { ReportPage, type ReportSearch } from "@/features/reports/components/report-page";
 import { reportsOverviewQuery } from "@/lib/old-addresses";
 
 export const metadata = { title: "Reports" };

@@ -289,9 +289,9 @@ describe("notes and follow-ups", () => {
     await api(app, manager).delete(`/notes/${note.id}`).expect(200);
   });
 
-  it("factory notes: who sees factories reads and adds them; no contact to choose; managers remove anyone's", async () => {
+  it("supplier notes: who sees suppliers reads and adds them; no contact to choose; managers remove anyone's", async () => {
     const note = (await api(app, sana).post(`/factories/${supplierId}/notes`, { body: "Saw the valves on the test bench", kind: "visit" }).expect(201)).body as Note;
-    expect(note.target).toEqual({ type: "factory", id: supplierId, label: `Notes Valves ${tag}` });
+    expect(note.target).toEqual({ type: "supplier", id: supplierId, label: `Notes Valves ${tag}` });
     expect((await api(app, sana).post(`/factories/${supplierId}/notes`, { body: "x", contactId }).expect(422)).body.fieldErrors).toHaveProperty("contactId");
     expect(((await api(app, bilal).get(`/factories/${supplierId}/notes`).expect(200)).body as Note[])[0]).toMatchObject({ id: note.id, can: { edit: false, delete: false } });
     await api(app, bilal).delete(`/notes/${note.id}`).expect(403);

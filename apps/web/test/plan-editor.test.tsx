@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 
-import type { PlanPart as Part } from "@/components/money/plan-editor";
+import type { PlanPart as Part } from "@/features/orders/components/plan-editor";
 // The one plan editor, for the customer's plan and each supplier's: set by amount, percentage or equal installments.
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }), usePathname: () => "/", useSearchParams: () => new URLSearchParams() }));
 
-const { PlanEditor } = await import("@/components/money/plan-editor");
+const { PlanEditor } = await import("@/features/orders/components/plan-editor");
 
 const part = (key: string, label: string, amount: string, share: string, extra: Partial<Part> = {}): Part => ({
   key,

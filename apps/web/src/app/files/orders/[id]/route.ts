@@ -3,7 +3,8 @@ import { sameSite } from "@/lib/file-proxy";
 import { UUID } from "@/lib/ids";
 import { bodyOf } from "@/lib/quiet";
 
-const REF = /^(attachment|payment|factory_payment|expense):[0-9a-f-]{36}$/i;
+// factory_payment: a link from before R3 of the rename.
+const REF = /^(attachment|payment|supplier_payment|factory_payment|expense):[0-9a-f-]{36}$/i;
 
 /** Some files of an order (?files=attachment:<id>,…), or all of them, in one zip; the API checks who may see each. */
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
