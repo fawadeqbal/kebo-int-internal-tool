@@ -1,14 +1,13 @@
 import { Banknote, Printer } from "lucide-react";
 import { can, PAYMENT_KIND_LABEL, PAYMENT_METHOD_LABEL } from "@kebo/shared";
 import { ButtonLink, Card, CardHeader } from "@kebo/ui";
-import { api } from "@/lib/api";
+import { expenseList, ledgerParty } from "@/lib/reads";
+import { customerAccountOf } from "@/features/customers/data";
 import { hasFeature, requireUser } from "@/lib/session";
 import { getPeople, getSettings } from "@/lib/loaders";
-import type { CustomerAccount, ExpenseList } from "@/lib/types-money";
 import { CustomerSpending, WhereMoneyWent } from "@/features/customers/components/customer-spending";
 import { customerOf, customerPaymentsOf } from "@/lib/party-data";
 import { date, companyToday } from "@/lib/format";
-import type { LedgerParty } from "@/lib/types-ledger";
 import { StatementTable } from "@/components/money/statement-table";
 import { customerTitle } from "@/lib/titles";
 import { dataOf, failedWhat, part } from "@/lib/part";
@@ -44,9 +43,9 @@ export default async function CustomerMoneyTab({ params }: { params: Promise<{ i
   const [c, payPart, ledgerPart, accountPart, spentPart, people, settings] = await Promise.all([
     customerOf(id),
     customerPaymentsOf(id),
-    ledgerOn ? part("the statement from the books", () => api.get<LedgerParty>(`/ledger/parties/customer/${id}`, { from: "2000-01-01", to: today })) : null,
-    seesCosts ? part("where their money went", () => api.get<CustomerAccount>(`/customers/${id}/account`)) : null,
-    seesCosts ? part("what was spent on them", () => api.get<ExpenseList>("/expenses", { customerId: id, pageSize: 100 })) : null,
+    ledgerOn ? part("the statement from the books", () => ledgerParty("customer", id, { from: "2000-01-01", to: today })) : null,
+    seesCosts ? part("where their money went", () => customerAccountOf(id)) : null,
+    seesCosts ? part("what was spent on them", () => expenseList({ customerId: id, pageSize: 100 })) : null,
     seesCosts ? getPeople() : null,
     seesCosts ? getSettings() : null,
   ]);

@@ -3,6 +3,16 @@
 RFQ Desk phone app (`apps/phone`). Newest first. Each `## <version>` section is the text of that GitHub release.
 Versions and builds follow `tool/src/version.dart`; tags are `phone-v<version>`.
 
+## 3.0.0-beta.8 — 2026-12-03
+
+"Supplier" everywhere, as on the web.
+
+- What the app called a factory is a supplier: on the screens, in the price requests and offers, and in paying them. The app asks the server in the new names.
+- A link to a supplier opens it in the app, by its new address or its old one.
+- Saves made with no signal by the app before this update still go when the signal is back, exactly as that app would have sent them.
+- Pages kept from before this update for when there is no signal are dropped once; the app keeps them again as you use it online.
+- "Confirmed" orders are orange, as on the web: they wait on us.
+
 ## 3.0.0-beta.7 — 2026-11-16
 
 Push notifications are on.
