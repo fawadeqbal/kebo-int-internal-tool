@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
 import { CHANNEL_LABEL } from "@kebo/shared";
-import { api } from "@/lib/api";
+import { reportView } from "@/lib/print-reads";
 import { requirePermission, docBrand, hasFeature } from "@/lib/session";
 import { PlanOff } from "@/components/common/plan-off";
 import { date, money } from "@/lib/format";
-import type { ProfitRow, ReportView } from "@/lib/types-deals";
+import type { ProfitRow } from "@/lib/types-deals";
 import { Letterhead, LinesTable, Sheet } from "@/components/print/doc";
 import { PrintToolbar } from "@/components/print/toolbar";
 import { PROFIT_LABEL } from "@kebo/money";
@@ -103,7 +103,7 @@ export default async function ReportPrint({ searchParams }: { searchParams: Prom
   const to = isDay(sp.to) ? sp.to : undefined;
   const staff = isId(sp.staff) ? sp.staff : undefined;
   const [r, people, settings] = await Promise.all([
-    api.get<ReportView>("/reports", { from, to, staff }),
+    reportView({ from, to, staff }),
     getPeople(),
     getSettings(),
   ]);

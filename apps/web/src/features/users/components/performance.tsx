@@ -1,5 +1,6 @@
 import { can, type Permission } from "@kebo/shared";
-import { api } from "@/lib/api";
+import { facts, personTargets } from "@/lib/reads";
+import { personSpendingOf } from "../data";
 import { date, plural, companyToday } from "@/lib/format";
 import { bigMoney, percent } from "@/lib/insights-period";
 import { hasFeature } from "@/lib/session";
@@ -10,7 +11,6 @@ import { isFailed, part } from "@/lib/part";
 import { CouldNotLoad } from "@/components/common/could-not-load";
 import { optional } from "@/components/print/data";
 
-const facts = <T,>(path: string, q: Record<string, string | number | undefined>) => api.get<T>(`/insights/facts/${path}`, q);
 const sinceMonth = (d: string | null | undefined) =>
   d ? `since ${new Date(`${d}T00:00:00Z`).toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "UTC" })}` : "none yet";
 const n = (v: string | number | null | undefined) => (v === null || v === undefined ? 0 : Number(v));
@@ -168,10 +168,10 @@ async function figures(kind: Kind, id: string, span: { from?: string; to?: strin
     facts<InquiryGroups>("inquiries/groups", { ...span, period: "all", personId: id }),
     facts<OrderGroups>("orders/groups", { ...span, period: "all", personId: id }),
     span.from
-      ? optional(() => api.get<{ targets: { month: string; userId: string; amount: string }[] }>("/insights/targets/people", { year }))
+      ? optional(() => personTargets(year))
       : Promise.resolve(null),
     // Not theirs to see: left out; any other failure is the card's ("Could not load the performance figures").
-    spend ? optional(() => api.get<PersonSpending>(`/people/${id}/spending`, { from: span.from ?? "2000-01-01", to: span.to ?? today })) : Promise.resolve(null),
+    spend ? optional(() => personSpendingOf(id, { from: span.from ?? "2000-01-01", to: span.to ?? today })) : Promise.resolve(null),
   ]);
   const q = i.rows[0];
   const r = o.rows[0];

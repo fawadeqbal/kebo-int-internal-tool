@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { DEFAULT_SITE, marketingOrigin, type SiteContent } from "@kebo/shared";
-import { apiFetch } from "@/lib/api";
+import { publicSite, recordVisit } from "@/lib/public-api";
 import { originOf } from "@/lib/origin";
 import { MarketingPage, type SitePlan } from "@/components/site/marketing";
 import { contactAction } from "@/lib/contact-actions";
@@ -12,7 +12,7 @@ import { ignore } from "@/lib/quiet";
 type Published = { content: SiteContent; plans: SitePlan[] };
 
 async function published(): Promise<Published> {
-  const res = await apiFetch("/platform/public/site", { auth: false }).catch(ignore("the published site (the default words are shown)"));
+  const res = await publicSite().catch(ignore("the published site (the default words are shown)"));
   return res?.ok ? ((await res.json()) as Published) : { content: DEFAULT_SITE, plans: [] };
 }
 
@@ -40,11 +40,7 @@ export default async function SitePage({ searchParams }: { searchParams: Promise
   const [sp, h, site, open] = await Promise.all([searchParams, headers(), published(), signUpOpen()]);
   const origin = originOf(sp, h.get("referer"), "/");
   // Counted by the API (bots left out); never holds the page up.
-  await apiFetch("/platform/public/visit", {
-    method: "POST",
-    auth: false,
-    body: JSON.stringify({ path: "/", userAgent: h.get("user-agent"), origin }),
-  }).catch(ignore("counting the visit"));
+  await recordVisit({ path: "/", userAgent: h.get("user-agent"), origin }).catch(ignore("counting the visit"));
   return (
     <MarketingPage
       content={site.content}

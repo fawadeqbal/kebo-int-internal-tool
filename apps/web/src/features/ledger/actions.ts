@@ -2,6 +2,7 @@
 
 import { LEDGER_PARTY_KINDS, type LedgerPartyKind } from "@kebo/shared";
 import { api, ApiError } from "@/lib/api";
+import { ledgerStatementOf } from "./data";
 import type { LedgerStatement } from "@/lib/types-ledger";
 import { UUID } from "@/lib/ids";
 
@@ -33,7 +34,7 @@ export async function issueStatementAction(
       year: Number(q.to.slice(0, 4)),
     });
     const query = { from: q.from, to: q.to, ...(q.cur ? { currency: q.cur } : {}), no: String(issued.no) };
-    const s = await api.get<LedgerStatement>(`/ledger/parties/${kind}/${id}/statement`, query);
+    const s = await ledgerStatementOf(kind, id, query);
     const qs = new URLSearchParams({ from: q.from, to: q.to, ...(q.cur ? { cur: q.cur } : {}), no: String(issued.no) });
     return {
       ok: true,

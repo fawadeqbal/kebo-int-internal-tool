@@ -2,8 +2,7 @@ import "server-only";
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { TimeStyle } from "@kebo/utils";
 import { setRouteTimeSource } from "./format";
-import { api } from "./api";
-import { timeStyleOf, type Me } from "./session";
+import { signedInMe, timeStyleOf } from "./session";
 
 const store = new AsyncLocalStorage<TimeStyle>();
 setRouteTimeSource(() => store.getStore());
@@ -14,6 +13,6 @@ setRouteTimeSource(() => store.getStore());
  * route fails as its own reads would (signed out: "Sign in again"), rather than making a file in the server's time.
  */
 export async function withCompanyTime<T>(work: () => Promise<T>): Promise<T> {
-  const me = await api.get<Me>("/auth/me");
+  const me = await signedInMe();
   return store.run(timeStyleOf(me), work);
 }

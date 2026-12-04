@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { isPaperKind, PAYMENT_KIND_LABEL, textKey, type PaperKind, type PaymentKind } from "@kebo/shared";
-import { api } from "@/lib/api";
+import { orderDocumentOf, paperDocOf } from "@/lib/print-reads";
 import { docBrand, load } from "@/lib/session";
 import type { OrderDocument, OrderDocumentKind } from "@/lib/types-orders";
-import type { PaperDocView } from "@/lib/types-papers";
 import { PaperSheet, paperTexts } from "@/components/print/paper";
 import { chineseOf, waitingNote } from "@/components/print/chinese";
 import { PrintToolbar } from "@/components/print/toolbar";
@@ -46,14 +45,14 @@ const paperQuery = (sp: PaperQuery) =>
 
 async function getPaper(id: string, kind: PaperKind, sp: PaperQuery) {
   if (!UUID.test(id)) notFound();
-  return load(() => api.get<PaperDocView>(`/orders/${id}/papers/${kind}/doc`, paperQuery(sp)));
+  return load(() => paperDocOf(id, kind, paperQuery(sp)));
 }
 
 /** ?v= a version; ?shipment= one shipment's packing list (its packages only). */
 async function getDoc(id: string, kind: string, v?: string, shipment?: string) {
   if (!KINDS.includes(kind as OrderDocumentKind) || !UUID.test(id)) notFound();
   const q = shipment && UUID.test(shipment) ? { shipment } : v && /^\d{1,3}$/.test(v) ? { v } : undefined;
-  return load(() => api.get<OrderDocument>(`/orders/${id}/documents/${kind}`, q));
+  return load(() => orderDocumentOf(id, kind, q));
 }
 
 /** "Proforma invoice KEB… · version 2", "(draft)", and a snapshot rebuilt from the data says so (the toolbar only, never the paper). */

@@ -1,6 +1,6 @@
 import "server-only";
 import { api } from "@/lib/api";
-import type { LedgerAccounts, LedgerAgeing, LedgerEntries, LedgerEntry } from "@/lib/types-ledger";
+import type { LedgerAccounts, LedgerAgeing, LedgerEntries, LedgerEntry, LedgerStatement } from "@/lib/types-ledger";
 
 /* What the ledger pages read: each read written once. A party's ledger is in lib/reads.ts (a customer's and a
  * supplier's pages read it too). */
@@ -19,3 +19,5 @@ export type BalanceRow = { account: string; kind: "customer" | "supplier" | "acc
 export const ledgerBalances = () => api.get<BalanceRow[]>("/ledger/balances");
 /** What is owed, by how late (receivable or payable). */
 export const ledgerAgeing = (side: string) => api.get<LedgerAgeing>("/ledger/ageing", { side });
+/** A party's statement for a span, as it prints (`no`: an issued one's number). */
+export const ledgerStatementOf = (kind: string, id: string, query: Query) => api.get<LedgerStatement>(`/ledger/parties/${kind}/${id}/statement`, query);

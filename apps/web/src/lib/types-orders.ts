@@ -540,14 +540,3 @@ export interface RevisionDoc {
     supplierBasisPlace?: string | null;
   }[];
 }
-
-/** For documents not yet sent (no snapshot yet): the customer as it is now. */
-export interface CustomerNow {
-  id: string;
-  name: string;
-  country: string;
-  address: string | null;
-  taxNo: string | null;
-  regNo?: string | null;
-  contacts: { id: string; name: string; email: string | null; phone: string | null; whatsapp: string | null; isPrimary: boolean }[];
-}

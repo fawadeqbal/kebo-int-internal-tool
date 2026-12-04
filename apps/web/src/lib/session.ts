@@ -77,10 +77,13 @@ export async function signInHref() {
     : "/login";
 }
 
+/** The person the session belongs to, as the API has them (sheets-guard only asks whether /auth/me answers). */
+export const signedInMe = () => api.get<Me>("/auth/me");
+
 /** The signed-in person (once per request), or off to the sign-in page. */
 export const requireUser = cache(async (): Promise<Me> => {
   try {
-    const me = await api.get<Me>("/auth/me");
+    const me = await signedInMe();
     if (me.twoStepSetupRequired) redirect(TWO_STEP_SETUP_PATH);
     // Every date and time on this request's pages is the company's.
     setCompanyTime(timeStyleOf(me));
