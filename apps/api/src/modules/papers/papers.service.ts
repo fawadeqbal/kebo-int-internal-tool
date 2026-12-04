@@ -75,6 +75,7 @@ import { termsOf } from "../billing/api";
 import { orderAccess } from "../../common/auth/order-access";
 import { OrdersService } from "../orders/orders.service";
 import { FlowService } from "../flow/flow.service";
+import { FlowShipmentsService } from "../flow/shipments.service";
 import {
   BUILDERS,
   suppliersOf,
@@ -171,6 +172,7 @@ export class PapersService implements OnModuleInit {
     private readonly settings: SettingsService,
     private readonly orders: OrdersService,
     private readonly flow: FlowService,
+    private readonly shipments: FlowShipmentsService,
     private readonly events: EventBus,
   ) {}
 
@@ -1089,11 +1091,11 @@ export class PapersService implements OnModuleInit {
       case "vessel":
       case "etd":
       case "eta": {
-        if (ship && shipping) await this.flow.updateShipment(user, ship.id, shipmentUpdateInput.parse({ [input.field]: v }));
+        if (ship && shipping) await this.shipments.updateShipment(user, ship.id, shipmentUpdateInput.parse({ [input.field]: v }));
         // Without the shipping module (or with no shipment yet): the B/L is saved on Shipment 1 as the Details card does.
         else if (input.field === "blNo") await this.orders.setDetails(user, orderId, orderDetailsInput.parse({ blNo: v }));
         // A new shipment: its ports from the order's terms (not sent: the API fills them).
-        else await this.flow.addShipment(user, orderId, shipmentInput.parse({ mode: "sea", [input.field]: v }));
+        else await this.shipments.addShipment(user, orderId, shipmentInput.parse({ mode: "sea", [input.field]: v }));
         break;
       }
       case "lcNo":

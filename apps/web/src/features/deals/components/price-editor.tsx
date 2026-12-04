@@ -16,7 +16,8 @@ import type { QuoteOffers } from "@/lib/types-deals";
 import type { Fx } from "@/lib/fx";
 import { ErrorText, numberText, rowKey } from "./form-bits";
 import { shortName } from "@/components/deals/offer-facts";
-import { asLineOf, BasisCosts, Fig, gapOf, marginOf, optionTotals, pricedAll, startMargin, STEP_LINE, valid, type ChargeState, type EditorState, type OptionState } from "./revision-editor";
+import { asLineOf, gapOf, marginOf, optionTotals, pricedAll, startMargin, STEP_LINE, valid, type ChargeState, type EditorState, type OptionState } from "./revision-model";
+import { BasisCosts, Fig } from "./revision-pieces";
 
 
 /** A price box: right-aligned figures, the whole value selected on focus. */

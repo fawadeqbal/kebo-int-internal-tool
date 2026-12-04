@@ -45,6 +45,10 @@ import { Validate } from "../../common/http/zod.pipe";
 import { CurrentUser, RequireFeature, RequirePermissions, SignedIn } from "../../common/auth/decorators";
 import type { SessionUser } from "../../common/auth/session-user";
 import { FlowService } from "./flow.service";
+import { FlowSupplierOrdersService } from "./supplier-orders.service";
+import { FlowShipmentsService } from "./shipments.service";
+import { FlowDocumentsService } from "./flow-documents.service";
+import { FlowDeliveryService } from "./delivery.service";
 import { SupplierRequestsService } from "./supplier-requests.service";
 
 const uuid = new ParseUUIDPipe();
@@ -57,7 +61,13 @@ const stepParam = Validate(z.enum(BANK_STEP_KINDS));
 @ApiTags("order flow")
 @Controller("orders")
 export class OrderFlowController {
-  constructor(private readonly flow: FlowService) {}
+  constructor(
+    private readonly flow: FlowService,
+    private readonly supplierOrders: FlowSupplierOrdersService,
+    private readonly shipments: FlowShipmentsService,
+    private readonly documents: FlowDocumentsService,
+    private readonly deliveries: FlowDeliveryService,
+  ) {}
 
   /** The steps (payment → supplier → production → shipping → documents & bank → delivery & SAT) and each module's data. */
   @SignedIn("anyone signed in to the company")
@@ -94,14 +104,14 @@ export class OrderFlowController {
   @Patch(":id/supplier-order")
   @RequirePermissions("orders.update")
   supplierOrder(@CurrentUser() user: SessionUser, @Param("id", uuid) id: string, @Body(Validate(supplierOrderInput)) body: SupplierOrderInput) {
-    return this.flow.setSupplierOrder(user, id, body);
+    return this.supplierOrders.setSupplierOrder(user, id, body);
   }
 
   /** The order's purchase orders: one per supplier on its lines, with its number and whether it was sent. */
   @SignedIn("checked inside: sourcing.manage")
   @Get(":id/purchase-orders")
   purchaseOrders(@CurrentUser() user: SessionUser, @Param("id", uuid) id: string) {
-    return this.flow.purchaseOrders(user, id);
+    return this.supplierOrders.purchaseOrders(user, id);
   }
 
   /** { sentOn, supplierRef?, how?, reason? } — send one purchase order (before the deposit is verified: with a reason). */
@@ -114,7 +124,7 @@ export class OrderFlowController {
     @Param("poId", uuid) poId: string,
     @Body(Validate(sendPurchaseOrderInput)) body: SendPurchaseOrderInput,
   ) {
-    return this.flow.sendPurchaseOrder(user, id, poId, body);
+    return this.supplierOrders.sendPurchaseOrder(user, id, poId, body);
   }
 
   /** What was agreed with the purchase order's supplier (design "terms that travel"): a change from its offer asks why once sent. */
@@ -126,14 +136,14 @@ export class OrderFlowController {
     @Param("poId", uuid) poId: string,
     @Body(Validate(supplierTermsInput)) body: SupplierTermsInput,
   ) {
-    return this.flow.setSupplierTerms(user, id, poId, body);
+    return this.supplierOrders.setSupplierTerms(user, id, poId, body);
   }
 
   @Post(":id/shipments")
   @RequirePermissions("shipping.manage")
   @RequireFeature("shipping")
   addShipment(@CurrentUser() user: SessionUser, @Param("id", uuid) id: string, @Body(Validate(shipmentInput)) body: ShipmentInput) {
-    return this.flow.addShipment(user, id, body);
+    return this.shipments.addShipment(user, id, body);
   }
 
   /** One paper of the document set: { kind, status, number?, issuedOn?, shipmentId?, attachmentId?, title?, note? }. */
@@ -141,7 +151,7 @@ export class OrderFlowController {
   @RequirePermissions("documents.manage")
   @RequireFeature("bank_documents")
   addDocument(@CurrentUser() user: SessionUser, @Param("id", uuid) id: string, @Body(Validate(orderDocumentInput)) body: OrderDocumentInput) {
-    return this.flow.addDocument(user, id, body);
+    return this.documents.addDocument(user, id, body);
   }
 
   /** { doneOn, courier?, reference?, note? } — a step of the documents' trip through the banks. */
@@ -170,7 +180,7 @@ export class OrderFlowController {
   @RequirePermissions("delivery.manage")
   @RequireFeature("delivery_sat")
   delivery(@CurrentUser() user: SessionUser, @Param("id", uuid) id: string, @Body(Validate(deliveryInput)) body: DeliveryInput) {
-    return this.flow.saveDelivery(user, id, body);
+    return this.deliveries.saveDelivery(user, id, body);
   }
 
   /** { deliveredOn? } — "All delivered OK": every goods line in full and in good condition (today unless a day is sent). */
@@ -179,7 +189,7 @@ export class OrderFlowController {
   @RequirePermissions("delivery.manage")
   @RequireFeature("delivery_sat")
   deliveryAllGood(@CurrentUser() user: SessionUser, @Param("id", uuid) id: string, @Body(Validate(deliveryAllGoodInput)) body: DeliveryAllGoodInput) {
-    return this.flow.deliveryAllGood(user, id, body);
+    return this.deliveries.deliveryAllGood(user, id, body);
   }
 
   /** { satDoneOn?, satSignedBy? } — "All passed": every open SAT point passes and the SAT is signed off. */
@@ -188,7 +198,7 @@ export class OrderFlowController {
   @RequirePermissions("delivery.manage")
   @RequireFeature("delivery_sat")
   satAllPassed(@CurrentUser() user: SessionUser, @Param("id", uuid) id: string, @Body(Validate(satAllPassedInput)) body: SatAllPassedInput) {
-    return this.flow.satAllPassed(user, id, body);
+    return this.deliveries.satAllPassed(user, id, body);
   }
 
   /** { checks: [{ id?, item, result, note? }] } — every SAT point, in order. */
@@ -196,27 +206,27 @@ export class OrderFlowController {
   @RequirePermissions("delivery.manage")
   @RequireFeature("delivery_sat")
   sat(@CurrentUser() user: SessionUser, @Param("id", uuid) id: string, @Body(Validate(satInput)) body: SatInput) {
-    return this.flow.saveSat(user, id, body);
+    return this.deliveries.saveSat(user, id, body);
   }
 
   @Post(":id/claims")
   @RequirePermissions("delivery.manage")
   @RequireFeature("delivery_sat")
   addClaim(@CurrentUser() user: SessionUser, @Param("id", uuid) id: string, @Body(Validate(claimInput)) body: ClaimInput) {
-    return this.flow.addClaim(user, id, body);
+    return this.deliveries.addClaim(user, id, body);
   }
 }
 
 @ApiTags("order flow")
 @Controller("shipments")
 export class ShipmentsController {
-  constructor(private readonly flow: FlowService) {}
+  constructor(private readonly shipments: FlowShipmentsService) {}
 
   @Patch(":id")
   @RequirePermissions("shipping.manage")
   @RequireFeature("shipping")
   update(@CurrentUser() user: SessionUser, @Param("id", uuid) id: string, @Body(Validate(shipmentUpdateInput)) body: ShipmentUpdateInput) {
-    return this.flow.updateShipment(user, id, body);
+    return this.shipments.updateShipment(user, id, body);
   }
 
   @Delete(":id")
@@ -224,20 +234,20 @@ export class ShipmentsController {
   @RequirePermissions("shipping.manage")
   @RequireFeature("shipping")
   remove(@CurrentUser() user: SessionUser, @Param("id", uuid) id: string) {
-    return this.flow.removeShipment(user, id);
+    return this.shipments.removeShipment(user, id);
   }
 }
 
 @ApiTags("order flow")
 @Controller("order-documents")
 export class OrderDocumentsController {
-  constructor(private readonly flow: FlowService) {}
+  constructor(private readonly documents: FlowDocumentsService) {}
 
   @Patch(":id")
   @RequirePermissions("documents.manage")
   @RequireFeature("bank_documents")
   update(@CurrentUser() user: SessionUser, @Param("id", uuid) id: string, @Body(Validate(orderDocumentUpdateInput)) body: OrderDocumentUpdateInput) {
-    return this.flow.updateDocument(user, id, body);
+    return this.documents.updateDocument(user, id, body);
   }
 
   @Delete(":id")
@@ -245,21 +255,21 @@ export class OrderDocumentsController {
   @RequirePermissions("documents.manage")
   @RequireFeature("bank_documents")
   remove(@CurrentUser() user: SessionUser, @Param("id", uuid) id: string) {
-    return this.flow.removeDocument(user, id);
+    return this.documents.removeDocument(user, id);
   }
 }
 
 @ApiTags("order flow")
 @Controller("claims")
 export class ClaimsController {
-  constructor(private readonly flow: FlowService) {}
+  constructor(private readonly deliveries: FlowDeliveryService) {}
 
   /** { title?, detail?, status?, resolution?, resolvedOn? } — closing a claim asks how it was settled. */
   @Patch(":id")
   @RequirePermissions("delivery.manage")
   @RequireFeature("delivery_sat")
   update(@CurrentUser() user: SessionUser, @Param("id", uuid) id: string, @Body(Validate(claimUpdateInput)) body: ClaimUpdateInput) {
-    return this.flow.updateClaim(user, id, body);
+    return this.deliveries.updateClaim(user, id, body);
   }
 }
 
