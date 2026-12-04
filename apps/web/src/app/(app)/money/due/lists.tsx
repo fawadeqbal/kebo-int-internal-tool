@@ -27,7 +27,8 @@ import {
   Dash,
 } from "@kebo/ui";
 import { addDays, daysBetween } from "@kebo/utils";
-import { api } from "@/lib/api";
+import { openBills, toPayList } from "@/features/money/data";
+import { receivables } from "@/lib/reads";
 import { date, money, num2 as n2 } from "@/lib/format";
 
 import { getPeople, getSettings } from "@/lib/loaders";
@@ -67,7 +68,7 @@ type CustomerChip = (typeof CUSTOMER_CHIPS)[number]["key"];
 
 export async function CustomersOwe({ sp, me, today }: { sp: Search; me: Me; today: string }) {
   const main = (await getSettings()).sales.currency;
-  const r = await api.get<Receivables>("/money/receivables");
+  const r = await receivables();
   const week = addDays(today, 7);
   const soon = (o: Order) => o.daysLate === 0 && !!o.next?.dueOn && o.next.dueOn >= today && o.next.dueOn <= week;
   const inChip = (o: Order, c: CustomerChip) => (c === "late" ? o.daysLate > 0 : c === "week" ? soon(o) : true);
@@ -380,8 +381,8 @@ export async function WeOwe({ sp, me, today }: { sp: Search; me: Me; today: stri
   const main = (await getSettings()).sales.currency;
   const seesBills = can(me, "expenses.manage") && (await hasFeature("expenses"));
   const [parts, bills] = await Promise.all([
-    api.get<ToPayList>("/billing/to-pay"),
-    seesBills ? optional(() => api.get<OpenBills>("/money/bills")) : null,
+    toPayList(),
+    seesBills ? optional(() => openBills()) : null,
   ]);
   const week = addDays(today, 7);
   const all: Owed[] = [

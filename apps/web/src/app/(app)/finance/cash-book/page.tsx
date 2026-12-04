@@ -7,8 +7,8 @@ import { CashBody, moneyAccess, VaultOverview, type Search } from "@/features/mo
 import { companyToday } from "@/lib/format";
 import Link from "next/link";
 
-import { api } from "@/lib/api";
-import { MoveMoney, NewAccount, type AccountRow } from "@/features/money/components/cash-forms";
+import { moneyAccounts } from "@/features/money/data";
+import { MoveMoney, NewAccount } from "@/features/money/components/cash-forms";
 
 export const metadata = { title: "Cash & bank" };
 
@@ -23,7 +23,7 @@ export default async function CashBookPage({ searchParams }: { searchParams: Pro
   const today = companyToday();
   // The overview first (board Vault); an account, a period, or "the whole cash book" opens the book itself.
   const book = !!(sp.acct || sp.p || sp.cur || (sp as { book?: string }).book);
-  const accounts = await api.get<AccountRow[]>("/money/accounts");
+  const accounts = await moneyAccounts();
   return (
     <Stack>
       <PageHeader

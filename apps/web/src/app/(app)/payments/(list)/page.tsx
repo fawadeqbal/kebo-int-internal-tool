@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowDownToLine, ArrowUpFromLine, Banknote, Plus } from "lucide-react";
-import { can, PAYMENT_STATUS_LABEL, type PaymentList, type PaymentRow } from "@kebo/shared";
+import { can, PAYMENT_STATUS_LABEL, type PaymentRow } from "@kebo/shared";
 import { Badge, buildHref, ButtonLink, Card, cn, DataRow, EmptyState, LinkTabs, PageHeader, Pager, PhoneList, PhoneRow, RefCode, StatRow, StatTile, StatusBadge, Table, Td, Th, THead, toPage, toPageSize, Notice, linkClass, Dash, Stack } from "@kebo/ui";
 import { lastMonths } from "@kebo/utils";
 import { ExportCsv } from "@/components/sheets/export-link";
-import { api } from "@/lib/api";
+import { paymentList } from "@/features/money/data";
+import { submissionCounts } from "@/lib/reads";
 import { date, money, companyToday, countOf } from "@/lib/format";
 import { crumbsFor } from "@/lib/nav";
 import { hasFeature, requireUser } from "@/lib/session";
@@ -61,7 +62,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
   const method = sp.method?.trim() || undefined;
   const page = toPage(sp.page);
   const main = (await getSettings()).sales.currency;
-  const list = await api.get<PaymentList>("/treasury/payments", {
+  const list = await paymentList({
     from: allDates ? undefined : pr.from,
     to: allDates ? undefined : pr.to,
     dir,
@@ -86,9 +87,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
   const waitingPart =
     approver || can(me, "money.submit")
       ? await part(approver ? "the money waiting to be verified" : "the money sent back to you", () =>
-          api
-            .get<{ counts: { pending: number; sent_back: number } }>("/submissions", { mine: approver ? undefined : "true", pageSize: 1 })
-            .then((r) => (approver ? r.counts.pending : r.counts.sent_back)),
+          submissionCounts({ mine: approver ? undefined : "true", pageSize: 1 }).then((r) => (approver ? r.counts.pending : r.counts.sent_back)),
         )
       : null;
   const waiting = dataOf(waitingPart) ?? 0;

@@ -2,12 +2,12 @@ import { redirect } from "next/navigation";
 import { EXPENSE_CATEGORIES, type ExpenseCategory } from "@kebo/shared";
 import { buildHref, Card, EmptyState, LinkTabs, PageHeader, Pager, StatRow, StatTile, toPage, toPageSize, Stack } from "@kebo/ui";
 import { isMonth, lastMonths, monthEnd, monthOf, monthStart } from "@kebo/utils";
-import { api } from "@/lib/api";
+import { repeatingCosts } from "@/features/money/data";
+import { expenseList } from "@/lib/reads";
 import { money, whole, companyToday, countOf } from "@/lib/format";
 import { crumbsFor } from "@/lib/nav";
 import { getPeople, getSettings } from "@/lib/loaders";
 import { requirePermission } from "@/lib/session";
-import type { ExpenseList, RepeatingCosts } from "@/lib/types-money";
 import { PlanOff } from "@/components/common/plan-off";
 import { ExportCsv } from "@/components/sheets/export-link";
 import { Section } from "@/components/sections/section";
@@ -51,7 +51,7 @@ export default async function CompanyCostsPage({ searchParams }: { searchParams:
   const q = { kind: "company" };
   const text = sp.q?.trim() || undefined;
   const [list, unsearched, before, year, repeating, people, settings] = await Promise.all([
-    api.get<ExpenseList>("/expenses", {
+    expenseList({
       ...q,
       ...span(month),
       category,
@@ -61,10 +61,10 @@ export default async function CompanyCostsPage({ searchParams }: { searchParams:
       pageSize: String(toPageSize(sp.size)),
     }),
     // The figures over the list are the month's, whatever is searched.
-    text ? api.get<ExpenseList>("/expenses", { ...q, ...span(month), pageSize: "1" }) : null,
-    api.get<ExpenseList>("/expenses", { ...q, ...span(prev), pageSize: "1" }),
-    api.get<ExpenseList>("/expenses", { ...q, from: `${month.slice(0, 4)}-01-01`, to: `${month.slice(0, 4)}-12-31`, pageSize: "1" }),
-    api.get<RepeatingCosts>("/expenses/repeating"),
+    text ? expenseList({ ...q, ...span(month), pageSize: "1" }) : null,
+    expenseList({ ...q, ...span(prev), pageSize: "1" }),
+    expenseList({ ...q, from: `${month.slice(0, 4)}-01-01`, to: `${month.slice(0, 4)}-12-31`, pageSize: "1" }),
+    repeatingCosts(),
     getPeople(),
     getSettings(),
   ]);

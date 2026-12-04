@@ -3,7 +3,8 @@ import { PhoneList, PhoneRow, buildHref, Card, cn, DataRow, EmptyState, LinkTabs
 
 import { FilterCard } from "@/components/common/filter-card";
 import { PageHeader } from "@kebo/ui";
-import { api } from "@/lib/api";
+import { ledgerAccounts, ledgerAgeing, ledgerBalances, ledgerEntries, ledgerEntryOf, type BalanceRow } from "@/features/ledger/data";
+import { orderList } from "@/lib/reads";
 import { requirePermission } from "@/lib/session";
 import { money, companyToday } from "@/lib/format";
 import { ExportCsv } from "@/components/sheets/export-link";
@@ -11,8 +12,6 @@ import { DataTable } from "@/components/common/data-table";
 import { EntryPanel } from "@/features/ledger/components/entry-panel";
 import { EntryBody } from "@/features/ledger/components/entry-body";
 import { AgeingTiles, amount, entryCells, LedgerFilters, partyHref, periodOf } from "@/features/ledger/components/ledger-parts";
-import type { LedgerAccounts, LedgerAgeing, LedgerEntries, LedgerEntry } from "@/lib/types-ledger";
-import type { OrderRow } from "@/lib/types-orders";
 import { dataOf, isFailed, part } from "@/lib/part";
 import { CouldNotLoad } from "@/components/common/could-not-load";
 
@@ -65,9 +64,9 @@ export default async function LedgerPage({ searchParams }: { searchParams: Promi
   const view: View = VIEWS.some((v) => v.key === asked) ? (asked as View) : entriesAsked ? "all" : "balances";
   const period = periodOf(sp, today);
   const all = sp as Record<string, string | undefined>;
-  const entryPart = sp.panel === "entry" && sp.id && /^[0-9a-f-]{36}$/i.test(sp.id) ? await part("the entry", () => api.get<LedgerEntry>(`/ledger/entries/${sp.id}`)) : null;
+  const entryPart = sp.panel === "entry" && sp.id && /^[0-9a-f-]{36}$/i.test(sp.id) ? await part("the entry", () => ledgerEntryOf(sp.id!)) : null;
   const entry = dataOf(entryPart);
-  const main = (await api.get<LedgerAccounts>("/ledger/accounts")).mainCurrency;
+  const main = (await ledgerAccounts()).mainCurrency;
 
   return (
     <Stack>
@@ -146,7 +145,7 @@ async function Entries({
   const page = toPage(sp.page);
   const order = view === "orders" && sp.order && /^[0-9a-f-]{36}$/i.test(sp.order) ? sp.order : undefined;
   if (view === "orders" && !order) return <OrderPicker />;
-  const data = await api.get<LedgerEntries>("/ledger/entries", {
+  const data = await ledgerEntries({
     from: order ? undefined : period.from,
     to: order ? undefined : period.to,
     type: sp.type,
@@ -229,7 +228,7 @@ async function Entries({
 
 /** Orders: pick one to see exactly its rows (the order, its suppliers' parts, money in and out, its expenses). */
 async function OrderPicker() {
-  const read = await part("the orders", () => api.get<OrderRow[]>("/orders"));
+  const read = await part("the orders", () => orderList());
   const orders = dataOf(read) ?? [];
   return (
     <Card className="overflow-clip">
@@ -267,7 +266,6 @@ async function OrderPicker() {
   );
 }
 
-type BalanceRow = { account: string; kind: "customer" | "supplier" | "account" | "person"; id: string | null; label: string; currency: string; in: string; out: string; balance: string };
 const WHO = [
   { key: "all", label: "All" },
   { key: "customer", label: "Customers" },
@@ -278,7 +276,7 @@ const WHO = [
 
 /** Balances (board General ledger): who, currency, charged / in, paid / out, balance, and their statement. */
 async function Balances({ sp }: { sp: Search }) {
-  const rows = await api.get<BalanceRow[]>("/ledger/balances");
+  const rows = await ledgerBalances();
   const who = WHO.some((w) => w.key === sp.who) ? sp.who! : "all";
   const q = sp.q?.trim().toLowerCase() ?? "";
   const currencies = [...new Set(rows.map((r) => r.currency))].sort();
@@ -379,7 +377,7 @@ async function Balances({ sp }: { sp: Search }) {
 
 /** By account: every account's balance (as the cash book, the customers', the suppliers'…), and debits equal credits. */
 async function Accounts({ period }: { period: { to: string } }) {
-  const a = await api.get<LedgerAccounts>("/ledger/accounts", { to: period.to });
+  const a = await ledgerAccounts({ to: period.to });
   return (
     <div className="flex flex-col gap-4">
       {a.check && a.check.differences > 0 && (
@@ -436,7 +434,7 @@ async function Accounts({ period }: { period: { to: string } }) {
 
 /** Customers, suppliers or staff: what each owes us or we owe them, by how late, and their own ledger. */
 async function Parties({ side }: { side: "receivable" | "payable" | "staff" }) {
-  const a = await api.get<LedgerAgeing>("/ledger/ageing", { side });
+  const a = await ledgerAgeing(side);
   const kind = side === "receivable" ? "customer" : side === "payable" ? "supplier" : "staff";
   const what = side === "receivable" ? "Customers owe us" : side === "payable" ? "We owe suppliers" : "We owe staff back";
   return (

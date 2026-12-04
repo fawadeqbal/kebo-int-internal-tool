@@ -7,10 +7,12 @@ import type { LedgerParty } from "./types-ledger";
 import type { OrderGroups, SupplierGroups } from "./types-facts";
 import type { Owed } from "./types-people";
 import type { FollowUpList } from "./types-notes";
+import type { HomeDashboard, HomeFigures, Receivables, Reminders } from "./types-insights";
 
 /*
- * Reads that more than one area makes (a customer's, a supplier's or a person's pages, Reports, Finance), each
- * written once. A read only one area makes lives in its own features/<area>/data.ts.
+ * Reads that more than one area makes (a customer's, a supplier's or a person's pages, Reports, Finance), and those
+ * of Home and Needs you (pages with no area folder of their own), each written once. A read only one area makes
+ * lives in its own features/<area>/data.ts.
  */
 
 type Query = Parameters<typeof api.get>[1];
@@ -51,3 +53,18 @@ export const supplierGroups = (query: Query) => facts<SupplierGroups>("suppliers
 
 /** What customers owe us (receivable) or we owe suppliers (payable), party by party. */
 export const owed = (side: "receivable" | "payable") => facts<Owed>("owed", { side });
+
+/** What customers owe us now, customer by customer and order by order (Home, Money › Due). */
+export const receivables = () => api.get<Receivables>("/money/receivables");
+
+/** What needs this person (`all`: everyone's, for Needs you). */
+export const reminders = (query?: Query) => api.get<Reminders>("/reminders", query);
+
+/** How many submissions wait for a manager, and how many were sent back to this person (`mine`). */
+export const submissionCounts = (query: Query) => api.get<{ counts: { pending: number; sent_back: number } }>("/submissions", query);
+
+/** Home's figures for the month. */
+export const homeFigures = () => api.get<HomeFigures>("/insights/home");
+
+/** Home's board for someone without Insights. */
+export const dashboardOf = () => api.get<HomeDashboard>("/dashboard");
