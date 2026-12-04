@@ -18,6 +18,7 @@ import { Validate } from "../../common/http/zod.pipe";
 import { CurrentUser, RequirePermissions, SignedIn } from "../../common/auth/decorators";
 import type { SessionUser } from "../../common/auth/session-user";
 import { CustomerPaymentsService } from "./customer-payments.service";
+import { CustomerCreditService } from "./customer-credit.service";
 import { Once } from "../../common/http/once";
 import { Versioned } from "../../common/http/version";
 
@@ -25,7 +26,10 @@ import { Versioned } from "../../common/http/version";
 @ApiTags("treasury")
 @Controller("orders")
 class OrderPaymentsController {
-  constructor(private readonly payments: CustomerPaymentsService) {}
+  constructor(
+    private readonly payments: CustomerPaymentsService,
+    private readonly credits: CustomerCreditService,
+  ) {}
 
   /** Money in from the customer, and the position (received, still due). */
   @SignedIn("checked inside: payments.record")
@@ -51,7 +55,7 @@ class OrderPaymentsController {
   @Once()
   @RequirePermissions("payments.record")
   useCredit(@CurrentUser() user: SessionUser, @Param("id", ParseUUIDPipe) id: string, @Body(Validate(useCreditInput)) body: UseCreditInput) {
-    return this.payments.useCredit(user, id, body);
+    return this.credits.useCredit(user, id, body);
   }
 }
 
@@ -87,7 +91,10 @@ class CustomerPaymentsController {
 @ApiTags("treasury")
 @Controller()
 class CreditController {
-  constructor(private readonly payments: CustomerPaymentsService) {}
+  constructor(
+    private readonly payments: CustomerPaymentsService,
+    private readonly credits: CustomerCreditService,
+  ) {}
 
   /** The customer's credit: balances per currency and every entry. */
   @SignedIn("checked inside: payments.record")
@@ -109,7 +116,7 @@ class CreditController {
   @Once()
   @RequirePermissions("payments.record")
   refund(@CurrentUser() user: SessionUser, @Param("id", ParseUUIDPipe) id: string, @Body(Validate(creditRefundInput)) body: CreditRefundInput) {
-    return this.payments.refundCredit(user, id, body);
+    return this.credits.refundCredit(user, id, body);
   }
 
   /** { reason } — managers only: a refund recorded by mistake. */
@@ -117,7 +124,7 @@ class CreditController {
   @HttpCode(200)
   @RequirePermissions("orders.manage")
   voidCredit(@CurrentUser() user: SessionUser, @Param("id", ParseUUIDPipe) id: string, @Body(Validate(voidPaymentInput)) body: z.infer<typeof voidPaymentInput>) {
-    return this.payments.voidCredit(user, id, body.reason);
+    return this.credits.voidCredit(user, id, body.reason);
   }
 
   /** { reason } — managers only: a transfer recorded by mistake (its payments and credit go with it). */
