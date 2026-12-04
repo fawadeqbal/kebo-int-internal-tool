@@ -1,10 +1,12 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { Clock, Factory, type List, Plus, ShoppingCart, TrendingUp, X } from "lucide-react";
+import { Clock, Factory, Plus, ShoppingCart, TrendingUp, X } from "lucide-react";
 import { can } from "@kebo/shared";
 import { RefCode, buildHref, ButtonLink, Card, LinkTabs, DataRow, EmptyState, PageHeader, Pager, PhoneList, PhoneRow, StatRow, StatTile, StatusBadge, Td, Th, THead, toPage, toPageSize, Stack } from "@kebo/ui";
 import { ExportCsv } from "@/components/sheets/export-link";
-import { api } from "@/lib/api";
+import { supplierRows } from "@/features/suppliers/data";
+import { supplierDetailOf } from "@/lib/party-data";
+import { owed as owedOf, supplierGroups } from "@/lib/reads";
 import { PartyExcel } from "@/components/sheets/party-excel";
 import { DataTable } from "@/components/common/data-table";
 import { FilterCard } from "@/components/common/filter-card";
@@ -12,9 +14,8 @@ import { OpenPanelButton } from "@/components/common/panel";
 import { importSuppliersAction, saveSupplierAction } from "@/features/suppliers/actions";
 import { SupplierPanel } from "@/features/suppliers/components/supplier-form";
 import { hasFeature, requirePermission } from "@/lib/session";
-import type { Paged } from "@/lib/types";
 import type { SupplierGroups } from "@/lib/types-facts";
-import type { SupplierDetail, SupplierRow, Owed } from "@/lib/types-people";
+import type { SupplierRow } from "@/lib/types-people";
 import { crumbsFor, labelFor } from "@/lib/nav";
 import { plural, short, whole, countOf } from "@/lib/format";
 import { getPeople } from "@/lib/loaders";
@@ -25,7 +26,6 @@ import { CouldNotLoad } from "@/components/common/could-not-load";
 export const metadata = { title: "Suppliers" };
 
 type Params = Record<string, string | undefined>;
-type List = Paged<SupplierRow & { city: string | null }> & { cities: string[]; waiting: number; counts?: { all: number; offers: number; none: number; mine: number } };
 
 /** How to reach them, in a few words: "Mr. Zhang · WeChat zhang_jpm". */
 const reach = (f: SupplierRow) => [f.contactPerson, f.wechat ? `WeChat ${f.wechat}` : (f.email ?? f.phone)].filter(Boolean).join(" · ");
@@ -53,17 +53,17 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Pr
   const money = can(me, "expenses.manage") && can(me, "reports.view") && (await hasFeature("insights"));
   const year = new Date().getFullYear();
   const [data, all, mine, peoplePart, editingPart, owedPart, groupsPart, yearPart, lastYearPart] = await Promise.all([
-    api.get<List>("/suppliers", { ...query, page: toPage(sp.page), pageSize: toPageSize(sp.size) }),
-    api.get<List>("/suppliers", { pageSize: 1 }),
-    api.get<List>("/suppliers", { pageSize: 1, mine: "true" }),
+    supplierRows({ ...query, page: toPage(sp.page), pageSize: toPageSize(sp.size) }),
+    supplierRows({ pageSize: 1 }),
+    supplierRows({ pageSize: 1, mine: "true" }),
     part("the people to choose from", () => getPeople()),
-    panel === "edit-supplier" ? part("the supplier to edit", () => api.get<SupplierDetail>(`/suppliers/${sp.id}`)) : null,
+    panel === "edit-supplier" ? part("the supplier to edit", () => supplierDetailOf(sp.id!)) : null,
     // What we owe each supplier and what we bought from it (people who see money, with Insights).
-    money ? part("what we owe suppliers", () => api.get<Owed>("/insights/facts/owed", { side: "payable" })) : null,
-    money ? part("what we bought from each supplier", () => api.get<SupplierGroups>("/insights/facts/suppliers/groups", { period: "all", by: "supplier" })) : null,
+    money ? part("what we owe suppliers", () => owedOf("payable")) : null,
+    money ? part("what we bought from each supplier", () => supplierGroups({ period: "all", by: "supplier" })) : null,
     money
       ? part("this year's buying", () =>
-          api.get<SupplierGroups>("/insights/facts/suppliers/groups", {
+          supplierGroups({
             period: "all",
             by: "supplier",
             from: `${year}-01-01`,
@@ -73,7 +73,7 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Pr
       : null,
     money
       ? part("last year's buying", () =>
-          api.get<SupplierGroups>("/insights/facts/suppliers/groups", {
+          supplierGroups({
             period: "all",
             by: "supplier",
             from: `${year - 1}-01-01`,

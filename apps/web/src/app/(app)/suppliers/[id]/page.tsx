@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { can, ORDER_WORD_TONE } from "@kebo/shared";
 import { hasFeature, requirePermission } from "@/lib/session";
-import { api } from "@/lib/api";
+import { supplierOrdersOf } from "@/features/suppliers/data";
 import type { SupplierOrders } from "@/lib/types-facts";
 import { DataTable } from "@/components/common/data-table";
 import { supplierOf } from "@/lib/party-data";
@@ -71,7 +71,7 @@ export default async function SupplierOverview({
   const [f, peoplePart, posPart] = await Promise.all([
     supplierOf(id),
     editing ? part("the people to choose from", () => getPeople()) : ([] as Person[]),
-    money ? part("its orders", () => api.get<SupplierOrders>("/insights/facts/supplier-orders", { supplierId: id })) : null,
+    money ? part("its orders", () => supplierOrdersOf(id)) : null,
   ]);
   const people = dataOf(peoplePart) ?? [];
   const pos = dataOf(posPart);

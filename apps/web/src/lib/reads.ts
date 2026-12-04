@@ -3,7 +3,7 @@ import { api } from "./api";
 import type { DealRow, Paged } from "./types";
 import type { ExpenseList } from "./types-money";
 import type { LedgerParty } from "./types-ledger";
-import type { OrderGroups } from "./types-facts";
+import type { OrderGroups, SupplierGroups } from "./types-facts";
 import type { Owed } from "./types-people";
 
 /*
@@ -27,6 +27,9 @@ export const facts = <T>(path: string, query?: Query) => api.get<T>(`/insights/f
 
 /** What was sold, grouped (by company, customer, supplier, person; per month or for the whole span). */
 export const orderGroups = (query: Query) => facts<OrderGroups>("orders/groups", query);
+
+/** What was bought from suppliers, grouped (by supplier, per month or for the whole span). */
+export const supplierGroups = (query: Query) => facts<SupplierGroups>("suppliers/groups", query);
 
 /** What customers owe us (receivable) or we owe suppliers (payable), party by party. */
 export const owed = (side: "receivable" | "payable") => facts<Owed>("owed", { side });

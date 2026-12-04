@@ -9,8 +9,7 @@ import { QuickNote } from "@/components/notes/note-forms";
 import { addNoteAction } from "@/lib/follow-up-actions";
 import { late } from "./shared";
 import { hasFeature, requireUser } from "@/lib/session";
-import { api } from "@/lib/api";
-import type { CustomerAccount } from "@/lib/types-money";
+import { customerAccountOf } from "@/features/customers/data";
 import { EmailText } from "@/components/common/email-text";
 import { dataOf, failedWhat, part } from "@/lib/part";
 import { CouldNotLoad } from "@/components/common/could-not-load";
@@ -28,7 +27,7 @@ export async function CustomerSide({ id }: { id: string }) {
     customerOf(id),
     customerPaymentsOf(id),
     partyNotesOf("customers", id),
-    seesCosts ? part("where their money went", () => api.get<CustomerAccount>(`/customers/${id}/account`)) : null,
+    seesCosts ? part("where their money went", () => customerAccountOf(id)) : null,
     // For "@" in a note: who can be told.
     part("the people to tell", () => getPeople()),
   ]);
