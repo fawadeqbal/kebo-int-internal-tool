@@ -22,7 +22,7 @@ import { Clock } from "../../common/time/clock.service";
 import { ReadCache } from "../../common/cache/read-cache";
 import type { SessionUser } from "../../common/auth/session-user";
 import { SettingsService } from "../settings/settings.service";
-import { OrdersService } from "../orders/orders.service";
+import { OrdersListService } from "../orders/orders-list.service";
 import { inquiryAccess } from "../inquiries/inquiries.service";
 import { orderAccess } from "../../common/auth/order-access";
 import { SHIPMENT_ORDER } from "../orders/shipment-facts";
@@ -64,7 +64,7 @@ export class RemindersListService {
     private readonly prisma: PrismaService,
     private readonly clock: Clock,
     private readonly settings: SettingsService,
-    private readonly orders: OrdersService,
+    private readonly orders: OrdersListService,
     private readonly leaks: LeaksService,
     private readonly cache: ReadCache,
     private readonly limits: LimitsService,
