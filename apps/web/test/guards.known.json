@@ -12,7 +12,6 @@
     "features/deals/components/deal-form.tsx",
     "features/deals/components/supplier-quote-form.tsx",
     "features/deals/components/offer-work.tsx",
-    "components/lines/line-table.tsx",
     "features/orders/components/make-paper.tsx",
     "components/shell/nav.tsx"
   ]
