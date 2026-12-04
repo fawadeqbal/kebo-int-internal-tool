@@ -1,20 +1,20 @@
 import Link from "next/link";
 import { FileText, MessageSquare, Plus, TrendingUp, Users, X } from "lucide-react";
 import { ExportCsv } from "@/components/sheets/export-link";
-import type { OrderGroups } from "@/lib/types-facts";
 import { can, PARTY_TYPE_LABEL, UNKNOWN_COUNTRY } from "@kebo/shared";
 import { RefCode, buildHref, ButtonLink, Card, DataRow, EmptyState, LinkTabs, PageHeader, Pager, PhoneList, PhoneRow, StatRow, StatTile, StatusBadge, Td, Th, THead, toPage, toPageSize, Tr, Stack } from "@kebo/ui";
 import { FilterCard } from "@/components/common/filter-card";
 import { ConfirmAction } from "@/components/people/confirm-action";
-import { api } from "@/lib/api";
+import { customerRows, type CustomerPage } from "@/features/customers/data";
+import { customerDetailOf } from "@/lib/party-data";
+import { dealRows, orderGroups, owed as owedOf } from "@/lib/reads";
 import { PartyExcel } from "@/components/sheets/party-excel";
 import { DataTable } from "@/components/common/data-table";
 import { OpenPanelButton } from "@/components/common/panel";
 import { importCustomersAction, restoreCustomerAction, saveCustomerAction, undoNewCustomerAction } from "@/features/customers/actions";
 import { hasFeature, requireUser } from "@/lib/session";
 import { COUNTRIES, countryName } from "@/lib/countries";
-import type { Paged } from "@/lib/types";
-import type { CustomerDetail, CustomerRow, Owed } from "@/lib/types-people";
+import type { CustomerRow, Owed } from "@/lib/types-people";
 import { CustomerPanel } from "@/features/customers/components/customer-panel";
 import { currenciesFrom } from "@/features/customers/currencies";
 import { crumbsFor } from "@/lib/nav";
@@ -70,7 +70,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
   const year = new Date().getFullYear();
   const [owedPart, settings] = await Promise.all([
     // What each customer owes (managers with Insights): the "They owe" column, the figure and the Owe money chip.
-    insights ? part("what customers owe", () => api.get<Owed>("/insights/facts/owed", { side: "receivable" })) : null,
+    insights ? part("what customers owe", () => owedOf("receivable")) : null,
     getSettings(),
   ]);
   const owed = dataOf(owedPart);
@@ -88,25 +88,24 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
     status: status === "order" || status === "inquiry" || status === "none" ? status : undefined,
     ids: ids?.length ? ids.join(",") : undefined,
   };
-  type CustomerPage = Paged<CustomerRow> & { counts?: { all: number; company: number; individual: number; archived: number } };
   const empty: CustomerPage = { rows: [], total: 0, page: 1, pageSize: 25 };
   const owingIds = [...owes.keys()];
   const [data, all, inquiriesPart, askingCustomers, editingPart, soldPart, yearPart, lastYearPart, owingPart] = await Promise.all([
-    none ? empty : api.get<CustomerPage>("/customers", { ...query, page: toPage(sp.page), pageSize: toPageSize(sp.size) }),
-    api.get<CustomerPage & { newThisYear?: number }>("/customers", { pageSize: 1 }),
-    part("the open inquiries", () => api.get<Paged<unknown>>("/inquiries", { stage: "open", pageSize: 1 })),
-    api.get<Paged<CustomerRow>>("/customers", { status: "inquiry", pageSize: 1 }),
-    panel === "edit-customer" && sp.id ? part("the customer to edit", () => api.get<CustomerDetail>(`/customers/${sp.id}`)) : null,
+    none ? empty : customerRows({ ...query, page: toPage(sp.page), pageSize: toPageSize(sp.size) }),
+    customerRows({ pageSize: 1 }),
+    part("the open inquiries", () => dealRows({ stage: "open", pageSize: 1 })),
+    customerRows({ status: "inquiry", pageSize: 1 }),
+    panel === "edit-customer" && sp.id ? part("the customer to edit", () => customerDetailOf(sp.id!)) : null,
     // What each customer bought (all time) and this year's sales against last year's (Insights).
-    insights ? part("what each customer bought", () => api.get<OrderGroups>("/insights/facts/orders/groups", { period: "all", by: "customer" })) : null,
+    insights ? part("what each customer bought", () => orderGroups({ period: "all", by: "customer" })) : null,
     insights
       ? part("this year's sales", () =>
-          api.get<OrderGroups>("/insights/facts/orders/groups", { period: "all", by: "company", from: `${year}-01-01`, to: `${year}-12-31` }),
+          orderGroups({ period: "all", by: "company", from: `${year}-01-01`, to: `${year}-12-31` }),
         )
       : null,
     insights
       ? part("last year's sales", () =>
-          api.get<OrderGroups>("/insights/facts/orders/groups", {
+          orderGroups({
             period: "all",
             by: "company",
             from: `${year - 1}-01-01`,
@@ -117,7 +116,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
     // The Owe money tab's count, for the same search.
     owingIds.length
       ? part("the Owe money count", () =>
-          api.get<Paged<CustomerRow>>("/customers", { q: sp.q, country, currency, status: query.status, ids: owingIds.join(","), pageSize: 1 }).then((r) => r.total),
+          customerRows({ q: sp.q, country, currency, status: query.status, ids: owingIds.join(","), pageSize: 1 }).then((r) => r.total),
         )
       : 0,
   ]);

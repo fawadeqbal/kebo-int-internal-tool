@@ -10,7 +10,7 @@ enum KTone { neutral, brand, accent, success, warning, danger, info }
 class KBadge extends StatelessWidget {
   const KBadge(this.label, {super.key, this.tone = KTone.neutral, this.icon, this.showToneIcon = true});
 
-  /// The Internal tag: factory prices, costs, margin and internal notes.
+  /// The Internal tag: supplier prices, costs, margin and internal notes.
   const KBadge.internal({super.key, this.label = 'Internal'})
     : tone = KTone.neutral,
       icon = KIcons.lock,
