@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { fromMinor, landedUnitCosts, toMinor } from "@kebo/money";
 import { basisText, paymentSentenceOf, quotePaymentSentence, textKey, warrantyLine } from "@kebo/shared";
-import { api } from "@/lib/api";
+import { revisionDocOf } from "@/lib/print-reads";
+import { dealDetailOf } from "@/lib/reads";
 import { docBrand, hasFeature, load } from "@/lib/session";
-import type { DealDetail } from "@/lib/types";
 import type { DocLine, RevisionDoc } from "@/lib/types-orders";
 import { PrintToolbar } from "@/components/print/toolbar";
 import { docLangOf } from "@/components/print/zh";
@@ -39,7 +39,7 @@ export async function generateMetadata({
   searchParams: Promise<{ copy?: string }>;
 }): Promise<Metadata> {
   const [{ id }, sp] = await Promise.all([params, searchParams]);
-  const r = await load(() => api.get<RevisionDoc>(`/revisions/${id}`));
+  const r = await load(() => revisionDocOf(id));
   return { title: `Quotation ${numberOf(r)}${sp.copy === "internal" ? " (internal)" : ""}` };
 }
 
@@ -56,11 +56,11 @@ export default async function QuotationPrint({
   searchParams: Promise<{ back?: string; copy?: string; embed?: string; sending?: string; lang?: string }>;
 }) {
   const [{ id }, sp] = await Promise.all([params, searchParams]);
-  const r = await load(() => api.get<RevisionDoc>(`/revisions/${id}`));
+  const r = await load(() => revisionDocOf(id));
   const [company, customer, now, unitPrices] = await Promise.all([
     companyOr(r.companySnapshot),
     customerOr(r.customerSnapshot, async () => {
-      const deal = await api.get<DealDetail>(`/inquiries/${r.quotation.inquiryId}`);
+      const deal = await dealDetailOf(r.quotation.inquiryId);
       return { customerId: deal.customer.id, contactId: deal.contactId };
     }),
     // The stamp is not frozen with the letterhead: documents print the current one.

@@ -1,6 +1,6 @@
 import "server-only";
-import { api } from "@/lib/api";
-import type { CompanySnapshot, CustomerNow, CustomerSnapshot } from "@/lib/types-orders";
+import { customerDetailOf } from "@/lib/party-data";
+import type { CompanySnapshot, CustomerSnapshot } from "@/lib/types-orders";
 import { localPath } from "@/lib/paths";
 import { getSettings } from "@/lib/loaders";
 
@@ -22,7 +22,7 @@ export async function customerOr(
 ): Promise<CustomerSnapshot> {
   if (snapshot?.name) return snapshot;
   const { customerId, contactId } = await who();
-  const c = await api.get<CustomerNow>(`/customers/${customerId}`);
+  const c = await customerDetailOf(customerId);
   const contact = c.contacts.find((x) => x.id === contactId) ?? c.contacts.find((x) => x.isPrimary) ?? c.contacts[0] ?? null;
   return {
     name: c.name,

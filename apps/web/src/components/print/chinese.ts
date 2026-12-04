@@ -1,6 +1,6 @@
 import "server-only";
 import { textKey } from "@kebo/shared";
-import { api } from "@/lib/api";
+import { lookupTranslations } from "@/lib/print-reads";
 import type { DocLang } from "./zh";
 
 /**
@@ -12,7 +12,7 @@ export async function chineseOf(texts: (string | null | undefined)[], lang: DocL
   const list = [...new Set(texts.filter((t): t is string => !!t?.trim()).map(textKey))];
   if (lang !== "zh" || !list.length) return { tr: {}, waiting: 0 };
   try {
-    const r = await api.post<{ found: Record<string, string>; waiting: number }>("/translations/lookup", { texts: list.slice(0, 300) });
+    const r = await lookupTranslations(list.slice(0, 300));
     return { tr: r.found, waiting: r.waiting };
   } catch {
     // The memory cannot answer: the paper prints as before (the labels' Chinese, the items' own).

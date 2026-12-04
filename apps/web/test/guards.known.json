@@ -6,7 +6,7 @@
     "hiddenFailure": 0,
     "handWiredWindow": 16,
     "handDate": 0,
-    "apiOutsideData": 14
+    "apiOutsideData": 0
   },
   "longFiles": [
     "features/deals/components/supplier-quote-form.tsx",

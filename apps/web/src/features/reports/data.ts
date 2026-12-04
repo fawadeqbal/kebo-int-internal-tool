@@ -1,7 +1,8 @@
 import "server-only";
 import { api, ApiError } from "@/lib/api";
+import { signedInMe } from "@/lib/session";
 import { countryName } from "@/lib/countries";
-import { can, EXPENSE_CATEGORY_LABEL, type Permission } from "@kebo/shared";
+import { can, EXPENSE_CATEGORY_LABEL } from "@kebo/shared";
 import { addDays, isMonth, lastMonths, monthEnd, monthsBetween, monthStart } from "@kebo/utils";
 import { periodOf, SECTIONS, type Period, type Section } from "@/lib/insights-period";
 import type { SheetSpec } from "@/lib/sheet-spec";
@@ -31,6 +32,9 @@ const n = (v: string | number | null | undefined) => (v === null || v === undefi
 const sum = <T>(xs: T[], f: (x: T) => number) => xs.reduce((t, x) => t + f(x), 0);
 const pct = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 1000) / 10 : null);
 const xl = (v: number | null | undefined) => (v === null || v === undefined || !Number.isFinite(v) ? null : Math.round(v * 100) / 100);
+
+/** The company's monthly sales targets for a year (Reports › Set targets). */
+export const companyTargets = (year: number) => api.get<{ month: string; amount: string }[]>("/insights/targets", { year });
 
 /** One company row (period "all") of a grouping, or zeros. */
 const totalOf = (g: OrderGroups) => g.rows[0] ?? null;
@@ -745,7 +749,7 @@ function allOrNothing(d: { sheets: SheetSpec[]; failed?: string | null; failedPa
 }
 
 export async function insightsSheets(q: Record<string, string | undefined>): Promise<SheetSpec[]> {
-  const me = await api.get<{ permissions: Permission[] }>("/auth/me");
+  const me = await signedInMe();
   const today = companyToday();
   const p = periodOf(q, today);
   // The Spending report, as the other reports (review 24 Nov, M-32: it had no Excel).

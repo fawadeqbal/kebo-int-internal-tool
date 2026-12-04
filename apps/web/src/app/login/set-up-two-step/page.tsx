@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { api, ApiError } from "@/lib/api";
-import type { Me } from "@/lib/session";
-import type { TwoStepStatus } from "@/lib/types-people";
+import { ApiError } from "@/lib/api-error";
+import { signedInMe, type Me } from "@/lib/session";
+import { twoStepStatus } from "@/lib/reads";
 import { confirmTwoStepAction, newRecoveryCodesAction, startTwoStepAction, turnOffTwoStepAction } from "@/lib/two-step-actions";
 import { TwoStepPanel } from "@/components/auth/two-step-panel";
 import { logoutAction } from "@/lib/auth-actions";
@@ -18,12 +18,12 @@ export const metadata = { title: "Set up two-step sign-in" };
 export default async function SetUpTwoStepPage() {
   let me: Me;
   try {
-    me = await api.get<Me>("/auth/me");
+    me = await signedInMe();
   } catch (e) {
     if (e instanceof ApiError && e.status === 401) redirect("/login");
     throw e;
   }
-  const status = await api.get<TwoStepStatus>("/me/two-step");
+  const status = await twoStepStatus();
   // Once it is on, the page stays (the recovery codes are still on screen) with a way on; otherwise there is nothing to do here.
   if (!me.twoStepSetupRequired && !status.on) redirect("/dashboard");
   return (

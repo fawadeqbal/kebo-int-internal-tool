@@ -2,8 +2,9 @@ import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
-import { ApiError, platformApi, PLATFORM_COOKIE } from "@/lib/api";
+import { ApiError, PLATFORM_COOKIE } from "@/lib/api";
 import type { PlatformAdmin } from "@/lib/types-platform";
+import { platformAdminMe } from "./data";
 
 /** The set-password link of a company just made, shown once on its page. */
 export const FLASH_COOKIE = "kebo_platform_flash";
@@ -12,7 +13,7 @@ export const FLASH_COOKIE = "kebo_platform_flash";
 export const requirePlatformAdmin = cache(async (): Promise<PlatformAdmin> => {
   if (!(await cookies()).get(PLATFORM_COOKIE)?.value) redirect("/platform/login");
   try {
-    const me = await platformApi.get<PlatformAdmin>("/auth/me");
+    const me = await platformAdminMe();
     if (!me.twoStepOn) redirect("/platform/set-up-two-step");
     return me;
   } catch (e) {

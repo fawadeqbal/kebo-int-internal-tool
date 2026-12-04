@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Notice, linkClass, cn } from "@kebo/ui";
-import { apiFetch } from "@/lib/api";
+import { passwordLinkOf } from "@/lib/public-api";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { SetPasswordForm } from "@/components/auth/set-password-form";
 
@@ -9,7 +9,7 @@ export const metadata = { title: "Set your password" };
 /** The link a new tenant admin (or someone whose password was reset) gets by email. */
 export default async function SetPasswordPage({ searchParams }: { searchParams: Promise<{ token?: string }> }) {
   const { token = "" } = await searchParams;
-  const res = token ? await apiFetch(`/platform/public/set-password?token=${encodeURIComponent(token)}`, { auth: false }) : null;
+  const res = token ? await passwordLinkOf(token) : null;
   const info = res?.ok ? ((await res.json()) as { email: string; name: string; company: string }) : null;
   return (
     <AuthShell subtitle="Set your password">

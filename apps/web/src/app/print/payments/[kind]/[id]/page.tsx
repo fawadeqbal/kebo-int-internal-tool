@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import type { PaymentPaper } from "@kebo/shared";
-import { api } from "@/lib/api";
+import { paymentPaperOf } from "@/lib/print-reads";
 import { docBrand, load } from "@/lib/session";
 import { PaperSheet } from "@/components/print/paper";
 import { PrintToolbar } from "@/components/print/toolbar";
@@ -13,7 +12,7 @@ const KINDS = ["supplier", "expense"] as const;
 
 async function getPaper(kind: string, id: string) {
   if (!(KINDS as readonly string[]).includes(kind) || !UUID.test(id)) notFound();
-  return load(() => api.get<PaymentPaper>(`/treasury/payments/${kind}/${id}/paper`));
+  return load(() => paymentPaperOf(kind, id));
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ kind: string; id: string }> }): Promise<Metadata> {

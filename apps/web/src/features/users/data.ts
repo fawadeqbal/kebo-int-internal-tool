@@ -8,4 +8,4 @@ import type { PersonSpending } from "@/lib/types-money";
 /** The company's people, with their roles. */
 export const userList = () => api.get<UserRow[]>("/users");
 /** What a person spent (their costs), by month and kind. */
-export const personSpendingOf = (id: string) => api.get<PersonSpending>(`/people/${id}/spending`);
+export const personSpendingOf = (id: string, query?: { from: string; to: string }) => api.get<PersonSpending>(`/people/${id}/spending`, query);

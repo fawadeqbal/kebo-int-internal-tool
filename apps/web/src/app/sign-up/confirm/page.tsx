@@ -2,7 +2,7 @@ import Link from "next/link";
 import { CheckCircle2 } from "lucide-react";
 import { buttonClass, Notice, linkClass, cn } from "@kebo/ui";
 import { companyOrigin } from "@kebo/shared";
-import { apiFetch } from "@/lib/api";
+import { confirmSignUp } from "@/lib/public-api";
 import { bodyOf, ignore } from "@/lib/quiet";
 import { AuthShell } from "@/components/auth/auth-shell";
 
@@ -12,7 +12,7 @@ export const metadata = { title: "Start your trial" };
 export default async function ConfirmSignUpPage({ searchParams }: { searchParams: Promise<{ token?: string }> }) {
   const { token = "" } = await searchParams;
   const res = token
-    ? await apiFetch("/platform/public/sign-up/confirm", { method: "POST", auth: false, body: JSON.stringify({ token }) }).catch(
+    ? await confirmSignUp(token).catch(
         ignore("confirming a sign-up (shown as not confirmed yet)"),
       )
     : undefined;

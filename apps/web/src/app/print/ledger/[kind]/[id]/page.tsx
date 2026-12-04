@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { LEDGER_PARTY_KINDS, type LedgerPartyKind, type PaperDoc } from "@kebo/shared";
-import { api } from "@/lib/api";
+import { ledgerStatementOf } from "@/features/ledger/data";
 import { docBrand, load } from "@/lib/session";
-import type { LedgerStatement } from "@/lib/types-ledger";
 import { PaperSheet } from "@/components/print/paper";
 import { PrintToolbar } from "@/components/print/toolbar";
 import { backTo } from "@/components/print/data";
@@ -30,7 +29,7 @@ async function getStatement(asked: string, id: string, sp: Query) {
   if (!LEDGER_PARTY_KINDS.includes(kind as LedgerPartyKind) || !UUID.test(id)) notFound();
   const q = queryOf(sp);
   return load(() =>
-    api.get<LedgerStatement>(`/ledger/parties/${kind}/${id}/statement`, { from: q.from, to: q.to, currency: q.cur, no: q.no }),
+    ledgerStatementOf(kind, id, { from: q.from, to: q.to, currency: q.cur, no: q.no }),
   );
 }
 

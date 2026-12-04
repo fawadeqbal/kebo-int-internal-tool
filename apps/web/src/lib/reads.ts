@@ -92,3 +92,9 @@ export const twoStepStatus = () => api.get<TwoStepStatus>("/me/two-step");
 
 /** Search across the company's records. */
 export const search = (query: Query) => api.get<SearchResult>("/search", query);
+
+/** Each person's monthly sales targets for a year, with who can have one (Reports › Set targets, a person's page). */
+export const personTargets = (year: number | string) =>
+  api.get<{ people: { id: string; name: string }[]; targets: { month: string; userId: string; amount: string }[] }>("/insights/targets/people", {
+    year,
+  });
