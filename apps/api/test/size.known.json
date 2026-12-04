@@ -1,5 +1,4 @@
 [
-  "modules/flow/flow.service.ts",
   "modules/ledger/ledger.service.ts",
   "modules/money/money.service.ts",
   "modules/papers/papers-data.ts",
