@@ -6,7 +6,7 @@ import { api, signIn, startApp } from "./app";
 import { PrismaService } from "../src/database/prisma.service";
 import { CompaniesService } from "../src/common/company/companies.service";
 import { PapersService } from "../src/modules/papers/papers.service";
-import { MoneyService } from "../src/modules/money/money.service";
+import { OrderMoneyService } from "../src/modules/money/order-money.service";
 
 type Page = Record<string, unknown> & { order: { id: string; customer: { id: string } } };
 
@@ -159,7 +159,7 @@ describe("the order page in one read", () => {
 
   it("the money is read once for the page; the stages' words take theirs from it", async () => {
     const { id } = orders[0]!;
-    const money = vi.spyOn(app.get(MoneyService), "forOrder");
+    const money = vi.spyOn(app.get(OrderMoneyService), "forOrder");
     try {
       await get("manager", `/orders/${id}/page`).expect(200);
       expect(money).toHaveBeenCalledTimes(1);

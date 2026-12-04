@@ -8,13 +8,13 @@ import { Clock } from "../../common/time/clock.service";
 import { LimitsService } from "../../common/company/limits.service";
 import type { SessionUser } from "../../common/auth/session-user";
 import { orderAccess } from "../../common/auth/order-access";
-import { MoneyService } from "../money/money.service";
+import { OrderMoneyService } from "../money/order-money.service";
 import { SettingsService } from "../settings/settings.service";
 import { fxOf } from "../billing/api";
 import { factsInclude, orderFactsOf } from "./order-facts";
 
-/** The order's money as MoneyService reads it for one person. */
-type OrderMoney = Awaited<ReturnType<MoneyService["forOrder"]>>;
+/** The order's money as OrderMoneyService reads it for one person. */
+type OrderMoney = Awaited<ReturnType<OrderMoneyService["forOrder"]>>;
 
 /**
  * The order without checklists: where each stage of an order stands, read from
@@ -27,7 +27,7 @@ export class SectionsService {
     private readonly prisma: PrismaService,
     private readonly clock: Clock,
     private readonly limits: LimitsService,
-    private readonly money: MoneyService,
+    private readonly money: OrderMoneyService,
     private readonly settings: SettingsService,
     private readonly audit: AuditService,
   ) {}

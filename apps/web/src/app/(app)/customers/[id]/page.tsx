@@ -7,8 +7,7 @@ import { customerPaymentsOf } from "@/lib/party-data";
 import { date, whole } from "@/lib/format";
 
 import { hasFeature, requireUser } from "@/lib/session";
-import { api } from "@/lib/api";
-import type { OrderGroups } from "@/lib/types-facts";
+import { orderGroups } from "@/lib/reads";
 import { customerOf } from "@/lib/party-data";
 import { countryName } from "@/lib/countries";
 import { OpenPanelButton } from "@/components/common/panel";
@@ -62,7 +61,7 @@ export default async function CustomerOverview({
     editing ? getSettings() : null,
     customerPaymentsOf(id),
     insights
-      ? part("what they bought", () => api.get<OrderGroups>("/insights/facts/orders/groups", { period: "all", by: "company", customerId: id }))
+      ? part("what they bought", () => orderGroups({ period: "all", by: "company", customerId: id }))
       : null,
   ]);
   const pay = dataOf(payPart);
