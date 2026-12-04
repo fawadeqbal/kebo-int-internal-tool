@@ -1,6 +1,4 @@
 import { liveFile, type Prisma } from "@kebo/database";
-import {
-} from "@kebo/shared";
 
 export const person = { select: { id: true, name: true } } as const;
 

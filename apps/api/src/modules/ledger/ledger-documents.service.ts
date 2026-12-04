@@ -1,8 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { liveFile, livePurchase, livePart, decimalToMinor, fromDbDate } from "@kebo/database";
 import { payInstalments } from "@kebo/money";
-import {
-} from "@kebo/shared";
 import { todayIn } from "@kebo/utils";
 import { PrismaService } from "../../database/prisma.service";
 import { Clock } from "../../common/time/clock.service";

@@ -3,16 +3,12 @@
 import { Picker } from "@/components/common/picker";
 import { useEffect, useRef, useState } from "react";
 import { Factory } from "lucide-react";
-import {
-} from "@kebo/shared";
 import { Input } from "@kebo/ui";
 import type { ActionState } from "@/lib/actions";
 import type { SupplierOption } from "@/lib/types-deals";
 import { TypeToPick } from "@/components/common/type-to-pick";
 import { ChoiceChips } from "@/components/common/choice-chips";
 import type { Failed } from "@/lib/failed";
-import {
-} from "@/components/deals/terms-fields";
 import { type QuoteState, type AskedSupplier, type OfferStep, FIELD_STEP } from "./offer-form-model";
 
 /** The usual Chinese ports, offered under the Port field (any other can be typed). */
