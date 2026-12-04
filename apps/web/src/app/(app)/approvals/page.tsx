@@ -4,10 +4,10 @@ import { Check, Clock, FileText } from "lucide-react";
 import { can, EXPENSE_CATEGORY_LABEL, PAYMENT_METHOD_LABEL, type ExpenseCategory, type PaymentMethod } from "@kebo/shared";
 import { Badge, Card, EmptyState, LinkTabs, PageHeader, Pager, Segmented, StatRow, StatTile, StatusBadge, Table, Td, Th, THead, toPage, toPageSize, Tr, type StatusMeaning, Notice, linkClass, cn, Stack } from "@kebo/ui";
 import { FilterCard } from "@/components/common/filter-card";
-import { api } from "@/lib/api";
+import { submissionList } from "@/lib/reads";
 import { hasFeature, requireUser } from "@/lib/session";
 import { date, dateTime, money, timeAgo, whole } from "@/lib/format";
-import type { Submission, SubmissionList, SubmissionStatus } from "@/lib/types-approvals";
+import type { Submission, SubmissionStatus } from "@/lib/types-approvals";
 import { ApproveButtons, VerifyChosen, WithdrawButton } from "@/components/money/approval-actions";
 import { approveAction, approveManyAction, sendBackAction, withdrawAction } from "@/lib/approval-actions";
 import { today } from "@/lib/today";
@@ -56,9 +56,9 @@ export default async function ApprovalsPage({
   const page = toPage(sp.page);
   const text = sp.q?.trim() || undefined;
   const [list, everything] = await Promise.all([
-    api.get<SubmissionList>("/submissions", { status, mine: mine ? "true" : undefined, q: text, page, pageSize: toPageSize(sp.size, PAGE_SIZE) }),
+    submissionList({ status, mine: mine ? "true" : undefined, q: text, page, pageSize: toPageSize(sp.size, PAGE_SIZE) }),
     // The figures over the list are for everything waiting, whatever is searched.
-    text ? api.get<SubmissionList>("/submissions", { status, mine: mine ? "true" : undefined, page: 1, pageSize: 1 }) : null,
+    text ? submissionList({ status, mine: mine ? "true" : undefined, page: 1, pageSize: 1 }) : null,
   ]);
   const all = everything ?? list;
   const base = (params: Record<string, string | undefined>) => {

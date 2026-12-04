@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { cookies } from "next/headers";
 import { can } from "@kebo/shared";
 import { Toast } from "@kebo/ui/client";
-import { api } from "@/lib/api";
+import { moneyAccountChoices, submissionCounts, unreadAlerts } from "@/lib/reads";
 import { getCompany, requireUser, timeStyleOf } from "@/lib/session";
 import { Notice, linkClass, cn } from "@kebo/ui";
 import { FeaturesProvider } from "@/components/common/features";
@@ -12,7 +12,7 @@ import { AppShell, type NewItem } from "@/components/shell/nav";
 import { buildModules, FOLD_COOKIE, MODULE_PAGES, OPEN_COOKIE, type ModuleKey } from "@/lib/nav";
 import { KeyboardShortcuts } from "@/components/shell/shortcuts";
 import { FocusReturn } from "@/components/window/focus-return";
-import { AccountsProvider, type AccountOption } from "@/components/money/accounts";
+import { AccountsProvider } from "@/components/money/accounts";
 import { CompanyTime } from "@/lib/time-client";
 import { RememberColours } from "./remember-colours";
 import { getSettings } from "@/lib/loaders";
@@ -38,19 +38,17 @@ export default async function AppLayout({ children, window: win }: { children: R
   const approvesIn = (c: Awaited<typeof companyP>) => has("payments.record") || (has("expenses.manage") && featureOf(c)("expenses"));
   // Everything the frame needs, asked for at the same time rather than one after another.
   const [{ unread }, settings, company, accountsPart, approvals] = await Promise.all([
-    api.get<{ unread: number }>("/notifications", { take: 1 }),
+    unreadAlerts(),
     getSettings(),
     companyP,
     // Our money accounts, for every form that records money (payments, supplier payments, expenses): the list to choose from only.
-    has("payments.record") || has("expenses.manage") || has("money.submit") ? part("the money accounts to choose from", () => api.get<AccountOption[]>("/money/accounts", { choose: "true" })) : [],
+    has("payments.record") || has("expenses.manage") || has("money.submit") ? part("the money accounts to choose from", () => moneyAccountChoices()) : [],
     companyP.then((c) => {
       const approves = approvesIn(c);
       if (!approves && !has("money.submit")) return null;
       // The menu's count only: not read, it is left out (and logged).
       return part("the count waiting for approval", () =>
-        api
-          .get<{ counts: { pending: number; sent_back: number } }>("/submissions", { mine: approves ? undefined : "true", pageSize: 1 })
-          .then((r) => (approves ? r.counts.pending : r.counts.sent_back)),
+        submissionCounts({ mine: approves ? undefined : "true", pageSize: 1 }).then((r) => (approves ? r.counts.pending : r.counts.sent_back)),
       ).then((v) => dataOf(v) ?? 0);
     }),
   ]);

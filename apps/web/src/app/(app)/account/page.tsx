@@ -1,9 +1,9 @@
 import { KeyRound, LogOut } from "lucide-react";
 import { Badge, Card, CardHeader, PageHeader, StatusBadge } from "@kebo/ui";
-import { api } from "@/lib/api";
+import { myProfile, mySessions } from "@/features/account/data";
+import { twoStepStatus } from "@/lib/reads";
 import { requireUser } from "@/lib/session";
 import { date, timeAgo } from "@/lib/format";
-import type { SessionRow, TwoStepStatus } from "@/lib/types-people";
 import { ConfirmAction } from "@/components/people/confirm-action";
 import { PanelButton } from "@/components/sections/step-view";
 import { changePasswordAction, endMySessionAction, renameSelfAction, signOutOthersAction } from "@/features/account/actions";
@@ -24,9 +24,9 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   const me = await requireUser();
   const sp = await searchParams;
   const [status, sessions, profilePart] = await Promise.all([
-    api.get<TwoStepStatus>("/me/two-step"),
-    api.get<SessionRow[]>("/me/sessions"),
-    part("your phone and language", () => api.get<{ phone: string | null; language: string }>("/me/profile")),
+    twoStepStatus(),
+    mySessions(),
+    part("your phone and language", () => myProfile()),
   ]);
   const profile = dataOf(profilePart);
   // Not read: the profile form is not offered (it saves the phone with the name, and would save it empty).

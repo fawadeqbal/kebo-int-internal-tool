@@ -1,11 +1,8 @@
 import { PERMISSION_GROUPS } from "@kebo/shared";
 import { Card, CardHeader, subTitleClass, RULES, cn } from "@kebo/ui";
 
-export type AccessRoute = {
-  method: string;
-  path: string;
-  rule: { kind: "public" } | { kind: "platform" } | { kind: "permissions"; permissions: string[] } | { kind: "signed-in"; rule: string } | { kind: "none" };
-};
+import type { AccessRoute } from "@/lib/types-people";
+export type { AccessRoute } from "@/lib/types-people";
 
 const CHECKED = "checked inside: ";
 const call = (r: AccessRoute) => `${r.method} ${r.path.replace(/^\/api/, "")}`;

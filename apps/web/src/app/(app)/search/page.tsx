@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { SEARCH_KIND_LABEL, SEARCH_KINDS, type SearchItem, type SearchKind, type SearchResult } from "@kebo/shared";
+import { SEARCH_KIND_LABEL, SEARCH_KINDS, type SearchItem, type SearchKind } from "@kebo/shared";
 import { boxHeadClass, boxTitleClass, cn, Badge, buildHref, ButtonLink, Card, EmptyState, LinkTabs, PageHeader, linkClass, RULES } from "@kebo/ui";
-import { api } from "@/lib/api";
+import { search } from "@/lib/reads";
 import { requireUser } from "@/lib/session";
 import { countOf } from "@/lib/format";
 import { FilterCard } from "@/components/common/filter-card";
@@ -39,7 +39,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   const kind = (SEARCH_KINDS as readonly string[]).includes(sp.kind ?? "") ? (sp.kind as SearchKind) : undefined;
   const asked = q.length >= 2;
   const [counts, found] = asked
-    ? await Promise.all([api.get<SearchResult>("/search", { q, limit: 0 }), api.get<SearchResult>("/search", { q, kind, limit: kind ? (sp.all ? ALL : MOST) : FIRST })])
+    ? await Promise.all([search({ q, limit: 0 }), search({ q, kind, limit: kind ? (sp.all ? ALL : MOST) : FIRST })])
     : [null, null];
   const total = counts?.groups.reduce((t, g) => t + g.total, 0) ?? 0;
   const countFor = (k: SearchKind) => counts?.groups.find((g) => g.kind === k)?.total ?? 0;

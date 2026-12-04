@@ -4,12 +4,12 @@ import { Plus } from "lucide-react";
 import { PERMISSIONS, permissionInPlan } from "@kebo/shared";
 import { Badge, Card, CardHeader, PageHeader, PhoneList, PhoneRow, StatRow, StatusBadge, Table, Td, Th, THead, Tr, StatTile, Notice, Stack, RULES, Pager, toPage, toPageSize } from "@kebo/ui";
 import { crumbsFor } from "@/lib/nav";
-import { api } from "@/lib/api";
-import type { RoleRow, SecurityOverview } from "@/lib/types-people";
+import { accessMap, securityOverview } from "@/features/access/data";
+import { roleList } from "@/lib/reads";
 import { OpenPanelButton } from "@/components/common/panel";
 import { createRoleAction } from "@/features/access/actions";
 import { RolePanel } from "../role-form";
-import { AccessMapCard, type AccessRoute } from "./access-map";
+import { AccessMapCard } from "./access-map";
 import { dataOf, failedWhat, part } from "@/lib/part";
 import { CouldNotLoad } from "@/components/common/could-not-load";
 
@@ -19,12 +19,12 @@ export const metadata = { title: "Roles" };
 export default async function RolesPage({ searchParams }: { searchParams: Promise<{ page?: string; size?: string }> }) {
   const sp = await searchParams;
   const [o, roles, company, me, custom, accessPart] = await Promise.all([
-    api.get<SecurityOverview>("/security/overview"),
-    api.get<RoleRow[]>("/roles"),
+    securityOverview(),
+    roleList(),
     getCompany(),
     requireUser(),
     hasFeature("custom_roles"),
-    part("who can open which page", () => api.get<AccessRoute[]>("/security/access-map")),
+    part("who can open which page", () => accessMap()),
   ]);
   const access = dataOf(accessPart);
   // The parts that could not be read, said once at the top (the rest works).

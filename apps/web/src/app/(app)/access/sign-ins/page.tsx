@@ -2,9 +2,7 @@ import { History } from "lucide-react";
 import { buildHref, ButtonLink, Card, EmptyState, LinkTabs, Pager, toPage, toPageSize, Stack } from "@kebo/ui";
 import { PageHeader } from "@kebo/ui";
 import { crumbsFor } from "@/lib/nav";
-import { api } from "@/lib/api";
-import type { Paged } from "@/lib/types";
-import type { SignInRow } from "@/lib/types-people";
+import { signInPage } from "@/features/access/data";
 import { SignInList } from "@/features/access/components/sign-in-list";
 import { getPeople } from "@/lib/loaders";
 import { FilterCard } from "@/components/common/filter-card";
@@ -17,7 +15,7 @@ export default async function SignInsPage({ searchParams }: { searchParams: Prom
   const failed = sp.failed === "1";
   const q = sp.q?.trim() || undefined;
   const ask = (onlyFailed: boolean, page: number, pageSize: number) =>
-    api.get<Paged<SignInRow>>("/security/sign-ins", { userId: sp.person, failed: onlyFailed || undefined, q, page, pageSize });
+    signInPage({ userId: sp.person, failed: onlyFailed || undefined, q, page, pageSize });
   // The list, and the other tab's number (each tab counts what it lists, for the same person and search).
   const [data, other, people] = await Promise.all([ask(failed, toPage(sp.page), toPageSize(sp.size)), ask(!failed, 1, 1), getPeople()]);
   const counts = failed ? { all: other.total, failed: data.total } : { all: data.total, failed: other.total };

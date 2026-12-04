@@ -234,3 +234,10 @@ export interface Owed {
   today: string;
   rows: { partyId: string; total: string; overdue: string }[];
 }
+
+/** GET /security/access-map: each API route and who may call it. */
+export type AccessRoute = {
+  method: string;
+  path: string;
+  rule: { kind: "public" } | { kind: "platform" } | { kind: "permissions"; permissions: string[] } | { kind: "signed-in"; rule: string } | { kind: "none" };
+};

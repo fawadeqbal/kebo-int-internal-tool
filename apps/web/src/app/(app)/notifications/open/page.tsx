@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { api } from "@/lib/api";
+import { markAlertsRead } from "@/features/notifications/data";
 import { requireUser } from "@/lib/session";
 import { localPath } from "@/lib/paths";
 import { bestEffort } from "@/lib/quiet";
@@ -15,6 +15,6 @@ export default async function OpenNotification({ searchParams }: { searchParams:
   await requireUser();
   const { id, to } = await searchParams;
   if (id && /^[0-9a-f-]{36}$/i.test(id))
-    await bestEffort("marking the notification read (it opens anyway)", api.post("/notifications/read", { ids: [id] }));
+    await bestEffort("marking the notification read (it opens anyway)", markAlertsRead([id]));
   redirect(localPath(to, "/notifications"));
 }

@@ -2,11 +2,12 @@ import { notFound } from "next/navigation";
 import { KeyRound, ShieldCheck } from "lucide-react";
 import { can } from "@kebo/shared";
 import { StageBadge, StatusBadge, RULES, EmptyLine } from "@kebo/ui";
-import { api } from "@/lib/api";
+import { personSpendingOf, userList } from "@/features/users/data";
+import { auditPage, dealRows, roleList } from "@/lib/reads";
 import { hasFeature, requirePermission } from "@/lib/session";
 import { date, dateTime, timeAgo, companyToday } from "@/lib/format";
-import type { DealRow, HistoryEntry, Paged } from "@/lib/types";
-import type { AuditRow, RoleRow, UserRow } from "@/lib/types-people";
+import type { HistoryEntry } from "@/lib/types";
+import type { AuditRow } from "@/lib/types-people";
 import { MoreMenu, RowMenu, type MenuEntry } from "@/components/common/more-menu";
 import { OpenPanelButton } from "@/components/common/panel";
 import { AllLink, DetailsCard, RecordListCard, RecordRow, RecordSection } from "@/components/common/record";
@@ -18,7 +19,6 @@ import { changeRows, compactChanges } from "@/components/common/change-lines";
 import { RoleBadge } from "@/features/users/components/role-badge";
 import { PerformanceCard } from "@/features/users/components/performance";
 import { PersonOwedCard, PersonSpendingCard } from "@/features/users/components/person-spending";
-import type { PersonSpending } from "@/lib/types-money";
 import { resetTwoStepAction, setActiveAction, setPasswordAction, updateUserAction } from "@/features/users/actions";
 import { EditUserPanel, PasswordPanel } from "../forms";
 import { cache } from "react";
@@ -27,7 +27,7 @@ import { dataOf, failedWhat, part } from "@/lib/part";
 import { CouldNotLoad } from "@/components/common/could-not-load";
 
 /** The company's people, read once per request (the page and its tab title). */
-const usersOf = cache(() => api.get<UserRow[]>("/users"));
+const usersOf = cache(() => userList());
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -69,10 +69,10 @@ export default async function UserPage({ params, searchParams }: { params: Promi
   const today = companyToday();
   const [users, all, inquiriesPart, auditPart, spendingPart] = await Promise.all([
     usersOf(),
-    api.get<RoleRow[]>("/roles"),
-    part("their open inquiries", () => api.get<Paged<DealRow>>("/inquiries", { assignee: id, stage: "open", pageSize: ROWS })),
-    seeAudit ? part("what they did", () => api.get<Paged<AuditRow>>("/audit", { entityType: "user", entityId: id, pageSize: 50 })) : null,
-    seeSpending ? part("what they spent", () => api.get<PersonSpending>(`/people/${id}/spending`)) : null,
+    roleList(),
+    part("their open inquiries", () => dealRows({ assignee: id, stage: "open", pageSize: ROWS })),
+    seeAudit ? part("what they did", () => auditPage({ entityType: "user", entityId: id, pageSize: 50 })) : null,
+    seeSpending ? part("what they spent", () => personSpendingOf(id)) : null,
   ]);
   const inquiries = dataOf(inquiriesPart);
   const audit = dataOf(auditPart);
