@@ -1,4 +1,5 @@
 import { apiFetch } from "@/lib/api";
+import { fileHeaders } from "@/lib/file-proxy";
 
 /** Types a browser can show safely in a tab (no SVG or HTML: they could run scripts). */
 const VIEWABLE = new Set(["application/pdf", "image/png", "image/jpeg", "image/gif", "image/webp"]);
@@ -12,11 +13,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const { id } = await params;
   const res = await apiFetch(`/files/${id}`);
   if (!res.ok) return new Response(res.status === 404 ? "Not found" : "Not allowed", { status: res.status });
-  const headers = new Headers();
-  for (const h of ["content-type", "content-length", "content-disposition", "x-content-type-options", "cache-control"]) {
-    const v = res.headers.get(h);
-    if (v) headers.set(h, v);
-  }
+  const headers = fileHeaders(res);
   const type = (res.headers.get("content-type") ?? "").split(";")[0]!.trim().toLowerCase();
   if (new URL(req.url).searchParams.get("view") === "1" && VIEWABLE.has(type)) {
     headers.set("content-disposition", (headers.get("content-disposition") ?? "").replace(/^attachment/, "inline") || "inline");
@@ -32,10 +29,5 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
 export async function HEAD(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const res = await apiFetch(`/files/${id}`, { method: "HEAD" });
-  const headers = new Headers();
-  for (const h of ["content-type", "content-length", "content-disposition", "cache-control"]) {
-    const v = res.headers.get(h);
-    if (v) headers.set(h, v);
-  }
-  return new Response(null, { status: res.ok ? 200 : res.status, headers });
+  return new Response(null, { status: res.ok ? 200 : res.status, headers: fileHeaders(res) });
 }

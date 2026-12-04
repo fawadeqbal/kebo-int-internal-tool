@@ -143,4 +143,28 @@ describe("useFocusTrap", () => {
     expect(tab(), "the Tab was not stopped").toBe(true);
     expect(document.activeElement).toBe(save);
   });
+
+  it("gives the focus back to the opener when a field in the window took it as the window was drawn (autoFocus)", async () => {
+    function AskWhy() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <button onClick={() => setOpen(true)}>Send back</button>
+          {open && (
+            <Trapped name="Send it back">
+              <textarea aria-label="Why?" autoFocus />
+              <button onClick={() => setOpen(false)}>Cancel</button>
+            </Trapped>
+          )}
+        </>
+      );
+    }
+    render(<AskWhy />);
+    const opener = screen.getByRole("button", { name: "Send back" });
+    opener.focus();
+    fireEvent.click(opener);
+    expect(document.activeElement).toBe(screen.getByLabelText("Why?"));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(document.activeElement).toBe(opener);
+  });
 });
