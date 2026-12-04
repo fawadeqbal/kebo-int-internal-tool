@@ -5,7 +5,7 @@ import { FIRST_COMPANY_ID } from "@kebo/database";
 import { api, signIn, startApp } from "./app";
 import { PrismaService } from "../src/database/prisma.service";
 import { CompaniesService } from "../src/common/company/companies.service";
-import { leadDays } from "../src/modules/flow/flow.service";
+import { leadDays } from "../src/modules/flow/flow-facts";
 import { Clock } from "../src/common/time/clock.service";
 
 /**
