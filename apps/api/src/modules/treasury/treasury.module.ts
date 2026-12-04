@@ -3,6 +3,7 @@ import { OrdersModule } from "../orders/orders.module";
 import { TreasuryService } from "./treasury.service";
 import { TreasuryController } from "./treasury.controller";
 import { CustomerPaymentsService } from "./customer-payments.service";
+import { CustomerCreditService } from "./customer-credit.service";
 import { SupplierPaymentsService } from "./supplier-payments.service";
 import { CashService } from "./cash.service";
 import { CashReportService } from "./cash-report.service";
@@ -18,7 +19,7 @@ import { CashController } from "./cash.controller";
 @Module({
   imports: [OrdersModule],
   controllers: [TreasuryController, OrderPaymentsController, CustomerPaymentsController, CreditController, CashController],
-  providers: [TreasuryService, CustomerPaymentsService, SupplierPaymentsService, CashService, CashReportService, PaymentFilesService],
+  providers: [TreasuryService, CustomerPaymentsService, CustomerCreditService, SupplierPaymentsService, CashService, CashReportService, PaymentFilesService],
   exports: [TreasuryService, CustomerPaymentsService, SupplierPaymentsService, CashService, CashReportService, PaymentFilesService],
 })
 export class TreasuryModule {}
