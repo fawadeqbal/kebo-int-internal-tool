@@ -70,7 +70,7 @@ describe("one of each", () => {
   });
 
   it("one main button: windows and their adds never use the strong one (it is the page's one big button)", () => {
-    const inWindows = /(components\/sections\/step-view|features\/deals\/components\/offer-work|components\/(edits\/batch-lines|common\/dialog|common\/filter-card|lines\/line-table))\.tsx$/;
+    const inWindows = /(components\/sections\/step-view|features\/deals\/components\/offer-work|components\/(edits\/batch-lines|common\/dialog|common\/filter-card|lines\/(?:line-table|line-grid|line-phone|line-pieces|use-line-table)))\.tsx$/;
     expect(SOURCES.filter((s) => inWindows.test(s.file) && /variant="strong"/.test(s.text)).map((s) => s.file)).toEqual([]);
   });
 
