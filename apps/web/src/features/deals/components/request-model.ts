@@ -15,8 +15,6 @@ export type Action = (prev: ActionState, form: FormData) => Promise<ActionState>
 
 export const OTHER = "__other__";
 
-export { ITEM_COLUMNS } from "./items-sheet";
-
 /** What the window sends: the request's own values (the items go with them, see the Items step). */
 export function payload(v: DealFormValues) {
   return {

@@ -27,7 +27,6 @@ import { OTHER, type RequestStep, itemsCount, STEP_ICON, CHANGE_ROW, PART_OF, DE
 import { NEW_KINDS, KIND_WORD, KindSelect, blobOf, open, ReviewBoxes } from "./deal-form-pieces";
 import { NewCustomerForm } from "./new-customer-form";
 import { useDealForm } from "./use-deal-form";
-export { ReviewBox, Facts } from "./deal-form-pieces";
 export { type RequestFile, type RequestStep, itemsCount, numbered } from "./request-model";
 
 /**
