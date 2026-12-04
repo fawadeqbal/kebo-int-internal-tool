@@ -1,11 +1,10 @@
 import type { ReactNode } from "react";
 import { can, isOpen } from "@kebo/shared";
-import { api } from "@/lib/api";
 import { requireUser } from "@/lib/session";
 import { date } from "@/lib/format";
 import { dealOf } from "@/features/deals/data";
+import { followUpList } from "@/lib/reads";
 import { getPeople } from "@/lib/loaders";
-import type { FollowUpList } from "@/lib/types-notes";
 import { dueText } from "@/components/notes/kinds";
 import { PanelButton } from "@/components/sections/step-view";
 import { PanelCard, PanelNotes, PanelWho } from "@/components/records/panel-pieces";
@@ -26,7 +25,7 @@ export async function InquirySide({ id }: { id: string }) {
   const d = await dealOf(id);
   const [peoplePart, followUpsPart] = await Promise.all([
     part("the people to tell", () => getPeople()),
-    part("its follow-ups", () => api.get<FollowUpList>("/follow-ups", { inquiryId: id, open: "true" })),
+    part("its follow-ups", () => followUpList({ inquiryId: id, open: "true" })),
   ]);
   const people = dataOf(peoplePart) ?? [];
   const followUps = dataOf(followUpsPart);

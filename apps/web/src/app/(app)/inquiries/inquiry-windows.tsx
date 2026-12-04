@@ -1,11 +1,11 @@
 import { ATTACHMENT_KIND_LABEL, can } from "@kebo/shared";
 import { counterKey } from "@kebo/utils";
-import { api } from "@/lib/api";
+import { customerDetailOf } from "@/lib/party-data";
 import { getPeople, getSettings } from "@/lib/loaders";
 import { requireUser } from "@/lib/session";
 import { date, dateTime } from "@/lib/format";
 import type { DealDetail } from "@/lib/types";
-import type { ContactOption, CustomerOption } from "@/lib/types-deals";
+import type { CustomerOption } from "@/lib/types-deals";
 import { editsOf } from "@/lib/edit-data";
 import type { RequestStep } from "@/features/deals/components/deal-form";
 import { InquiryPanel } from "./inquiry-panel";
@@ -23,7 +23,7 @@ export async function NewInquiryWindow({ customerId }: { customerId?: string }) 
     getSettings(),
     getPeople(),
     customerId && /^[0-9a-f-]{36}$/i.test(customerId)
-      ? part("the customer it was opened for", () => api.get<{ id: string; name: string; country: string; contacts: ContactOption[] }>(`/customers/${customerId}`))
+      ? part("the customer it was opened for", () => customerDetailOf(customerId))
       : Promise.resolve(null),
   ]);
   // Not read: the window opens without them (the customer can be chosen in it) and says so.

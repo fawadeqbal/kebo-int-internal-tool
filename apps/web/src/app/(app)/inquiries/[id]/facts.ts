@@ -1,13 +1,11 @@
 import { cache } from "react";
-import { api } from "@/lib/api";
-import { sourcingOf } from "@/features/deals/data";
-import type { SupplierRequests } from "@/lib/types-flow";
+import { sourcingOf, supplierRequestsOf } from "@/features/deals/data";
 import type { OfferFacts } from "./steps";
 import { failedWhat, isFailed, part, type Failed } from "@/lib/part";
 
 /** The inquiry's supplier requests (who was asked, who answered). Read once per page, shared by the frame and the tab. */
 export const requestsOf = cache((id: string) =>
-  part("who was asked for prices", () => api.get<SupplierRequests>(`/inquiries/${id}/supplier-requests`)),
+  part("who was asked for prices", () => supplierRequestsOf(id)),
 );
 
 /** What the frame says about the supplier side: offers in, suppliers asked and answered, who is still to answer. For people who see supplier prices. */

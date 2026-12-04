@@ -2,7 +2,7 @@ import { Banknote, Printer } from "lucide-react";
 import { can, PAYMENT_KIND_LABEL, PAYMENT_METHOD_LABEL } from "@kebo/shared";
 import { ButtonLink, Card, CardHeader } from "@kebo/ui";
 import { expenseList, ledgerParty } from "@/lib/reads";
-import { customerAccountOf } from "@/features/customers/data";
+import { customerAccountOf } from "@/lib/party-data";
 import { hasFeature, requireUser } from "@/lib/session";
 import { getPeople, getSettings } from "@/lib/loaders";
 import { CustomerSpending, WhereMoneyWent } from "@/features/customers/components/customer-spending";

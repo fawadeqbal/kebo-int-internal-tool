@@ -5,6 +5,7 @@ import type { ExpenseList } from "./types-money";
 import type { LedgerParty } from "./types-ledger";
 import type { OrderGroups, SupplierGroups } from "./types-facts";
 import type { Owed } from "./types-people";
+import type { FollowUpList } from "./types-notes";
 
 /*
  * Reads that more than one area makes (a customer's, a supplier's or a person's pages, Reports, Finance), each
@@ -15,6 +16,9 @@ type Query = Parameters<typeof api.get>[1];
 
 /** Deals (inquiries), a page of them, with how many there are in each stage for the same search. */
 export const dealRows = (query: Query) => api.get<Paged<DealRow> & { counts: Record<string, number> }>("/inquiries", query);
+
+/** Follow-ups, a page of them (an inquiry's, an order's, someone's, or the company's). */
+export const followUpList = (query: Query) => api.get<FollowUpList>("/follow-ups", query);
 
 /** Costs (expenses), a page of them. */
 export const expenseList = (query: Query) => api.get<ExpenseList>("/expenses", query);

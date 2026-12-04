@@ -1,10 +1,9 @@
 import { Card, Pager, Stack, toPage, toPageSize } from "@kebo/ui";
-import { api } from "@/lib/api";
 import { historyPage, whoOptions } from "@/lib/history";
 import { requireUser } from "@/lib/session";
 import { getPeople } from "@/lib/loaders";
 import { dealOf } from "@/features/deals/data";
-import type { FollowUpList } from "@/lib/types-notes";
+import { followUpList } from "@/lib/reads";
 import { FilterCard } from "@/components/common/filter-card";
 import { HistoryTable } from "@/components/common/history-list";
 import { FollowUpsCard } from "@/components/notes/cards";
@@ -24,7 +23,7 @@ export default async function DealHistory({ params, searchParams }: { params: Pr
   const [list, d, followUpsPart, staffPart] = await Promise.all([
     historyPage("deal", id, { page, pageSize: toPageSize(sp.size), q: sp.q?.trim() || undefined, who: sp.who }),
     dealOf(id),
-    part("its follow-ups", () => api.get<FollowUpList>("/follow-ups", { inquiryId: id })),
+    part("its follow-ups", () => followUpList({ inquiryId: id })),
     part("the people to choose from", () => getPeople()),
   ]);
   const followUps = dataOf(followUpsPart);
