@@ -32,5 +32,7 @@ describe("readDate", () => {
     expect(readDate("29 feb 2028", "2026-12-04")).toBe("2028-02-29");
     expect(readDate("2026-13-01", "2026-12-04")).toBeUndefined();
     expect(readDate("soon", "2026-12-04")).toBeUndefined();
+    expect(readDate("02/11/0026", "2026-12-04")).toBeUndefined();
+    expect(readDate("0026-11-02", "2026-12-04")).toBeUndefined();
   });
 });

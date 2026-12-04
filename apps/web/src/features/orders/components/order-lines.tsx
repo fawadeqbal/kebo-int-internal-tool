@@ -43,7 +43,8 @@ const STATE: Record<GoodsState, { label: string; tone: "neutral" | "warn" | "ok"
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 const iso = (y: number, m: number, d: number) => {
   const t = `${String(y).padStart(4, "0")}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
-  return isISODate(t) ? t : null;
+  // Years 0–99 are refused, as Date.UTC (which reads them as 1900–1999) refused them: "0026" is a typo for "2026".
+  return y >= 100 && isISODate(t) ? t : null;
 };
 /** A typed date as YYYY-MM-DD: "2026-11-02", "2 Nov 2026", "02/11/2026" (day first), "today", "yesterday"; "" clears it. */
 export function readDate(text: string, today: string): string | null | undefined {
