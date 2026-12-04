@@ -8,7 +8,5 @@
     "handDate": 0,
     "apiOutsideData": 66
   },
-  "longFiles": [
-    "components/shell/nav.tsx"
-  ]
+  "longFiles": []
 }
