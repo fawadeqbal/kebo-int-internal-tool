@@ -1,3 +1,4 @@
+import { formFile } from "@/lib/file-proxy";
 import { readSheet, SheetError } from "@/lib/sheets";
 import { SHEET_LIMITS } from "@/lib/sheet-spec";
 import { sheetGuard } from "@/lib/sheets-guard";
@@ -10,14 +11,9 @@ import { sheetGuard } from "@/lib/sheets-guard";
 export async function POST(req: Request) {
   const stop = await sheetGuard(req);
   if (stop) return stop;
-  let form: FormData;
-  try {
-    form = await req.formData();
-  } catch {
-    return Response.json({ error: "Choose a file to upload." }, { status: 400 });
-  }
-  const file = form.get("file");
-  if (!(file instanceof File) || file.size === 0) return Response.json({ error: "Choose a file to upload." }, { status: 400 });
+  const got = await formFile(req, "Choose a file to upload.");
+  if (got instanceof Response) return got;
+  const { file } = got;
   if (file.size > SHEET_LIMITS.bytes) return Response.json({ error: "The file is over 5 MB. Upload fewer rows at a time." }, { status: 413 });
   try {
     return Response.json(await readSheet(await file.arrayBuffer(), file.name), { headers: { "cache-control": "no-store" } });
