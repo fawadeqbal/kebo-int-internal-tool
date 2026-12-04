@@ -21,7 +21,7 @@ import { chargedExpenses, positionOf, type MoneyCtx } from "../billing/api";
 import { termsOf } from "../billing/api";
 import { buyerOf } from "./buyer";
 import { makeFinal } from "../documents/api";
-import { orderLineNumbers } from "./orders.service";
+import { orderLineNumbers } from "./order-rows";
 import { orderShipments, shipFacts } from "./shipment-facts";
 import { caseRowsSelect, caseView } from "./line-cases";
 import { readyOnOf, readySelect } from "@kebo/database";
