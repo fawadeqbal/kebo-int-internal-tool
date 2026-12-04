@@ -7,6 +7,5 @@
   "modules/papers/papers-data.ts",
   "modules/papers/papers.service.ts",
   "modules/quotations/quotations.service.ts",
-  "modules/treasury/customer-payments.service.ts",
-  "platform/dev-tools.ts"
+  "modules/treasury/customer-payments.service.ts"
 ]
