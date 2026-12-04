@@ -26,9 +26,15 @@ import { Validate } from "../../common/http/zod.pipe";
 import { CurrentUser, SignedIn } from "../../common/auth/decorators";
 import type { SessionUser } from "../../common/auth/session-user";
 import { OrdersService } from "./orders.service";
+import { OrdersListService } from "./orders-list.service";
+import { OrderGoodsService } from "./order-goods.service";
 import { DocumentsService, ORDER_DOCUMENTS, type OrderDocumentKind } from "./documents.service";
 
-const docQuery = z.object({ v: z.coerce.number().int().min(1).max(999).optional() });
+const docQuery = z.object({
+  v: z.coerce.number().int().min(1).max(999).optional(),
+  /** The packing list of one shipment (its packages only); none: the whole order's. */
+  shipment: z.uuid().optional(),
+});
 const flag = z.enum(["true", "false"]).optional().transform((v) => v === "true");
 const listQuery = z.object({
   mine: flag,
@@ -63,6 +69,8 @@ const pageQuery = z.object({
 export class OrdersController {
   constructor(
     private readonly orders: OrdersService,
+    private readonly lists: OrdersListService,
+    private readonly goods: OrderGoodsService,
     private readonly documents: DocumentsService,
   ) {}
 
@@ -70,21 +78,21 @@ export class OrdersController {
   @SignedIn("anyone signed in to the company")
   @Get()
   list(@CurrentUser() user: SessionUser, @Query(Validate(listQuery)) q: z.infer<typeof listQuery>) {
-    return this.orders.list(user, { mine: q.mine, status: q.status, stage: q.stage, lateOnly: q.late, recent: q.recent, limit: q.limit, q: q.q, customerId: q.customer });
+    return this.lists.list(user, { mine: q.mine, status: q.status, stage: q.stage, lateOnly: q.late, recent: q.recent, limit: q.limit, q: q.q, customerId: q.customer });
   }
 
   /** The orders list, a page at a time, with each status's count: ?status=open|late|closed|cancelled|all&mine=true&q&page&pageSize */
   @SignedIn("anyone signed in to the company")
   @Get("page")
   page(@CurrentUser() user: SessionUser, @Query(Validate(pageQuery)) q: z.infer<typeof pageQuery>) {
-    return this.orders.page(user, q);
+    return this.lists.page(user, q);
   }
 
   /** How many orders: ?status=open|closed|cancelled&mine=true → { count }. */
   @SignedIn("anyone signed in to the company")
   @Get("count")
   count(@CurrentUser() user: SessionUser, @Query(Validate(listQuery)) q: z.infer<typeof listQuery>) {
-    return this.orders.count(user, { mine: q.mine, status: q.status });
+    return this.lists.count(user, { mine: q.mine, status: q.status });
   }
 
   /** The order: stage, the next button, money, what it needs, history, documents. */
@@ -126,7 +134,7 @@ export class OrdersController {
   @SignedIn("checked inside: orders.update, sourcing.manage")
   @Put(":id/receipt")
   receipt(@CurrentUser() user: SessionUser, @Param("id", ParseUUIDPipe) id: string, @Body(Validate(receiptInput)) body: ReceiptInput) {
-    return this.orders.recordReceipt(user, id, body);
+    return this.goods.recordReceipt(user, id, body);
   }
 
   /**
@@ -136,14 +144,14 @@ export class OrdersController {
   @SignedIn("checked inside: orders.update")
   @Put(":id/cases")
   cases(@CurrentUser() user: SessionUser, @Param("id", ParseUUIDPipe) id: string, @Body(Validate(lineCasesInput)) body: LineCasesInput) {
-    return this.orders.saveCases(user, id, body);
+    return this.goods.saveCases(user, id, body);
   }
 
   /** { containerNo?, shippingMarks?, lines: [{ lineId, packages, packageType, netWeightKg, grossWeightKg, cbm }] } — the packing list as totals. */
   @SignedIn("checked inside: orders.update, sourcing.manage")
   @Put(":id/packing")
   packing(@CurrentUser() user: SessionUser, @Param("id", ParseUUIDPipe) id: string, @Body(Validate(packingInput)) body: PackingInput) {
-    return this.orders.savePacking(user, id, body);
+    return this.goods.savePacking(user, id, body);
   }
 
   /**
@@ -183,7 +191,7 @@ export class OrdersController {
     @Param("kind", Validate(z.enum(ORDER_DOCUMENTS))) kind: OrderDocumentKind,
     @Query(Validate(docQuery)) q: z.infer<typeof docQuery>,
   ) {
-    return this.documents.get(user, id, kind, q.v);
+    return this.documents.get(user, id, kind, q.v, q.shipment);
   }
 
   /** Make again: the next version as a draft (same number); the final one stays as it was printed. */
@@ -217,7 +225,7 @@ export class OrdersController {
 @ApiTags("orders")
 @Controller("order-lines")
 export class OrderLinesController {
-  constructor(private readonly orders: OrdersService) {}
+  constructor(private readonly goods: OrderGoodsService) {}
 
   /**
    * { set: "received", receivedQty?, receivedOn? } (orders.update) ·
@@ -228,19 +236,19 @@ export class OrderLinesController {
   @SignedIn("checked inside: delivery.manage, orders.update, sourcing.manage")
   @Patch(":id")
   edit(@CurrentUser() user: SessionUser, @Param("id", ParseUUIDPipe) id: string, @Body(Validate(orderLineInput)) body: OrderLineInput) {
-    return this.orders.editLine(user, id, body);
+    return this.goods.editLine(user, id, body);
   }
 }
 
 @ApiTags("me")
 @Controller("me")
 export class MeController {
-  constructor(private readonly orders: OrdersService) {}
+  constructor(private readonly lists: OrdersListService) {}
 
   /** My to-do: what each open order I handle needs now, late ones first. */
   @SignedIn("their own work")
   @Get("todo")
   todo(@CurrentUser() user: SessionUser) {
-    return this.orders.todo(user);
+    return this.lists.todo(user);
   }
 }

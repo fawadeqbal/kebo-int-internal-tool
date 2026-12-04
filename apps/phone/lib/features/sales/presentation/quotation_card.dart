@@ -6,7 +6,7 @@ import '../../../design/design.dart';
 import '../domain/sales_terms.dart';
 
 /// The latest quotation revision in two views of one document: **Customer** (what they
-/// see: lines, total, terms) and **Internal** (adds the factory, cost, profit and margin,
+/// see: lines, total, terms) and **Internal** (adds the supplier, cost, profit and margin,
 /// each marked Internal). The internal view only exists for people who may see costs.
 class QuotationCard extends StatefulWidget {
   const QuotationCard({super.key, required this.refNo, required this.revision, required this.revisionCount});
@@ -166,7 +166,7 @@ class _Option extends StatelessWidget {
                     const SizedBox(width: KSpace.s2),
                     Expanded(
                       child: Text(
-                        o.at('factory.name') ?? 'Priced from the customer\'s items',
+                        o.at('supplier.name') ?? 'Priced from the customer\'s items',
                         style: KType.footnote.copyWith(color: c.inkMuted),
                       ),
                     ),

@@ -11,7 +11,7 @@ import '../../design/design.dart';
 import '../orders/data/orders_data.dart';
 import '../sales/domain/sales_terms.dart';
 
-/// One search over inquiries, orders, customers and factories, grouped.
+/// One search over inquiries, orders, customers and suppliers, grouped.
 class SearchScreen extends ConsumerStatefulWidget {
   const SearchScreen({super.key});
 
@@ -47,7 +47,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       rows('/api/inquiries', {'stage': 'all'}),
       rows('/api/orders/page', {'status': 'all'}),
       rows('/api/customers'),
-      rows('/api/factories'),
+      rows('/api/suppliers'),
     ]);
     if (!mounted || ask != _ask) return;
     setState(() {
@@ -139,7 +139,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       title: r.str('name'),
       subtitle: r.strOrNull('contactPerson'),
       divider: divider,
-      onPressed: () => context.push('/partners/factory/${r.str('id')}'),
+      onPressed: () => context.push('/partners/supplier/${r.str('id')}'),
     ),
   };
 }
