@@ -31,6 +31,18 @@ export function differenceLines(differences: LedgerDifference[], amounts: boolea
   return [...counted].map(([what, n]) => `  ${n} × ${what}`);
 }
 
+/** Every company's check in a few lines with no slug, name or figure (the deploy's public log). */
+export function checkSummary(checks: LedgerCheck[]): string[] {
+  const differing = checks.filter((c) => c.differences.length).length;
+  return [
+    `the ledger of ${checks.length} compan${checks.length === 1 ? "y" : "ies"} checked: ${differing ? `${differing} with differences` : "no difference"}`,
+    ...differenceLines(
+      checks.flatMap((c) => c.differences),
+      false,
+    ),
+  ];
+}
+
 export interface LedgerCheck {
   checked: { orders: number; supplierParts: number; accounts: number; staff: number; credits: number; groups: number };
   differences: LedgerDifference[];

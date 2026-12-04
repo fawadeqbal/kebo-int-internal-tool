@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { differenceLines, type LedgerDifference } from "../src/modules/ledger/check";
+import { checkSummary, differenceLines, type LedgerCheck, type LedgerDifference } from "../src/modules/ledger/check";
 
 // The deploy prints the ledger check in GitHub Actions' log, which a public repository shows to anyone: there it says
 // how many of each kind differ, never a company's names or figures. On the server, the full lines.
@@ -30,5 +30,16 @@ describe("the ledger check's lines", () => {
   it("at most 30 lines with amounts; none when nothing differs", () => {
     expect(differenceLines(Array.from({ length: 40 }, (_, i) => d("order", `ORD-${i}`, "USD", "1.00", "0.00")), true)).toHaveLength(30);
     expect(differenceLines([], false)).toEqual([]);
+  });
+
+  it("every company's check in a few lines, no slug, name or figure", () => {
+    const check = (diffs: LedgerDifference[]): LedgerCheck => ({ checked: { orders: 18, supplierParts: 18, accounts: 1, staff: 0, credits: 3, groups: 82 }, differences: diffs });
+    expect(checkSummary([check([]), check(differences.slice(0, 2)), check(differences.slice(2))])).toEqual([
+      "the ledger of 3 companies checked: 2 with differences",
+      "  1 × account (USD)",
+      "  2 × order (USD)",
+      "  1 × credit (EUR)",
+    ]);
+    expect(checkSummary([check([])])).toEqual(["the ledger of 1 company checked: no difference"]);
   });
 });

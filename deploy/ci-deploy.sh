@@ -32,6 +32,26 @@ LOG="$HOME/kebo-deploys.log"
 BUILT=(api web backup)
 
 dc() { sudo docker compose "$@"; }
+
+# This script's output is the deploy log, which GitHub Actions shows to anyone (the repository is public). What can
+# hold a company's data (container logs, a database error's row values, the ledger's lines per company) is kept in a
+# file on the server, and only its name is printed.
+PRIVATE_DIR="$HOME/kebo-deploy-private"
+private_file() {
+  install -d -m 700 "$PRIVATE_DIR"
+  echo "$PRIVATE_DIR/$(date +%Y%m%d-%H%M%S)-$1.log"
+}
+# Runs a command, keeping its whole output in a private file and printing it without the lines a database error
+# uses for a row's values (DETAIL: Failing row contains (…), Key (…)=(…)). Its status is the command's.
+without_row_values() {
+  local f rc
+  f=$(private_file "$1")
+  shift
+  "$@" 2>&1 | tee "$f" | sed -E '/^[[:space:]]*(DETAIL|HINT|CONTEXT|WHERE|QUERY|LINE [0-9]+):|Failing row contains|Key \(/d'
+  rc=${PIPESTATUS[0]}
+  [ "$rc" -eq 0 ] || say "the whole output, with the values left out above: $f (on the server)"
+  return "$rc"
+}
 say() { echo "[deploy] $*"; }
 die() {
   echo "[deploy] ERROR: $*" >&2
@@ -111,7 +131,7 @@ rehearse_migrations() {
   dc exec -T db psql -q -U kebo -d postgres -v ON_ERROR_STOP=1 \
     -c "drop database if exists $scratch" -c "create database $scratch" -c "alter database $scratch set timezone to 'UTC'" || return 1
   sudo gunzip -c "$COPY" | dc exec -T db psql -q -U kebo -d "$scratch" -v ON_ERROR_STOP=1 >/dev/null || return 1
-  dc run --rm --no-deps -T --name "kebo-desk-rehearse-$(date +%s)" api sh -c \
+  without_row_values rehearsal dc run --rm --no-deps -T --name "kebo-desk-rehearse-$(date +%s)" api sh -c \
     "cd /app/packages/database && DATABASE_URL=\"\${DATABASE_URL%/*}/$scratch\" npx prisma migrate deploy" || return 1
   # They ran on the copy, not somewhere else: its newest migration is the newest one here.
   last=$(dc exec -T db psql -U kebo -d "$scratch" -Atc "select migration_name from _prisma_migrations where finished_at is not null order by 1 desc limit 1") || return 1
@@ -153,7 +173,7 @@ main() {
   exec 9>/tmp/kebo-desk-deploy.lock
   flock -w 1800 9
 
-  local request="" from_ssh=""
+  local request="" from_ssh="" logs=""
   if [ -n "${SSH_ORIGINAL_COMMAND-}" ]; then
     request=$SSH_ORIGINAL_COMMAND
     from_ssh=1
@@ -206,7 +226,7 @@ main() {
   # 4. Migrations with the new image while the old containers keep serving.
   say "applying the database migrations"
   # Its own name: the api service may have a fixed container_name (deploy/compose.shared-proxy.yml).
-  if ! dc run --rm --no-deps -T --name "kebo-desk-migrate-$(date +%s)" api sh -c "cd /app/packages/database && npx prisma migrate deploy"; then
+  if ! without_row_values migrate dc run --rm --no-deps -T --name "kebo-desk-migrate-$(date +%s)" api sh -c "cd /app/packages/database && npx prisma migrate deploy"; then
     migration_failed
     exit 1
   fi
@@ -215,7 +235,9 @@ main() {
   if ! dc up -d --no-build --wait --wait-timeout 900; then
     say "the new containers are not healthy:"
     dc ps --format '{{.Service}}: {{.Status}}' || true
-    dc logs --tail 30 api worker web || true
+    logs=$(private_file containers)
+    dc logs --tail 200 api worker web >"$logs" 2>&1 || true
+    say "their last log lines: $logs (on the server)"
     if [ ${#TAGGED[@]} -eq 0 ]; then die "nothing was running before, so there is nothing to go back to"; fi
     say "starting the previous version again"
     restore_previous
@@ -245,14 +267,19 @@ main() {
 # deploy (the API also posts a ledger never posted when it starts, and the worker checks it every night).
 ledger_step() {
   [ -f apps/api/src/cli/ledger.ts ] || return 0
+  # A version whose ledger.js prints each company's lines (before --no-amounts; a deploy going back to one): not here.
+  if ! grep -q -- --no-amounts apps/api/src/cli/ledger.ts; then
+    say "the ledger: not run here (this version's ledger.js prints each company's figures); the API posts it when it starts, the worker checks it every night"
+    return 0
+  fi
   say "the ledger: posting what is not posted yet"
-  if ! timeout 1200 sudo docker compose exec -T api node apps/api/dist/cli/ledger.js rebuild --all; then
+  if ! timeout 1200 sudo docker compose exec -T api node apps/api/dist/cli/ledger.js rebuild --all --no-amounts; then
     say "WARNING: the ledger was not posted completely; it is posted again on the next start or deploy (docs/ledger.md)"
     return 0
   fi
   say "the ledger against today's figures"
-  # --no-amounts: this log is shown by GitHub Actions on a public repository, so it says how many of each kind
-  # differ, never whose or by how much (a company's balances). On the server: ledger.js check --company <slug>.
+  # --no-amounts: totals and how many of each kind differ, never whose or by how much (a company's balances).
+  # Which and by how much: ledger.js check --all, on the server.
   timeout 600 sudo docker compose exec -T api node apps/api/dist/cli/ledger.js check --all --no-amounts ||
     say "WARNING: the ledger differs from today's figures (above): see docs/ledger.md"
 }
