@@ -2,8 +2,6 @@ import { type Minor } from "@kebo/money";
 import { type LedgerSource } from "@kebo/shared";
 import { type ISODate } from "@kebo/utils";
 import { PrismaService, type Tx } from "../../database/prisma.service";
-import {
-} from "./rules";
 
 export type Db = PrismaService["db"] | Tx;
 

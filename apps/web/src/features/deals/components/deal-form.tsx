@@ -22,7 +22,7 @@ import { ChoiceChips } from "@/components/common/choice-chips";
 import { FileRow, FileZone, fileSize } from "@/components/common/file-zone";
 import { LineTable } from "@/components/lines/line-table";
 import { ITEM_COLUMNS } from "./items-sheet";
-import { rowKey } from "./form-bits";
+import { rowKey } from "./form-rows";
 import { OTHER, type RequestStep, itemsCount, STEP_ICON, CHANGE_ROW, PART_OF, DETAIL_FIELDS } from "./request-model";
 import { NEW_KINDS, KIND_WORD, KindSelect, blobOf, open, ReviewBoxes } from "./deal-form-pieces";
 import { NewCustomerForm } from "./new-customer-form";

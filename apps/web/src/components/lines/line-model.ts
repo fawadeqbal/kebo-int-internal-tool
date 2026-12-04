@@ -1,6 +1,4 @@
 import { type ReactNode } from "react";
-import {
-} from "lucide-react";
 import { type PastedItem } from "@/components/lines/paste-list";
 
 /* ---------------------------------------------------------------- types */

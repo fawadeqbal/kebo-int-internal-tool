@@ -6,7 +6,7 @@ import type { LineRow } from "@/components/lines/line-table";
 import { localLineHandlers } from "@/components/lines/local-lines";
 import { linesDiff } from "@/components/edits/batch-lines";
 import type { DealItem } from "@/lib/types";
-import { rowKey } from "./form-bits";
+import { rowKey } from "./form-rows";
 
 import { ITEM_COLUMNS } from "@/components/lines/item-columns";
 

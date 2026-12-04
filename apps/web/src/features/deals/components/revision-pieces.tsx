@@ -4,8 +4,6 @@
 import { type ReactNode } from "react";
 import { AlertTriangle, CheckCircle2 } from "lucide-react";
 import {
-} from "@kebo/money";
-import {
   BASIS_STEP_HINT,
   BASIS_STEP_LABEL,
   basisGap,
@@ -14,11 +12,9 @@ import {
   type Incoterm,
 } from "@kebo/shared";
 import { Button, cn, Input } from "@kebo/ui";
-import { numberText } from "./form-bits";
+import { numberText } from "./form-rows";
 import { convertText, type Fx } from "@/lib/fx";
 import { CurrencySelect } from "@/components/common/currency-select";
-import {
-} from "@/components/deals/terms-fields";
 import { type CostState, valid, type extraOf } from "./revision-model";
 
 /** A step's check on the right of its heading: a few words (the whole sentence is in the step, and on hover). */
