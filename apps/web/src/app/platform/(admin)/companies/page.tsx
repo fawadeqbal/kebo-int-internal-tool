@@ -4,7 +4,7 @@ import { FilterCard } from "@/components/common/filter-card";
 import { Plus } from "lucide-react";
 import { COMPANY_KIND_LABEL } from "@kebo/shared";
 import { buildHref, ButtonLink, Card, cn, DataRow, EmptyState, PAGE_SIZE, PageHeader, Pager, PhoneList, PhoneRow, Td, Th, THead, toPage, LinkTabs, FactsLine, Stack } from "@kebo/ui";
-import { platformApi } from "@/lib/api";
+import { companyList } from "@/features/platform/data";
 import { date, dateTime, timeAgo } from "@/lib/format";
 import type { CompanyRow } from "@/lib/types-platform";
 import { DataTable } from "@/components/common/data-table";
@@ -28,8 +28,8 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Pr
   const sp = await searchParams;
   const deleted = sp.status === "deleted";
   const [live, gone] = await Promise.all([
-    platformApi.get<CompanyRow[]>("/companies", { q: sp.q }),
-    platformApi.get<CompanyRow[]>("/companies", { q: sp.q, status: "deleted" }),
+    companyList({ q: sp.q }),
+    companyList({ q: sp.q, status: "deleted" }),
   ]);
   // Back from working inside a company: its own page, not the top of the list (review 24 Nov, A-38).
   const cameFrom = sp.from ? live.find((r) => r.slug === sp.from) : undefined;

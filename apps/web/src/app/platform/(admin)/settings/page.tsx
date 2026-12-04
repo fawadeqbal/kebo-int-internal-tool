@@ -1,16 +1,14 @@
 import Link from "next/link";
 import { ExternalLink } from "lucide-react";
-import { LIFECYCLE, marketingOrigin, type PlatformMailView } from "@kebo/shared";
+import { LIFECYCLE, marketingOrigin } from "@kebo/shared";
 import { buttonClass, Card, CardBody, CardHeader, EmptyState, PageHeader, SectionList, StatusBadge, Table, Td, Th, THead, Tr, Notice, Stack } from "@kebo/ui";
-import { platformApi } from "@/lib/api";
+import { platformMail, platformSettings, siteEditor, siteNumbers } from "@/features/platform/data";
 import { requirePlatformAdmin } from "@/features/platform/admin";
 import { dateTime, timeAgo } from "@/lib/format";
-import type { PlatformSettings } from "@/lib/types-platform";
 import { GroupCard } from "@/features/platform/components/group-card";
 import { SiteNumbersCard } from "@/features/platform/components/site-numbers";
 import { SiteEditor } from "../website/editor";
 import { PublishButtons } from "../website/publish";
-import type { SiteEditorView, SiteNumbers } from "@/features/platform/website-types";
 import { PasswordEdit } from "../account/form";
 import { MailCards } from "@/components/common/mail-cards";
 import { InboxCard } from "@/features/platform/components/inbox-card";
@@ -45,11 +43,11 @@ const SERVER = "Set on the server (.env, then restart): ";
 export default async function PlatformSettingsPage({ searchParams }: { searchParams: Promise<{ section?: string }> }) {
   const sp = await searchParams;
   const section: Section = SECTIONS.find((s) => s.key === sp.section)?.key ?? "website";
-  const [me, s] = await Promise.all([requirePlatformAdmin(), platformApi.get<PlatformSettings>("/settings")]);
-  const mail = section === "emails" ? await platformApi.get<PlatformMailView>("/mail") : null;
+  const [me, s] = await Promise.all([requirePlatformAdmin(), platformSettings()]);
+  const mail = section === "emails" ? await platformMail() : null;
   const [site, numbers] =
     section === "website"
-      ? await Promise.all([platformApi.get<SiteEditorView>("/site"), part("the visitors and leads", () => platformApi.get<SiteNumbers>("/site/numbers"))])
+      ? await Promise.all([siteEditor(), part("the visitors and leads", () => siteNumbers())])
       : [null, null];
   const live = s.baseDomain ? marketingOrigin(s.baseDomain, "") : "/site";
   const counts: Partial<Record<Section, number>> = {

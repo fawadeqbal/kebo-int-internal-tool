@@ -1,15 +1,14 @@
 import { requirePlatformAdmin } from "@/features/platform/admin";
-import { platformApi } from "@/lib/api";
+import { siteEditor } from "@/features/platform/data";
 import { MarketingPage } from "@/components/site/marketing";
 import { contactAction } from "@/lib/contact-actions";
-import type { SiteEditorView } from "@/features/platform/website-types";
 
 export const metadata = { title: "Draft of the marketing page", robots: { index: false, follow: false } };
 
 /** The saved draft of the marketing page, as visitors would see it once published (the forms do not send). */
 export default async function SitePreviewPage() {
   await requirePlatformAdmin();
-  const v = await platformApi.get<SiteEditorView>("/site");
+  const v = await siteEditor();
   const plans = v.draft.plans.show ? v.plans.filter((p) => !v.draft.plans.hidden.includes(p.id)) : [];
   return (
     <>

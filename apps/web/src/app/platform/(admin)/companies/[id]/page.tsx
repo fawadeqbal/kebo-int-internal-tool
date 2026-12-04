@@ -3,10 +3,9 @@ import { Download, LogIn } from "lucide-react";
 import { COMPANY_KIND_LABEL } from "@kebo/shared";
 import { buttonClass, PageHeader, SectionList, StatusBadge, toPage, Notice, linkClass } from "@kebo/ui";
 import { todayIn } from "@kebo/utils";
-import { platformApi } from "@/lib/api";
+import { companyDetailOf, companyHistoryOf, planList } from "@/features/platform/data";
 import { loadPlatform, readFlash } from "@/features/platform/admin";
 import { date, SERVER_TZ } from "@/lib/format";
-import type { CompanyDetail, CompanyHistory, Plan } from "@/lib/types-platform";
 import { MoreMenu, type MenuEntry } from "@/components/common/more-menu";
 import {
   adminPasswordAction,
@@ -29,7 +28,7 @@ import { CompanyDomainCard } from "./domain-card";
 import { cache } from "react";
 
 /** The company, read once per request (the page and its tab title). */
-const companyOf = cache((id: string) => loadPlatform(() => platformApi.get<CompanyDetail>(`/companies/${id}`)));
+const companyOf = cache((id: string) => loadPlatform(() => companyDetailOf(id)));
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   return { title: (await companyOf((await params).id)).name };
@@ -51,9 +50,9 @@ export default async function CompanyPage({ params, searchParams }: { params: Pr
   const section = sectionOf(sp.section);
   const [c, plans, flash, history] = await Promise.all([
     companyOf(id),
-    platformApi.get<Plan[]>("/plans"),
+    planList(),
     readFlash(id),
-    section === "history" ? platformApi.get<CompanyHistory>(`/companies/${id}/history`, sp.kind ? { kind: sp.kind } : undefined) : null,
+    section === "history" ? companyHistoryOf(id, sp.kind) : null,
   ]);
   const today = todayIn(SERVER_TZ);
   const live = c.status !== "deleted";

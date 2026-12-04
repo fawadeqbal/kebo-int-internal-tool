@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Plus } from "lucide-react";
 import { PLAN_FEATURE_KEYS, planFeatureName } from "@kebo/shared";
 import { Card, DataRow, EmptyState, PageHeader, PhoneList, PhoneRow, StatusBadge, Td, Th, THead, Stack } from "@kebo/ui";
-import { platformApi } from "@/lib/api";
+import { planList } from "@/features/platform/data";
 import { money } from "@/lib/format";
 import type { Plan } from "@/lib/types-platform";
 import { createPlanAction, deletePlanAction, updatePlanAction } from "@/features/platform/actions";
@@ -32,7 +32,7 @@ const editHref = (p: Plan) => `/platform/plans?panel=edit-plan&id=${p.id}`;
  * company uses). "New plan" is the page's one primary and opens the same panel.
  */
 export default async function PlansPage() {
-  const plans = await platformApi.get<Plan[]>("/plans");
+  const plans = await planList();
   const menu = (p: Plan): MenuEntry[] => [
     { label: "Edit", panel: "edit-plan", id: p.id },
     ...(p.companies === 0

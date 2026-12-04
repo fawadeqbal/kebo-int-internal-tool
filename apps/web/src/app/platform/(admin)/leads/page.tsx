@@ -3,7 +3,7 @@ import { FilterCard } from "@/components/common/filter-card";
 import { Plus } from "lucide-react";
 import { LEAD_SOURCE_LABEL, LEAD_STATUS_LABEL, LEAD_STATUSES } from "@kebo/shared";
 import { buildHref, ButtonLink, Card, cn, DataRow, EmptyState, PAGE_SIZE, PageHeader, Pager, PhoneList, PhoneRow, Td, Th, THead, toPage, LinkTabs, FactsLine, Stack } from "@kebo/ui";
-import { platformApi } from "@/lib/api";
+import { leadList } from "@/features/platform/data";
 import { date, timeAgo } from "@/lib/format";
 import type { LeadRow } from "@/lib/types-platform";
 import { DataTable } from "@/components/common/data-table";
@@ -23,7 +23,7 @@ type Search = { status?: string; q?: string; page?: string };
  */
 export default async function LeadsPage({ searchParams }: { searchParams: Promise<Search> }) {
   const sp = await searchParams;
-  const all = await platformApi.get<LeadRow[]>("/leads", { q: sp.q });
+  const all = await leadList({ q: sp.q });
   const status = (LEAD_STATUSES as readonly string[]).includes(sp.status ?? "") ? sp.status : undefined;
   const keep = { status, q: sp.q };
   const href = (patch: Partial<Search>) => buildHref("/platform/leads", keep, { page: undefined, ...patch });

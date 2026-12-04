@@ -1,8 +1,9 @@
 import { PLATFORM_LOG_KINDS, platformLogKind, type PlatformLogKind } from "@kebo/shared";
-import { ApiError, platformApi } from "@/lib/api";
+import { ApiError } from "@/lib/api-error";
+import { platformLog } from "@/features/platform/data";
 import { dateTime } from "@/lib/format";
 import { writeSheet } from "@/lib/sheets";
-import type { LogEntry, LogPage } from "@/lib/types-platform";
+import type { LogEntry } from "@/lib/types-platform";
 
 const kindLabel = (k: string) => (k in PLATFORM_LOG_KINDS ? PLATFORM_LOG_KINDS[k as PlatformLogKind].label : "Other");
 
@@ -14,7 +15,7 @@ export async function GET(req: Request) {
   try {
     const rows: LogEntry[] = [];
     for (let page = 1; page <= 200 && rows.length < 5000; page++) {
-      const p = await platformApi.get<LogPage>("/log", { q, kind, page: String(page) });
+      const p = await platformLog({ q, kind, page: String(page) });
       rows.push(...p.rows);
       if (page * p.pageSize >= p.total) break;
     }

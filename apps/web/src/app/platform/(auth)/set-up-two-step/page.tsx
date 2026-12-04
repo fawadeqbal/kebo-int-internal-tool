@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ApiError, platformApi } from "@/lib/api";
+import { ApiError } from "@/lib/api-error";
+import { platformAdminMe } from "@/features/platform/data";
 import type { PlatformAdmin } from "@/lib/types-platform";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { TwoStepPanel } from "@/components/auth/two-step-panel";
@@ -18,7 +19,7 @@ export const metadata = { title: "Set up two-step sign-in" };
 export default async function PlatformSetUpTwoStepPage() {
   let me: PlatformAdmin;
   try {
-    me = await platformApi.get<PlatformAdmin>("/auth/me");
+    me = await platformAdminMe();
   } catch (e) {
     if (e instanceof ApiError && e.status === 401) redirect("/platform/login");
     throw e;

@@ -3,9 +3,9 @@ import { FilterCard } from "@/components/common/filter-card";
 import { FileSpreadsheet } from "lucide-react";
 import { PLATFORM_LOG_KINDS, platformLogKind, type PlatformLogKind } from "@kebo/shared";
 import { Badge, buildHref, buttonClass, Card, DataRow, EmptyState, LinkTabs, PageHeader, Pager, PhoneList, PhoneRow, Td, Th, THead, Tr, toPage, Stack } from "@kebo/ui";
-import { platformApi } from "@/lib/api";
+import { platformLog } from "@/features/platform/data";
 import { dateTime } from "@/lib/format";
-import type { LogEntry, LogPage } from "@/lib/types-platform";
+import type { LogEntry } from "@/lib/types-platform";
 import { DataTable } from "@/components/common/data-table";
 
 export const metadata = { title: "Platform log" };
@@ -24,7 +24,7 @@ const target = (e: LogEntry) => (e.companyId ? `/platform/companies/${e.companyI
  */
 export default async function PlatformLogPage({ searchParams }: { searchParams: Promise<Search> }) {
   const sp = await searchParams;
-  const log = await platformApi.get<LogPage>("/log", { q: sp.q, kind: sp.kind, page: sp.page ? String(toPage(sp.page)) : undefined });
+  const log = await platformLog({ q: sp.q, kind: sp.kind, page: sp.page ? String(toPage(sp.page)) : undefined });
   const keep = { q: sp.q, kind: sp.kind };
   const href = (patch: Partial<Search>) => buildHref("/platform/log", keep, { page: undefined, ...patch });
   const kinds = [...(Object.keys(PLATFORM_LOG_KINDS) as PlatformLogKind[]), ...((log.counts.other ?? 0) > 0 ? ["other"] : [])];

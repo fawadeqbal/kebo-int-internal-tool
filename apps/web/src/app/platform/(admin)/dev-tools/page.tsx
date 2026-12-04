@@ -1,6 +1,6 @@
-import type { DevCompaniesView, DevDataView, DevJobsView, DevOverview, DevSecurityView, DevServicesView, DevSpeedView, DevTab } from "@kebo/shared";
+import type { DevTab } from "@kebo/shared";
 import { LinkTabs, PageHeader } from "@kebo/ui";
-import { platformApi } from "@/lib/api";
+import { devCompanies, devData, devJobs, devOverview, devSecurity, devServices, devSpeed } from "@/features/platform/data";
 import { currentZone } from "@/lib/format";
 import { BigPicture } from "./big-picture";
 import { DataTab } from "./data";
@@ -34,15 +34,15 @@ const TABS: { key: DevTab; label: string }[] = [
 export default async function DevToolsPage({ searchParams }: { searchParams: Promise<Search> }) {
   const sp = await searchParams;
   const tab: DevTab = TABS.find((t) => t.key === sp.tab)?.key ?? "picture";
-  const overview = await platformApi.get<DevOverview>("/dev-tools/overview");
+  const overview = await devOverview();
   const errors = sp.errors === "fixed" ? "fixed" : "open";
   const [services, data, speed, jobs, security, companies] = await Promise.all([
-    tab === "services" ? platformApi.get<DevServicesView>("/dev-tools/services") : null,
-    tab === "data" ? platformApi.get<DevDataView>("/dev-tools/data") : null,
-    tab === "speed" ? platformApi.get<DevSpeedView>("/dev-tools/speed", { range: sp.range === "7d" ? "7d" : undefined, errors }) : null,
-    tab === "jobs" ? platformApi.get<DevJobsView>("/dev-tools/jobs") : null,
-    tab === "security" ? platformApi.get<DevSecurityView>("/dev-tools/security") : null,
-    tab === "companies" ? platformApi.get<DevCompaniesView>("/dev-tools/companies") : null,
+    tab === "services" ? devServices() : null,
+    tab === "data" ? devData() : null,
+    tab === "speed" ? devSpeed({ range: sp.range === "7d" ? "7d" : undefined, errors }) : null,
+    tab === "jobs" ? devJobs() : null,
+    tab === "security" ? devSecurity() : null,
+    tab === "companies" ? devCompanies() : null,
   ]);
   const zone = currentZone();
   const checked = overview.checkedAt
