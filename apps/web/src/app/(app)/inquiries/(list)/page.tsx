@@ -4,7 +4,8 @@ import { NewInquiryWindow } from "../inquiry-windows";
 import { MessageSquareText, Plus, X } from "lucide-react";
 import { can, INQUIRY, UNKNOWN_COUNTRY } from "@kebo/shared";
 import { RefCode, buildHref, ButtonLink, LinkTabs, Pager, Stack, toPage, toPageSize } from "@kebo/ui";
-import { api } from "@/lib/api";
+import { funnelOf } from "@/features/deals/data";
+import { dealRows } from "@/lib/reads";
 import { FilterCard } from "@/components/common/filter-card";
 import { FactLine, FollowUpDay, PriorityTag, Responsible, Stands } from "@/components/lists/list-parts";
 import { ListTable } from "@/components/lists/list-table";
@@ -13,8 +14,6 @@ import { InquirySelectBar } from "./select-bar";
 import { hasFeature, requireUser } from "@/lib/session";
 import { companyToday, countOf, date, dayMonth, soonDay } from "@/lib/format";
 import { getPeople, getSettings } from "@/lib/loaders";
-import type { DealRow, Paged } from "@/lib/types";
-import type { Funnel } from "@/lib/types-facts";
 import { inquiryFacts, inquiryFilters, InquiriesHeader, readFilters, StagePill, whereItStands } from "../list-shared";
 import { dataOf, failedWhat, part } from "@/lib/part";
 import { CouldNotLoad } from "@/components/common/could-not-load";
@@ -46,10 +45,10 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Pr
   const excel = await hasFeature("excel");
   const query = { stage: tab, ...f };
   const [data, settings, peoplePart, yearFunnelPart] = await Promise.all([
-    api.get<Paged<DealRow> & { counts: Record<string, number> }>("/inquiries", { ...query, page: toPage(sp.page), pageSize: toPageSize(sp.size) }),
+    dealRows({ ...query, page: toPage(sp.page), pageSize: toPageSize(sp.size) }),
     getSettings(),
     part("the people to choose from", () => getPeople()),
-    insights ? part("this year's inquiries", () => api.get<Funnel>("/insights/facts/funnel", { from: `${year}-01-01`, to: `${year}-12-31` })) : null,
+    insights ? part("this year's inquiries", () => funnelOf(`${year}-01-01`, `${year}-12-31`)) : null,
   ]);
   const people = dataOf(peoplePart) ?? [];
   const yearFunnel = dataOf(yearFunnelPart);

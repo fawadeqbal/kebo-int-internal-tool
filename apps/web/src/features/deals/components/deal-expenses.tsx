@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { LOST_REASON_LABEL, type InquiryStage, type LostReason } from "@kebo/shared";
 import { Badge, EmptyLine, linkClass, RULES, cn } from "@kebo/ui";
-import { api } from "@/lib/api";
+import { expenseList } from "@/lib/reads";
 import { date, money, companyToday } from "@/lib/format";
-import type { CostSheetRow, ExpenseList } from "@/lib/types-money";
+import type { CostSheetRow } from "@/lib/types-money";
 import { getSettings, getPeople } from "@/lib/loaders";
 import { Section } from "@/components/sections/section";
 import { PayCostWindow, RepayWindow } from "@/components/money/costs-windows";
@@ -32,7 +32,7 @@ export async function DealExpensesCard({
   };
 }) {
   const today = companyToday();
-  const [list, people, settings] = await Promise.all([api.get<ExpenseList>("/expenses", { inquiryId: deal.id, pageSize: 100 }), getPeople(), getSettings()]);
+  const [list, people, settings] = await Promise.all([expenseList({ inquiryId: deal.id, pageSize: 100 }), getPeople(), getSettings()]);
   const main = list.currency;
   const fx = { main: settings.sales.currency, rates: settings.sales.exchangeRates };
   const setup: CostSetup = {

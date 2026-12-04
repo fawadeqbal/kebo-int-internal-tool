@@ -11,11 +11,11 @@ import { ItemsBox } from "@/components/records/items-box";
 import { PaperFacts, PaperLayout } from "@/components/records/paper-boxes";
 import { RecordPage, type PanelSection } from "@/components/records/record-page";
 import { LinesExcel } from "@/features/deals/components/lines-view";
-import { api } from "@/lib/api";
+import { nextRevisionDraftOf, revisionValuesOf } from "@/features/deals/data";
 import { requireUser } from "@/lib/session";
 import { companyToday, date, money } from "@/lib/format";
 import { dealOf, quotationOf } from "@/features/deals/data";
-import type { QuotationOfDeal, QuoteOffers, RevisionDraft, RevisionView } from "@/lib/types-deals";
+import type { QuotationOfDeal, QuoteOffers, RevisionView } from "@/lib/types-deals";
 import { QuoteEdit, type QuoteBox } from "@/features/deals/components/quotation-step";
 import { AnswerButton } from "@/features/deals/components/quotation-tab";
 import { CheckChip, checksOf, optionOf, optionTitle, PaymentParts, quoteCount, quotePrices } from "@/features/deals/components/quote-view";
@@ -73,8 +73,8 @@ export default async function QuotationOwnPage({
   // What the windows need: the draft's values (its Edit buttons), the next revision's starting values (New
   // revision), and the offers costed in the quotation's currency (also for "From the offer").
   const [draftValuesPart, startValuesPart] = await Promise.all([
-    manage && draft ? part("the draft's values", () => api.get<RevisionDraft>(`/revisions/${draft.id}/values`)) : null,
-    manage && x.canStartRevision ? part("the next revision's starting values", () => api.get<RevisionDraft>(`/quotations/${x.id}/draft`)) : null,
+    manage && draft ? part("the draft's values", () => revisionValuesOf(draft.id)) : null,
+    manage && x.canStartRevision ? part("the next revision's starting values", () => nextRevisionDraftOf(x.id)) : null,
   ]);
   const draftValues = dataOf(draftValuesPart);
   const startValues = dataOf(startValuesPart);

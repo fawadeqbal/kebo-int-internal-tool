@@ -3,7 +3,7 @@ import { cache } from "react";
 import { api } from "./api";
 import { load } from "./session";
 import type { CustomerDetail, SupplierDetail } from "./types-people";
-import type { CustomerPayments, Payable } from "./types-money";
+import type { CustomerAccount, CustomerPayments, Payable } from "./types-money";
 
 import type { Note } from "./types-notes";
 import { part } from "@/lib/part";
@@ -15,6 +15,8 @@ import { part } from "@/lib/part";
 /** One customer as their pages show them (read as it is: a page that must have it uses customerOf). */
 export const customerDetailOf = (id: string) => api.get<CustomerDetail>(`/customers/${id}`);
 export const customerOf = cache((id: string) => load(() => customerDetailOf(id)));
+/** Where a customer's money went: what they paid, what it covered, what was spent on them (the customer's pages, a deal's Costs). */
+export const customerAccountOf = (id: string) => api.get<CustomerAccount>(`/customers/${id}/account`);
 /** What the customer paid and still owes, order by order (null when it cannot be read). */
 /** Their orders' money (null: this person may not see it; a Failed: it could not be read, and the parts using it say so). */
 export const customerPaymentsOf = cache((id: string) => part("their payments", () => api.get<CustomerPayments>("/payments", { customerId: id })));

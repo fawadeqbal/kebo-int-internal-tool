@@ -6,11 +6,11 @@ import { Board } from "@/components/lists/board";
 import { FilterCard } from "@/components/common/filter-card";
 import { FactLine, FollowUpDay, PriorityTag, Responsible } from "@/components/lists/list-parts";
 import { getPeople, getSettings } from "@/lib/loaders";
-import { api } from "@/lib/api";
+import { funnelOf } from "@/features/deals/data";
+import { dealRows } from "@/lib/reads";
 import { hasFeature, requireUser } from "@/lib/session";
 import { companyToday, countOf, soonDay } from "@/lib/format";
-import type { DealRow, Paged } from "@/lib/types";
-import type { Funnel } from "@/lib/types-facts";
+import type { DealRow } from "@/lib/types";
 import { inquiryFacts, inquiryFilters, InquiriesHeader, readFilters, whereItStands } from "../list-shared";
 import { dataOf, failedWhat, part } from "@/lib/part";
 import { CouldNotLoad } from "@/components/common/could-not-load";
@@ -60,8 +60,8 @@ export default async function InquiryBoardPage({ searchParams }: { searchParams:
     getSettings(),
     part("the people to choose from", () => getPeople()),
     hasFeature("excel"),
-    insights ? part("this year's inquiries", () => api.get<Funnel>("/insights/facts/funnel", { from: `${year}-01-01`, to: `${year}-12-31` })) : null,
-    ...COLUMNS.map((c) => api.get<Paged<DealRow> & { counts: Record<string, number> }>("/inquiries", { stage: c.key, held: c.key === "on_hold" ? undefined : "no", ...f, sort: "newest", pageSize: SHOWN })),
+    insights ? part("this year's inquiries", () => funnelOf(`${year}-01-01`, `${year}-12-31`)) : null,
+    ...COLUMNS.map((c) => dealRows({ stage: c.key, held: c.key === "on_hold" ? undefined : "no", ...f, sort: "newest", pageSize: SHOWN })),
   ]);
   const people = dataOf(peoplePart) ?? [];
   const funnel = dataOf(funnelPart);

@@ -1,7 +1,6 @@
-import { api } from "@/lib/api";
+import { dealDetailOf } from "@/features/deals/data";
 import { PlanOff } from "@/components/common/plan-off";
 import { requirePermission, hasFeature } from "@/lib/session";
-import type { DealDetail } from "@/lib/types";
 import { CustomerHistoryNote } from "@/features/deals/components/customer-account";
 import { DealExpensesCard } from "@/features/deals/components/deal-expenses";
 import { WithSide } from "../side";
@@ -14,7 +13,7 @@ export default async function DealCosts({ params }: { params: Promise<{ id: stri
   const { id } = await params;
   await requirePermission("expenses.manage");
   if (!(await hasFeature("expenses"))) return <PlanOff title="Costs" what="Expenses" />;
-  const d = await api.get<DealDetail>(`/inquiries/${id}`);
+  const d = await dealDetailOf(id);
   const order = d.orders.find((o) => o.status !== "cancelled") ?? null;
   return (
     <WithSide id={id}>

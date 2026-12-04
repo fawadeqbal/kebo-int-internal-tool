@@ -9,7 +9,7 @@ import { QuickNote } from "@/components/notes/note-forms";
 import { addNoteAction } from "@/lib/follow-up-actions";
 import { late } from "./shared";
 import { hasFeature, requireUser } from "@/lib/session";
-import { customerAccountOf } from "@/features/customers/data";
+import { customerAccountOf } from "@/lib/party-data";
 import { EmailText } from "@/components/common/email-text";
 import { dataOf, failedWhat, part } from "@/lib/part";
 import { CouldNotLoad } from "@/components/common/could-not-load";
