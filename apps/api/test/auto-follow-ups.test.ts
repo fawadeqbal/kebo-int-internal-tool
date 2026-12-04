@@ -89,7 +89,6 @@ describe("the system sets the first follow-ups itself", () => {
     const mine = (await api(app, sana).post("/follow-ups", { title: `Send the catalogue ${tag}`, dueOn: todayNow(), inquiryId: i.id }).expect(201)).body as FollowUp;
     // Counted from the day it was sent, which the API takes (see dated).
     const { r, days } = await dated(() => quote(i.id));
-    const after = (n: number) => days.map((d) => addDays(d, n));
     const rows = await all(i.id);
     // The system closed its own; the person's own stays.
     expect(rows.find((f) => f.title === "Reply to the customer")).toMatchObject({ done: true, doneNote: expect.stringContaining("sent") });
@@ -98,15 +97,16 @@ describe("the system sets the first follow-ups itself", () => {
     const first = (await open(i.id))[0]!;
     expect(first.title).toMatch(new RegExp(`^Follow up quotation QUO-.* R${r.number}$`));
     expect(first).toMatchObject({ assignee: { id: me }, needsNext: false });
-    expect(after(3)).toContain(first.dueOn);
+    const sentOn = addDays(first.dueOn, -3);
+    expect(days).toContain(sentOn);
 
     // Done with one click: the system sets the next, 7 days after it was sent; then 14.
     const second = ((await api(app, sana).post(`/follow-ups/${first.id}/done`, { note: "No answer yet" }).expect(200)).body as FollowUp).next!;
     expect(second).toMatchObject({ title: first.title, needsNext: false, assignee: { id: me } });
-    expect(after(7)).toContain(second.dueOn);
+    expect(second.dueOn).toBe(addDays(sentOn, 7));
     const third = ((await api(app, sana).post(`/follow-ups/${second.id}/done`, {}).expect(200)).body as FollowUp).next!;
     expect(third).toMatchObject({ needsNext: true });
-    expect(after(14)).toContain(third.dueOn);
+    expect(third.dueOn).toBe(addDays(sentOn, 14));
     // After the third the person says when (rule 1).
     expect((await api(app, sana).post(`/follow-ups/${third.id}/done`, {}).expect(409)).body).toMatchObject({ code: "next_follow_up" });
     expect(await open(i.id)).toHaveLength(1);

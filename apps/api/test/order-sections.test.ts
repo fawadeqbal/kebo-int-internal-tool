@@ -174,14 +174,16 @@ describe("order sections: files and reminders", () => {
     await prisma.platform.order.update({ where: { id: orderId }, data: { shipBy: before(6) } });
     // All three are days late, so they are among the most urgent the list keeps.
     const listed = await dated(() => mine());
-    const late = (n: number) => listed.days.map((d) => n + (Date.parse(d) - Date.parse(base)) / 86_400_000);
+    // The days since base the API's today is on: 0, or 1 when its midnight passed (one of the days around the call).
+    const shifts = listed.days.map((d) => (Date.parse(d) - Date.parse(base)) / 86_400_000);
     const got = listed.r.filter((i) => i.key.startsWith("section:"));
     expect(got.map((i) => i.key.split(":")[2]).sort()).toEqual(["fat_late", "goods_late", "ship_late"]);
-    expect(got.find((i) => i.key.includes("goods_late"))).toMatchObject({ href: `/orders/${orderId}/production` });
-    expect(late(5).map((n) => `Production · ${n} days late`)).toContain(got.find((i) => i.key.includes("goods_late"))!.detail);
-    expect(got.find((i) => i.key.includes("goods_late"))!.title).toMatch(/Goods were to be ready .*: 0 of 1 received/);
-    expect(got.find((i) => i.key.includes("ship_late"))).toMatchObject({ href: `/orders/${orderId}/shipping` });
-    expect(late(6).map((n) => `Shipping · ${n} days late`)).toContain(got.find((i) => i.key.includes("ship_late"))!.detail);
+    const goods = got.find((i) => i.key.includes("goods_late"))!;
+    const k = Number(/· (\d+) days late$/.exec(goods.detail)?.[1]) - 5;
+    expect(shifts).toContain(k);
+    expect(goods).toMatchObject({ href: `/orders/${orderId}/production`, detail: `Production · ${5 + k} days late` });
+    expect(goods.title).toMatch(/Goods were to be ready .*: 0 of 1 received/);
+    expect(got.find((i) => i.key.includes("ship_late"))).toMatchObject({ href: `/orders/${orderId}/shipping`, detail: `Shipping · ${6 + k} days late` });
     // Someone who does not see the order is not reminded of it.
     expect(await mine(bilal)).toEqual([]);
     // The test done: that reminder goes; the others stay.
