@@ -314,8 +314,11 @@ describe("one of each", () => {
     expect(SOURCES.find((f) => f.file.endsWith("records/record-frame.tsx"))?.text).toContain("<SideSheet");
     expect(found(/export function RecordNav\b/g)).toEqual([]);
     // The money lists have their phone rows (or phone-sized columns).
-    for (const f of ["finance/ledger/page.tsx", "money/components/treasury.tsx", "access/roles/page.tsx", "customers/[id]/money/page.tsx", "suppliers/[id]/costs/page.tsx"])
+    for (const f of ["finance/ledger/page.tsx", "money/components/treasury.tsx", "access/roles/page.tsx", "components/money/statement-table.tsx"])
       expect(SOURCES.find((s) => s.file.endsWith(f))?.text, f).toContain("<PhoneList");
+    // A customer's and a supplier's statement are the one statement table.
+    for (const f of ["customers/[id]/money/page.tsx", "suppliers/[id]/costs/page.tsx"])
+      expect(SOURCES.find((s) => s.file.endsWith(f))?.text, f).toContain("<StatementTable");
     // History is read through readableHistory (ids out, amounts grouped).
     expect(found(/readableDates\(e\.summary\)|readableDates\(r\.summary\)/g)).toEqual([]);
   });
