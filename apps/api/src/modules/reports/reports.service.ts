@@ -7,7 +7,7 @@ import { PrismaService } from "../../database/prisma.service";
 import { Clock } from "../../common/time/clock.service";
 import type { SessionUser } from "../../common/auth/session-user";
 import { SettingsService } from "../settings/settings.service";
-import { OrdersService } from "../orders/orders.service";
+import { OrdersListService } from "../orders/orders-list.service";
 import { inquiryAccess } from "../inquiries/inquiries.service";
 import { optionFigures, worthView } from "../quotations/revision-figures";
 import { FactsReadService } from "../insights/facts/facts-read.service";
@@ -27,7 +27,7 @@ export class ReportsService {
     private readonly prisma: PrismaService,
     private readonly clock: Clock,
     private readonly settings: SettingsService,
-    private readonly orders: OrdersService,
+    private readonly orders: OrdersListService,
     private readonly facts: FactsReadService,
   ) {}
 
