@@ -10,7 +10,6 @@
   },
   "longFiles": [
     "features/deals/components/supplier-quote-form.tsx",
-    "features/deals/components/offer-work.tsx",
     "features/deals/components/revision-editor.tsx",
       "features/orders/components/make-paper.tsx",
     "components/shell/nav.tsx"

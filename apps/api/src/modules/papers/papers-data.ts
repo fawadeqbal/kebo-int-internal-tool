@@ -41,7 +41,7 @@ import {
   hsMismatch,
 } from "@kebo/shared";
 import type { ISODate } from "@kebo/utils";
-import { orderLineNumbers } from "../orders/orders.service";
+import { orderLineNumbers } from "../orders/order-rows";
 import { supplierPositionOf, fxOf, positionOf as orderPositionOf } from "../billing/api";
 import { lcBalanceMinor, termsOf } from "../billing/api";
 import { quotedTermsPrinted } from "../orders/order-docs";
