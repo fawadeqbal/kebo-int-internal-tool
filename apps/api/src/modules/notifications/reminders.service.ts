@@ -13,7 +13,7 @@ import { NotificationsService } from "./notifications.service";
 import { DayBook } from "./day-book";
 import { dayShort, inquiryFacts, orderFacts, revisionFacts, type OrderFacts } from "./facts";
 import { supplierPayment, inquiryWaiting, neededBy, orderWaiting, ordersLate, paymentDue, quotationEnding, yourDay } from "./messages";
-import { goodsOf } from "../orders/orders.service";
+import { goodsOf } from "../orders/order-rows";
 import { InsightsService } from "../insights/insights.service";
 import { supplierPlansOf, ordersOwingSuppliers, ordersWithMoneyDue } from "../billing/api";
 import { chargedExpenses, fxOf, moneyFacts, positionOf } from "../billing/api";
