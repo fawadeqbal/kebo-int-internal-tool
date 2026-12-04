@@ -20,6 +20,7 @@ import { Validate } from "../../common/http/zod.pipe";
 import { CurrentUser, RequirePermissions, SignedIn } from "../../common/auth/decorators";
 import type { SessionUser } from "../../common/auth/session-user";
 import { PapersService } from "./papers.service";
+import { PaperMakingService } from "./paper-making.service";
 
 const uuid = new ParseUUIDPipe();
 const kindParam = Validate(paperKind);
@@ -34,7 +35,10 @@ const finalInput = z.object({ options: z.object(Object.fromEntries(PAPER_OPTIONS
 @ApiTags("order papers")
 @Controller()
 export class PapersController {
-  constructor(private readonly papers: PapersService) {}
+  constructor(
+    private readonly papers: PapersService,
+    private readonly making: PaperMakingService,
+  ) {}
 
   /** Every paper of the order with where it stands (Ready, Draft, Can be made, Waiting for data, Uploaded, Missing, Kept elsewhere). */
   @SignedIn("checked inside: documents.manage, sourcing.manage")
@@ -72,7 +76,7 @@ export class PapersController {
   @Post("orders/:id/requests/send")
   @HttpCode(200)
   sendRequest(@CurrentUser() user: SessionUser, @Param("id", uuid) id: string, @Body(Validate(sendRequestInput)) body: SendRequestInput) {
-    return this.papers.sendRequest(user, id, body);
+    return this.making.sendRequest(user, id, body);
   }
 
   /** { options, ref? } — save as draft. */
@@ -84,7 +88,7 @@ export class PapersController {
     @Param("kind", kindParam) kind: PaperKind,
     @Body(Validate(paperDraftInput)) body: PaperDraftInput,
   ) {
-    return this.papers.draft(user, id, kind, body);
+    return this.making.draft(user, id, kind, body);
   }
 
   /** { ref? } — a new version of a final paper, as a draft. */
@@ -96,7 +100,7 @@ export class PapersController {
     @Param("kind", kindParam) kind: PaperKind,
     @Body(Validate(paperAgainInput)) body: PaperAgainInput,
   ) {
-    return this.papers.again(user, id, kind, body.ref);
+    return this.making.again(user, id, kind, body.ref);
   }
 
   /** { field, value, lineId? } (?ref=) — missing data typed on the Make page, saved where it belongs. */
@@ -110,7 +114,7 @@ export class PapersController {
     @Body(Validate(paperFixInput)) body: PaperFixInput,
     @Query(Validate(paperQueryInput)) q: PaperQueryInput,
   ) {
-    return this.papers.fix(user, id, kind, body, q.ref);
+    return this.making.fix(user, id, kind, body, q.ref);
   }
 
   /** { options? } — make the draft final: snapshot, number locked, and the paper set marked ready. */
@@ -118,7 +122,7 @@ export class PapersController {
   @HttpCode(200)
   @RequirePermissions("documents.manage")
   final(@CurrentUser() user: SessionUser, @Param("id", uuid) id: string, @Body(Validate(finalInput)) body: z.infer<typeof finalInput>) {
-    return this.papers.final(user, id, body);
+    return this.making.final(user, id, body);
   }
 
   /** A draft version, deleted (Delete the draft). A final version cannot be deleted. */
@@ -126,6 +130,6 @@ export class PapersController {
   @HttpCode(200)
   @RequirePermissions("documents.manage")
   removeDraft(@CurrentUser() user: SessionUser, @Param("id", uuid) id: string) {
-    return this.papers.removeDraft(user, id);
+    return this.making.removeDraft(user, id);
   }
 }

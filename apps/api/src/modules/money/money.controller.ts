@@ -36,6 +36,8 @@ import { CurrentUser, RequireFeature, RequirePermissions, SignedIn } from "../..
 import { LimitsService } from "../../common/company/limits.service";
 import type { SessionUser } from "../../common/auth/session-user";
 import { MoneyService } from "./money.service";
+import { OrderMoneyService } from "./order-money.service";
+import { ProfitAndLossService } from "./profit-and-loss.service";
 import { BillingService } from "../billing/billing.service";
 import { SupplierPaymentsService } from "../treasury/supplier-payments.service";
 import { CostsService } from "./costs.service";
@@ -69,6 +71,8 @@ const yearQuery = z.object({ year: z.coerce.number().int().min(2000).max(2100) }
 export class MoneyController {
   constructor(
     private readonly money: MoneyService,
+    private readonly orderMoney: OrderMoneyService,
+    private readonly profit: ProfitAndLossService,
     private readonly billing: BillingService,
     private readonly supplierPayments: SupplierPaymentsService,
     private readonly costs: CostsService,
@@ -149,7 +153,7 @@ export class MoneyController {
   @SignedIn("checked inside: documents.manage, expenses.manage, orders.update, payments.record, sourcing.manage")
   @Get("orders/:id/money")
   forOrder(@CurrentUser() user: SessionUser, @Param("id", ParseUUIDPipe) id: string) {
-    return this.money.forOrder(user, id);
+    return this.orderMoney.forOrder(user, id);
   }
 
   /** An order's costs: planned on the quote against spent, its expenses by step, the profit now expected, who to repay (managers). */
@@ -167,7 +171,7 @@ export class MoneyController {
   @Once()
   async paySupplier(@CurrentUser() user: SessionUser, @Param("id", ParseUUIDPipe) id: string, @Body(Validate(supplierPaymentInput)) body: SupplierPaymentInput) {
     const { createdId } = await this.supplierPayments.recordSupplierPayment(user, id, body);
-    return { ...(await this.money.forOrder(user, id)), createdId };
+    return { ...(await this.orderMoney.forOrder(user, id)), createdId };
   }
 
   /** Same body as recording, plus reason (always asked). */
@@ -176,7 +180,7 @@ export class MoneyController {
   @Versioned("payments")
   async editSupplierPayment(@CurrentUser() user: SessionUser, @Param("id", ParseUUIDPipe) id: string, @Body(Validate(supplierPaymentInput)) body: SupplierPaymentInput) {
     const { orderId } = await this.supplierPayments.editSupplierPayment(user, id, body);
-    return this.money.forOrder(user, orderId);
+    return this.orderMoney.forOrder(user, orderId);
   }
 
   @SignedIn("checked inside: documents.manage, expenses.manage, orders.update, payments.record, sourcing.manage")
@@ -184,7 +188,7 @@ export class MoneyController {
   @HttpCode(200)
   async voidSupplierPayment(@CurrentUser() user: SessionUser, @Param("id", ParseUUIDPipe) id: string, @Body(Validate(voidInput)) body: z.infer<typeof voidInput>) {
     const { orderId } = await this.supplierPayments.voidSupplierPayment(user, id, body.reason);
-    return this.money.forOrder(user, orderId);
+    return this.orderMoney.forOrder(user, orderId);
   }
 
   /** { items: [{ id?, label, amount, dueOn? }], reason? } — they must add up to the order total. */
@@ -192,7 +196,7 @@ export class MoneyController {
   @Put("orders/:id/payment-plan")
   async plan(@CurrentUser() user: SessionUser, @Param("id", ParseUUIDPipe) id: string, @Body(Validate(paymentPlanInput)) body: PaymentPlanInput) {
     await this.billing.setPlan(user, id, body);
-    return this.money.forOrder(user, id);
+    return this.orderMoney.forOrder(user, id);
   }
 
   /** { supplierId, items: [{ label, percent?, amount, dueRule: on_order | on_ready | fixed, dueOn? }] } — they add up to what we owe it. */
@@ -200,7 +204,7 @@ export class MoneyController {
   @RequirePermissions("sourcing.manage")
   async supplierPlan(@CurrentUser() user: SessionUser, @Param("id", ParseUUIDPipe) id: string, @Body(Validate(supplierPlanInput)) body: SupplierPlanInput) {
     await this.billing.setSupplierPlan(user, id, body);
-    return this.money.forOrder(user, id);
+    return this.orderMoney.forOrder(user, id);
   }
 
   /** Managers only. ?from&to (dates), ?orderId, ?customerId, ?category, ?kind=order|customer|general, ?removed=none|only; with totals by kind and by customer. */
@@ -279,6 +283,6 @@ export class MoneyController {
   @SignedIn("checked inside: expenses.manage")
   @Get("money/profit-and-loss")
   pnl(@CurrentUser() user: SessionUser, @Query(Validate(yearQuery)) q: z.infer<typeof yearQuery>) {
-    return this.money.profitAndLoss(user, q.year);
+    return this.profit.profitAndLoss(user, q.year);
   }
 }

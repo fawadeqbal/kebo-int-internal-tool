@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/json.dart';
 import '../../../core/providers.dart';
 
-/// Customers or factories, a page of 50 for a search.
+/// Customers or suppliers, a page of 50 for a search.
 final partnersProvider = FutureProvider.autoDispose.family<List<Json>, (String, String)>((ref, k) async {
   final (kind, q) = k;
   final api = ref.watch(sessionProvider.notifier).api;
@@ -17,8 +17,8 @@ final customerProvider = FutureProvider.autoDispose.family<Json, String>((ref, i
   return ref.watch(sessionProvider.notifier).api.get('/api/customers/$id');
 });
 
-final factoryProvider = FutureProvider.autoDispose.family<Json, String>((ref, id) async {
-  return ref.watch(sessionProvider.notifier).api.get('/api/factories/$id');
+final supplierProvider = FutureProvider.autoDispose.family<Json, String>((ref, id) async {
+  return ref.watch(sessionProvider.notifier).api.get('/api/suppliers/$id');
 });
 
 /// The contact to reach: the primary one, else the first.

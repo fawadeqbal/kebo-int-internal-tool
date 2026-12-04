@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { decimalToMinor, fileOf, fromDbDate, isCustomer, liveFile, orderPart, toDbDate, type Prisma, routeOf, wordFactsOf, wordSelect, type WithTerms } from "@kebo/database";
+import { decimalToMinor, fromDbDate, isCustomer, orderPart, toDbDate, routeOf, wordFactsOf, wordSelect, type WithTerms } from "@kebo/database";
 import { formatMinor, fromMinor, fxRate, toMinor, type Minor } from "@kebo/money";
 import {
   bankStepsFor,
@@ -7,13 +7,10 @@ import {
   countsAsMinor,
   planStatus,
   receivedForMinor,
-  type CreditRefundInput,
   type CustomerReceiptInput,
   type EditPaymentInput,
   type PaymentInput,
   type PaymentKind,
-  type PaymentMethod,
-  type UseCreditInput,
   orderWord,
 } from "@kebo/shared";
 import { DomainError, ForbiddenError, NotFoundError, todayIn, type ISODate } from "@kebo/utils";
@@ -27,87 +24,12 @@ import { OrdersService } from "../orders/orders.service";
 import { requireReason } from "../../common/audit/reason";
 import { checkAccount } from "./account-check";
 import { LimitsService } from "../../common/company/limits.service";
-import { fileView } from "./payment-file-view";
 import { SettingsService } from "../settings/settings.service";
-import { chargedExpenses, fxOf, positionOf, type PositionFacts, type MoneyCtx } from "../billing/api";
+import { chargedExpenses, fxOf, positionOf } from "../billing/api";
 import { livePlansOf } from "../billing/api";
 import { LedgerPosting, type LedgerRef } from "../ledger/posting.service";
-import { creditOf, fromCredit, refund, voidMovement } from "./customer-money";
-
-type Live = { amount: Prisma.Decimal; bankCharges: Prisma.Decimal };
-/** Where the order stands with these parts (orderPosition: what was charged to the customer can be paid too). */
-const settledOf = (o: Omit<PositionFacts, "allocations">, allocations: Live[], fx: MoneyCtx) => positionOf({ ...o, allocations }, fx);
-
-/** What arrived, before it is split over orders. */
-interface Arrived {
-  receivedMinor: Minor;
-  receivedCurrency: string;
-  /** The orders' currency. */
-  currency: string;
-  /** Units of the received currency per one unit of the orders' currency. */
-  rate: number;
-  accountId: string | null;
-  paidOn: ISODate;
-  method: PaymentMethod;
-  reference: string | null;
-  paidByName: string | null;
-  note: string | null;
-}
-
-/** One order's part of a transfer. */
-interface Part {
-  order: { id: string; refNo: string; customerId: string; inquiry: { assigneeId: string | null } };
-  kind: PaymentKind;
-  amountMinor: Minor;
-  bankChargesMinor: Minor;
-}
-
-/** An order's part with its payment entry, as the order's money shows it. */
-const withMovement = {
-  movement: {
-    include: {
-      account: { select: { id: true, name: true } },
-      files: liveFile,
-      allocations: { where: { later: false }, select: { id: true, amount: true } },
-    },
-  },
-} satisfies Prisma.AllocationInclude;
-type PartRow = Prisma.AllocationGetPayload<{ include: typeof withMovement }>;
-
-/**
- * Part of one transfer that pays more than this (other orders, or left as credit): changed and removed as the
- * whole transfer. Its id then is the movement's ("receiptId", as the screens call it).
- */
-const transferOf = (a: PartRow) =>
-  !a.later && (a.movement.allocations.length !== 1 || decimalToMinor(a.movement.allocatable) !== decimalToMinor(a.amount))
-    ? a.movementId
-    : null;
-
-/** The money facts of an order's part as the screens show them: from its payment entry, or from credit. */
-function partView(a: PartRow) {
-  const m = a.movement;
-  return {
-    id: a.id,
-    receiptNo: a.receiptNo,
-    kind: a.kind,
-    amount: a.amount.toFixed(2),
-    bankCharges: a.bankCharges.toFixed(2),
-    currency: m.allocCurrency,
-    receivedAmount: a.later ? a.amount.toFixed(2) : a.share.toFixed(2),
-    receivedCurrency: a.later ? m.allocCurrency : m.currency,
-    rate: a.later ? 1 : Number(m.rate),
-    paidByName: a.later ? null : m.paidByName,
-    receiptId: transferOf(a),
-    paidOn: fromDbDate(a.on),
-    method: (a.later ? "credit" : m.method) as PaymentMethod,
-    reference: a.later ? null : m.reference,
-    note: a.later ? (a.note ?? "Paid from the customer's credit") : m.note,
-    account: a.later ? null : m.account,
-    file: a.later ? null : fileView(fileOf(m.files)),
-    /** When its entry last changed: a change sends it back (If-Match), so it never overwrites someone else's. */
-    updatedAt: m.updatedAt,
-  };
-}
+import { creditOf, voidMovement } from "./customer-money";
+import { settledOf, type Arrived, type Part, withMovement, transferOf, partView } from "./payment-parts";
 
 /**
  * Money in from the customer against their orders, the ERPNext way: one payment entry per transfer
@@ -130,7 +52,7 @@ export class CustomerPaymentsService {
     private readonly ledger: LedgerPosting,
   ) {}
 
-  private async fx() {
+  async fx() {
     return fxOf(await this.settings.get(), await this.limits.allows("expenses"));
   }
 
@@ -418,7 +340,7 @@ export class CustomerPaymentsService {
     return Math.round(r * 1e6) / 1e6;
   }
 
-  private checkDate(on: ISODate) {
+  checkDate(on: ISODate) {
     if (on > this.clock.today()) throw new DomainError("The payment date cannot be in the future.");
   }
 
@@ -719,127 +641,7 @@ export class CustomerPaymentsService {
     return this.forCustomer(user, customerId);
   }
 
-  /* ---------------------------------------------------------------- credit */
-
-  /** Pays (part of) an order from the customer's credit: allocations of their money in that pays nothing yet (oldest first). */
-  async useCredit(user: SessionUser, orderId: string, input: UseCreditInput) {
-    if (!can(user, "payments.record")) throw new ForbiddenError("Only accounts (managers) can record payments.");
-    const on = input.on ?? this.clock.today();
-    this.checkDate(on);
-    await this.prisma.tx(async (tx) => {
-      await tx.$queryRaw`select id from orders where id = ${orderId}::uuid for update`;
-      const o = await this.orders.load(user, orderId, tx);
-      if (o.status === "cancelled") throw new DomainError("This order is cancelled.");
-      await tx.$queryRaw`select id from parties where id = ${o.customerId}::uuid for update`;
-      const amountMinor = toMinor(input.amount);
-      const pos = settledOf(o, o.allocations, await this.fx());
-      const balance = (await creditOf(tx, o.customerId))[o.currency] ?? 0;
-      if (amountMinor > balance) throw new DomainError(`The customer has ${formatMinor(balance, o.currency)} of credit.`);
-      if (amountMinor > pos.dueMinor) throw new DomainError(`That is more than is still due (${formatMinor(pos.dueMinor, o.currency)}).`);
-      await fromCredit(tx, {
-        partyId: o.customerId,
-        currency: o.currency,
-        amountMinor,
-        target: "order",
-        orderId,
-        kind: pos.depositOutstandingMinor > 0 ? "deposit" : "balance",
-        on,
-        recordedById: user.id,
-      });
-      await this.audit.record(tx, {
-        userId: user.id,
-        action: "payment_credit",
-        entityType: "order",
-        entityId: orderId,
-        summary: `${o.refNo}: paid ${formatMinor(amountMinor, o.currency)} from the customer's credit`,
-      });
-      await this.ledger.post(tx, [{ type: "order_all", id: orderId }], { userId: user.id });
-    });
-    return this.forOrder(user, orderId);
-  }
-
-  /** Pays the customer's credit back (from an account, on a day). */
-  async refundCredit(user: SessionUser, customerId: string, input: CreditRefundInput) {
-    if (!can(user, "payments.record")) throw new ForbiddenError("Only accounts (managers) can record payments.");
-    this.checkDate(input.on);
-    const customer = await this.prisma.db.party.findFirst({ where: { ...isCustomer, id: customerId } });
-    if (!customer) throw new NotFoundError("Customer");
-    const cashBook = await this.limits.allows("cash_book");
-    await this.prisma.tx(async (tx) => {
-      await this.refundIn(
-        tx,
-        user,
-        customerId,
-        toMinor(input.amount),
-        input.currency,
-        input.on,
-        await checkAccount(tx, input.accountId, input.currency, null, cashBook),
-        input.note,
-        null,
-      );
-    });
-    return this.creditView(user, customerId);
-  }
-
-  /** Money out paying the credit back (inside the caller's transaction), after checking the credit covers it. */
-  async refundIn(
-    tx: Tx,
-    user: SessionUser,
-    customerId: string,
-    amountMinor: Minor,
-    currency: string,
-    on: ISODate,
-    accountId: string | null,
-    note: string | null,
-    orderId: string | null,
-    prefer: string[] = [],
-  ) {
-    await tx.$queryRaw`select id from parties where id = ${customerId}::uuid for update`;
-    const id = await refund(tx, {
-      partyId: customerId,
-      currency,
-      amountMinor,
-      accountId,
-      on,
-      note,
-      recordedById: user.id,
-      prefer,
-      orderId,
-    });
-    await this.ledger.post(tx, [{ type: "movement", id }], { userId: user.id });
-    await this.audit.record(tx, {
-      userId: user.id,
-      action: "credit_refund",
-      entityType: orderId ? "order" : "customer",
-      entityId: orderId ?? customerId,
-      summary: `Refunded ${formatMinor(amountMinor, currency)} of the customer's credit`,
-    });
-  }
-
-  /** A refund recorded by mistake (managers): it stays listed, crossed out, and the credit is back. */
-  async voidCredit(user: SessionUser, id: string, reason: string) {
-    if (!can(user, "orders.manage")) throw new ForbiddenError("Only a manager can remove a refund.");
-    const m = await this.prisma.db.moneyMovement.findUnique({ where: { id } });
-    if (!m || m.direction !== "out" || m.partyRole !== "customer") {
-      if (m || (await this.prisma.db.allocation.findUnique({ where: { id } })))
-        throw new DomainError("Only a refund is removed here; remove the payment or the transfer it belongs to.");
-      throw new NotFoundError("Credit entry");
-    }
-    if (m.voidedAt) throw new DomainError("This entry was already removed.");
-    await this.prisma.tx(async (tx) => {
-      await voidMovement(tx, id, reason);
-      await this.audit.record(tx, {
-        userId: user.id,
-        action: "credit_refund_void",
-        entityType: "customer",
-        entityId: m.partyId!,
-        summary: `Removed the refund of ${formatMinor(toMinor(m.amount), m.currency)}`,
-        reason,
-      });
-      await this.ledger.post(tx, [{ type: "movement", id }], { userId: user.id, reason });
-    });
-    return this.creditView(user, m.partyId!);
-  }
+  /* ---------------------------------------------------------------- changing and removing */
 
   /** A transfer recorded by mistake (managers): it and what it pays are removed together. */
   async voidReceipt(user: SessionUser, id: string, reason: string) {
@@ -871,8 +673,6 @@ export class CustomerPaymentsService {
     });
     return this.forCustomer(user, m.partyId!);
   }
-
-  /* ---------------------------------------------------------------- changing and removing */
 
   private async part(id: string) {
     const p = await this.prisma.db.allocation.findUnique({ where: { id }, include: withMovement });

@@ -3,7 +3,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import type { DevCheck, DevCompaniesView, DevCompany, DevJob, DevJobsView, DevLevel, DevSecurityView } from "@kebo/shared";
 import { ENV, type Env } from "../config/env";
 import { PrismaService } from "../database/prisma.service";
-import type { ServerStatus } from "./dev-tools";
+import type { ServerStatus } from "./dev-status";
 import {
   BACKUP_MAX_AGE_HOURS,
   CERT_WARN_DAYS,

@@ -579,7 +579,11 @@ function TextStage({ href, csv }: { href: string; csv: boolean }) {
     fetch(href)
       .then((r) => (r.ok ? r.text() : Promise.reject(r.status)))
       .then((t) => live && setText(t))
-      .catch(() => live && setFailed(true));
+      .catch((e: unknown) => {
+        // Said on the stage (with Download); why it failed goes to the console.
+        console.warn(`[failed] could not read ${href}: ${e instanceof Error ? e.message : String(e)}`);
+        if (live) setFailed(true);
+      });
     return () => {
       live = false;
     };
