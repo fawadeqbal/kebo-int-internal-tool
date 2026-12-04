@@ -1,7 +1,7 @@
 import type { INestApplication } from "@nestjs/common";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { api, signIn, startApp } from "./app";
-import { today } from "./dates";
+import { today, todayNow } from "./dates";
 import { PrismaService } from "../src/database/prisma.service";
 
 type Row = {
@@ -131,14 +131,14 @@ describe("the order's cost sheet", () => {
     const id = cost(await sheet(), "shipment", "freight")!.expenseId!;
     expect((await profit()).cash).toBe("0.00");
     expect(await bills()).toBe(450);
-    await api(app, manager).post(`/expenses/${id}/repay`, { repaidOn: today }).expect(200);
+    await api(app, manager).post(`/expenses/${id}/repay`, { repaidOn: todayNow() }).expect(200);
     const s = await sheet();
     expect(cost(s, "shipment", "freight")).toMatchObject({ state: "paid", paidInOrder: "450.00", toPayInOrder: "0.00" });
     expect(s.paid).toBe("450.00");
     expect((await profit()).cash).toBe("-450.00");
     expect(await bills()).toBe(0);
     // Paid twice is refused.
-    expect((await api(app, manager).post(`/expenses/${id}/repay`, { repaidOn: today }).expect(400)).body.error).toMatch(/already paid/);
+    expect((await api(app, manager).post(`/expenses/${id}/repay`, { repaidOn: todayNow() }).expect(400)).body.error).toMatch(/already paid/);
   });
 
   it("once paid it is what was paid: the shipment no longer moves it", async () => {
@@ -186,8 +186,8 @@ describe("the order's cost sheet", () => {
     // A bill that waits can be changed and removed here.
     await api(app, manager).patch(`/expenses/${bill.id}`, { orderId, category: "inspection", description: "SGS inspection", amount: 140, currency: "USD", spentOn: today, reason: "their bill" }).expect(200);
     expect(await bills()).toBe(140);
-    await api(app, manager).post(`/expenses/${bill.id}/repay`, { repaidOn: today }).expect(200);
-    await api(app, manager).post(`/expenses/${own.id}/repay`, { repaidOn: today }).expect(200);
+    await api(app, manager).post(`/expenses/${bill.id}/repay`, { repaidOn: todayNow() }).expect(200);
+    await api(app, manager).post(`/expenses/${own.id}/repay`, { repaidOn: todayNow() }).expect(200);
     s = await sheet();
     expect(s.rows.find((r) => r.expenseId === bill.id)).toMatchObject({ amount: "140.00", state: "paid", paidInOrder: "140.00" });
     expect(s.rows.find((r) => r.expenseId === own.id)).toMatchObject({ state: "paid" });
@@ -219,7 +219,7 @@ describe("the order's cost sheet", () => {
     const usd = list.totals.find((t) => t.currency === "USD")!;
     expect(Number(usd.open)).toBeCloseTo(list.rows.filter((r) => r.currency === "USD").reduce((t, r) => t + Number(r.amount), 0), 2);
     // Paid back: it leaves the list.
-    await api(app, manager).post(`/expenses/${own.id}/repay`, { repaidOn: today }).expect(200);
+    await api(app, manager).post(`/expenses/${own.id}/repay`, { repaidOn: todayNow() }).expect(200);
     const after = (await api(app, manager).get("/money/bills").expect(200)).body as typeof list;
     expect(after.rows.some((r) => r.id === own.id)).toBe(false);
     // Only people who see expenses open it.

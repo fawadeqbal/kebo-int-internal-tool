@@ -2,7 +2,9 @@ import type { INestApplication } from "@nestjs/common";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { FIRST_COMPANY_ID } from "@kebo/database";
+import { addDays } from "@kebo/utils";
 import { api, signIn, startApp } from "./app";
+import { dated } from "./dates";
 import { PrismaService } from "../src/database/prisma.service";
 import { CompaniesService } from "../src/common/company/companies.service";
 import { leadDays } from "../src/modules/flow/flow-facts";
@@ -155,11 +157,14 @@ describe("order v4: light steps", () => {
     const rev = await prisma.company(FIRST_COMPANY_ID).order.findUniqueOrThrow({ where: { id: second }, select: { revisionId: true, refNo: true } });
     await prisma.company(FIRST_COMPANY_ID).quotationOption.updateMany({ where: { revisionId: rev.revisionId, status: "accepted" }, data: { leadTime: "8-10 weeks after the deposit" } });
     const firstRef = (await api(app, sana).get(`/orders/${first}`)).body.refNo;
-    let d = (await api(app, sana).get(`/orders/${second}/defaults`).expect(200)).body;
+    // With no day the supplier was ordered, the lead time counts from the API's today (see dated).
+    const asked = await dated(() => api(app, sana).get(`/orders/${second}/defaults`).expect(200));
+    let d = asked.r.body;
     expect(d.forwarder).toEqual({ name: "Sino Trans", refNo: firstRef, why: "route" });
     expect(d.banks).toEqual({ customerBank: "Habib Bank, Lahore", ourBank: "Bank of China", refNo: firstRef });
-    expect(d.leadTime).toMatchObject({ text: "8-10 weeks after the deposit", days: 70, from: today });
-    expect(d.leadTime.readyOn).toBe(day(70));
+    expect(d.leadTime).toMatchObject({ text: "8-10 weeks after the deposit", days: 70 });
+    expect(asked.days).toContain(d.leadTime.from);
+    expect(d.leadTime.readyOn).toBe(addDays(d.leadTime.from, 70));
 
     // A third order with no shipment: the same supplier gives the forwarder.
     const third = (await newOrder()).id;
@@ -185,15 +190,18 @@ describe("order v4: light steps", () => {
   });
 
   it("All delivered OK: every item in full and good, the delivery dated; who received them", async () => {
-    await api(app, sana).post(`/orders/${second}/delivery/all-good`, {}).expect(200);
+    // Dated by the API: today where the company is (see dated).
+    const { days } = await dated(() => api(app, sana).post(`/orders/${second}/delivery/all-good`, {}).expect(200));
     const o = (await api(app, sana).get(`/orders/${second}`)).body;
     const goods = o.lines.filter((l: { type: string }) => l.type === "goods");
     expect(goods.length).toBeGreaterThan(0);
     for (const l of goods) expect(l.delivered).toMatchObject({ qty: l.quantity, condition: "good" });
     let f = await flow(second);
-    expect(f.delivery).toMatchObject({ deliveredOn: today, condition: "good", receivedBy: null });
+    expect(f.delivery).toMatchObject({ condition: "good", receivedBy: null });
+    const deliveredOn = f.delivery.deliveredOn as string;
+    expect(days).toContain(deliveredOn);
     f = (await api(app, sana).patch(`/orders/${second}/delivery`, { deliveryReceivedBy: "Mr. Imran, stores" }).expect(200)).body;
-    expect(f.delivery).toMatchObject({ receivedBy: "Mr. Imran, stores", deliveredOn: today });
+    expect(f.delivery).toMatchObject({ receivedBy: "Mr. Imran, stores", deliveredOn });
     expect((await stand(second, "delivery")).word).toMatch(/^Delivered /);
     await api(app, sana).post(`/orders/${second}/delivery/all-good`, { deliveredOn: day(2) }).expect(400);
     expect((await history(second)).some((e) => e.action === "flow.delivery" && /all delivered in good condition/.test(e.summary))).toBe(true);
@@ -202,10 +210,12 @@ describe("order v4: light steps", () => {
   it("All passed: the open SAT points pass and the SAT is signed off; needs the delivery", async () => {
     await api(app, sana).post(`/orders/${first}/sat/all-passed`, { satSignedBy: "Mr. Ali" }).expect(400); // not delivered
     // No points yet: the usual ones, passed.
-    let f = (await api(app, sana).post(`/orders/${second}/sat/all-passed`, { satSignedBy: "Mr. Ali, QA head" }).expect(200)).body;
+    const signed = await dated(() => api(app, sana).post(`/orders/${second}/sat/all-passed`, { satSignedBy: "Mr. Ali, QA head" }).expect(200));
+    let f = signed.r.body;
     expect(f.delivery.sat.length).toBeGreaterThan(0);
     expect(f.delivery.sat.every((c: { result: string }) => c.result === "pass")).toBe(true);
-    expect(f.delivery).toMatchObject({ satDoneOn: today, satSignedBy: "Mr. Ali, QA head" });
+    expect(f.delivery).toMatchObject({ satSignedBy: "Mr. Ali, QA head" });
+    expect(signed.days).toContain(f.delivery.satDoneOn);
     expect((await stand(second, "delivery")).word).toMatch(/^SAT signed /);
     // Points marked N/A stay N/A.
     const third = (await newOrder()).id;

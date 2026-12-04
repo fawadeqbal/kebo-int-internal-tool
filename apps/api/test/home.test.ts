@@ -1,7 +1,7 @@
 import type { INestApplication } from "@nestjs/common";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { api, signIn, startApp } from "./app";
-import { today } from "./dates";
+import { dated } from "./dates";
 
 type Stage = { key: string; label: string; count: number; value: string | null; note: string; level: string | null };
 type Home = {
@@ -34,12 +34,16 @@ describe("Home's figures", () => {
   let admin: string;
   let sana: string;
   let h: Home;
+  /** The days Home can have been worked out on (see dated). */
+  let days: string[];
 
   beforeAll(async () => {
     app = await startApp();
     admin = await signIn(app, "admin@example.com", "Admin@12345");
     sana = await signIn(app, "sana@example.com");
-    h = (await api(app, admin).get("/insights/home").expect(200)).body as Home;
+    let r;
+    ({ r, days } = await dated(() => api(app, admin).get("/insights/home").expect(200)));
+    h = r.body as Home;
   });
   afterAll(async () => {
     await app?.close();
@@ -47,14 +51,15 @@ describe("Home's figures", () => {
 
   it("is for people who see the reports", async () => {
     await api(app, sana).get("/insights/home").expect(403);
-    expect(h).toMatchObject({ today, seeMoney: true, seeProfit: true });
+    expect(h).toMatchObject({ seeMoney: true, seeProfit: true });
+    expect(days).toContain(h.today);
   });
 
   it("the month's figures and the last of the six months are the same month", () => {
     expect(h.months).toHaveLength(6);
     expect(h.months.map((m) => m.month)).toEqual([...h.months.map((m) => m.month)].sort());
     const last = h.months[5]!;
-    expect(last.month).toBe(today.slice(0, 7));
+    expect(last.month).toBe(h.today.slice(0, 7));
     expect(last.sold).toBe(h.month.sold.now);
     expect(last.orders).toBe(h.month.sold.orders);
     expect(last.profit).toBe(h.month.profit.now);
@@ -64,7 +69,7 @@ describe("Home's figures", () => {
   it("the next four weeks start today, follow each other, and carry the cash forward", () => {
     const w = h.weeks!;
     expect(w).toHaveLength(4);
-    expect(w[0]!.from).toBe(today);
+    expect(w[0]!.from).toBe(h.today);
     let cash = cents(h.month.cash!.total);
     for (const x of w) {
       cash += cents(x.in) - cents(x.out);

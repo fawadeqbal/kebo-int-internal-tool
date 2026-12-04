@@ -2,7 +2,7 @@ import type { INestApplication } from "@nestjs/common";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { api, signIn, startApp } from "./app";
-import { today } from "./dates";
+import { dated, today, todayNow } from "./dates";
 import { dayMonth } from "@kebo/shared";
 import { FIRST_COMPANY_ID } from "@kebo/database";
 import { PrismaService } from "../src/database/prisma.service";
@@ -167,18 +167,27 @@ describe("order sections: files and reminders", () => {
     // The supplier's row of the order (made the first time something is kept for it).
     const line = await prisma.platform.orderLine.findFirstOrThrow({ where: { orderId, type: "goods" }, select: { supplierId: true, companyId: true } });
     await prisma.platform.orderSupplier.deleteMany({ where: { orderId } });
-    await prisma.platform.orderSupplier.create({ data: { orderId, companyId: line.companyId, supplierId: line.supplierId, readyOn: ago(5), fatPlannedOn: ago(4) } });
-    await prisma.platform.order.update({ where: { id: orderId }, data: { shipBy: ago(6) } });
+    // Days before today, worked out now; the API counts days late from its own today (see dated).
+    const base = todayNow();
+    const before = (n: number) => new Date(Date.parse(`${base}T00:00:00Z`) - n * 86_400_000);
+    await prisma.platform.orderSupplier.create({ data: { orderId, companyId: line.companyId, supplierId: line.supplierId, readyOn: before(5), fatPlannedOn: before(4) } });
+    await prisma.platform.order.update({ where: { id: orderId }, data: { shipBy: before(6) } });
     // All three are days late, so they are among the most urgent the list keeps.
-    const got = (await mine()).filter((i) => i.key.startsWith("section:"));
+    const listed = await dated(() => mine());
+    // The days since base the API's today is on: 0, or 1 when its midnight passed (one of the days around the call).
+    const shifts = listed.days.map((d) => (Date.parse(d) - Date.parse(base)) / 86_400_000);
+    const got = listed.r.filter((i) => i.key.startsWith("section:"));
     expect(got.map((i) => i.key.split(":")[2]).sort()).toEqual(["fat_late", "goods_late", "ship_late"]);
-    expect(got.find((i) => i.key.includes("goods_late"))).toMatchObject({ href: `/orders/${orderId}/production`, detail: "Production · 5 days late" });
-    expect(got.find((i) => i.key.includes("goods_late"))!.title).toMatch(/Goods were to be ready .*: 0 of 1 received/);
-    expect(got.find((i) => i.key.includes("ship_late"))).toMatchObject({ href: `/orders/${orderId}/shipping`, detail: "Shipping · 6 days late" });
+    const goods = got.find((i) => i.key.includes("goods_late"))!;
+    const k = Number(/· (\d+) days late$/.exec(goods.detail)?.[1]) - 5;
+    expect(shifts).toContain(k);
+    expect(goods).toMatchObject({ href: `/orders/${orderId}/production`, detail: `Production · ${5 + k} days late` });
+    expect(goods.title).toMatch(/Goods were to be ready .*: 0 of 1 received/);
+    expect(got.find((i) => i.key.includes("ship_late"))).toMatchObject({ href: `/orders/${orderId}/shipping`, detail: `Shipping · ${6 + k} days late` });
     // Someone who does not see the order is not reminded of it.
     expect(await mine(bilal)).toEqual([]);
     // The test done: that reminder goes; the others stay.
-    await prisma.platform.orderSupplier.updateMany({ where: { orderId }, data: { fatDoneOn: ago(1), fatResult: "passed" } });
+    await prisma.platform.orderSupplier.updateMany({ where: { orderId }, data: { fatDoneOn: before(1), fatResult: "passed" } });
     // The list is kept for a moment per person; another change makes it fresh.
     await api(app, sana).post(`/orders/${orderId}/notes`, { body: "Factory test passed." });
     const after = (await mine()).filter((i) => i.key.startsWith("section:")).map((i) => i.key.split(":")[2]).sort();
