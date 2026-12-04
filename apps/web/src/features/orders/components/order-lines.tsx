@@ -9,7 +9,7 @@ import { BatchLines } from "@/components/edits/batch-lines";
 import type { EditCard, EditRef } from "@/lib/types-edits";
 import { type LineColumn, type LineResult, type LineRow, type LineValues } from "@/components/lines/line-table";
 import { orderLineAction } from "@/features/orders/actions";
-import { formatDate } from "@kebo/utils";
+import { addDays, formatDate, isISODate } from "@kebo/utils";
 import type { OrderLineView } from "@/lib/types-orders";
 import { ItemsBody, type ItemsPhoneRow } from "@/components/records/items-box";
 
@@ -42,15 +42,15 @@ const STATE: Record<GoodsState, { label: string; tone: "neutral" | "warn" | "ok"
 
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 const iso = (y: number, m: number, d: number) => {
-  const t = new Date(Date.UTC(y, m - 1, d));
-  return t.getUTCFullYear() === y && t.getUTCMonth() === m - 1 && t.getUTCDate() === d ? t.toISOString().slice(0, 10) : null;
+  const t = `${String(y).padStart(4, "0")}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+  return isISODate(t) ? t : null;
 };
 /** A typed date as YYYY-MM-DD: "2026-11-02", "2 Nov 2026", "02/11/2026" (day first), "today", "yesterday"; "" clears it. */
 export function readDate(text: string, today: string): string | null | undefined {
   const t = text.trim().toLowerCase().replace(/,/g, " ");
   if (!t) return null;
   if (t === "today") return today;
-  if (t === "yesterday") return new Date(Date.parse(`${today}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+  if (t === "yesterday") return addDays(today, -1);
   let m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(t);
   if (m) return iso(+m[1]!, +m[2]!, +m[3]!) ?? undefined;
   m = /^(\d{1,2})[\s-]+([a-z]{3})[a-z]*\.?[\s-]+(\d{2,4})$/.exec(t);

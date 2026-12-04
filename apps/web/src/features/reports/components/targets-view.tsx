@@ -29,7 +29,7 @@ export async function TargetsView({ year, today, back }: { year: number; today: 
     const target = Number(values.company || 0);
     return {
       month,
-      label: new Date(Date.UTC(year, m, 1)).toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" }),
+      label: new Date(`${month}-01T00:00:00Z`).toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" }),
       values,
       sold: done,
       percent: done !== null && target > 0 ? Math.round((Number(done) / target) * 100) : null,
