@@ -1,11 +1,11 @@
 import { Plus, X } from "lucide-react";
 import { can, CHANNEL_LABEL, INQUIRY_STAGE_LABEL, INQUIRY_STAGE_TONE, LOST_REASON_LABEL, type InquiryStage } from "@kebo/shared";
 import { Badge, ButtonLink, DataRow, EmptyState, Pager, PhoneList, PhoneRow, RefCode, Td, Th, THead, toPage, toPageSize } from "@kebo/ui";
-import { api } from "@/lib/api";
+import { dealRows } from "@/lib/reads";
 import { requireUser } from "@/lib/session";
 import { customerOf } from "@/lib/party-data";
 import { date, whole, countOf } from "@/lib/format";
-import type { DealRow, Paged } from "@/lib/types";
+import type { DealRow } from "@/lib/types";
 import { DataTable } from "@/components/common/data-table";
 import { FilterCard } from "@/components/common/filter-card";
 import { customerTitle } from "@/lib/titles";
@@ -43,7 +43,7 @@ export default async function CustomerInquiries({
   const [c, listPart] = await Promise.all([
     customerOf(id),
     part("their inquiries", () =>
-      api.get<Paged<DealRow>>("/inquiries", { customerId: id, q: sp.q?.trim() || undefined, stage: status, page: toPage(sp.page), pageSize: toPageSize(sp.size, 10) }),
+      dealRows({ customerId: id, q: sp.q?.trim() || undefined, stage: status, page: toPage(sp.page), pageSize: toPageSize(sp.size, 10) }),
     ),
   ]);
   const list = dataOf(listPart);

@@ -4,6 +4,7 @@ import { z } from "zod";
 import { CURRENCIES, isoDate, LEDGER_ENTRY_TYPES, LEDGER_PARTY_KINDS, type LedgerPartyKind } from "@kebo/shared";
 import { Validate } from "../../common/http/zod.pipe";
 import { RequirePermissions } from "../../common/auth/decorators";
+import { LedgerStatementsService } from "./statements.service";
 import { LedgerService } from "./ledger.service";
 
 const day = isoDate();
@@ -58,7 +59,10 @@ const partyKind = new PartyKindPipe();
 @Controller("ledger")
 @RequirePermissions("ledger.view")
 export class LedgerController {
-  constructor(private readonly ledger: LedgerService) {}
+  constructor(
+    private readonly ledger: LedgerService,
+    private readonly statements: LedgerStatementsService,
+  ) {}
 
   /**
    * ?from&to&type&account&customerId&supplierId&userId&orderId&currency&removed&lead&page&pageSize →
@@ -97,7 +101,7 @@ export class LedgerController {
     @Param("id", ParseUUIDPipe) id: string,
     @Query(Validate(statementQuery)) q: z.infer<typeof statementQuery>,
   ) {
-    return this.ledger.statement(kind, id, q);
+    return this.statements.statement(kind, id, q);
   }
 
   /** { year } → the next statement number for the party in that year: { no, number } (ST-F-2026-0012). */
@@ -107,7 +111,7 @@ export class LedgerController {
     @Param("id", ParseUUIDPipe) id: string,
     @Body(Validate(issueInput)) input: z.infer<typeof issueInput>,
   ) {
-    return this.ledger.issueStatement(kind, id, input.year);
+    return this.statements.issueStatement(kind, id, input.year);
   }
 
   /** ?side=receivable|payable|staff → each party's open amounts by how late (not due, 1–30, 31–60, 61–90, 90+). */

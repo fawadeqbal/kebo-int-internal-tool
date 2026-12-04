@@ -16,11 +16,11 @@ Built step by step; each step is a pull request, reviewed and approved before th
 | 5 | Sales: inquiries, quotation (Internal / Customer), new inquiry | alpha.5 |
 | 6 | Orders: where it stands, money, lines, papers, files, delivery and SAT | alpha.6 |
 | 7 | Money: to collect, payables, accounts, money received, expenses (with proof) | alpha.7 |
-| 8 | Customers and factories, search, file viewer | alpha.8 |
+| 8 | Customers and suppliers, search, file viewer | alpha.8 |
 | 9 | Push notifications | 3.0.0-beta.1 |
 
-Still on the web (the app opens them there): factory price requests and offers, the quotation editor,
-making papers, paying factories, transfers, approving submissions.
+Still on the web (the app opens them there): comparing the suppliers' offers, and a quotation's charges, extra
+options and PDF. CHANGELOG.md says what each version added.
 
 ## How it is built
 
