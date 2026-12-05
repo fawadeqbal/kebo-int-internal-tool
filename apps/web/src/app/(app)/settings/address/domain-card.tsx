@@ -1,5 +1,5 @@
 import type { OwnDomainView } from "@kebo/shared";
-import { THead, Th, Card, CardBody, CardHeader, Scroll, StatusBadge, linkClass, cn, capsClass } from "@kebo/ui";
+import { THead, Th, Card, CardBody, CardHeader, StatusBadge, linkClass, cn, capsClass, Table } from "@kebo/ui";
 import { api } from "@/lib/api";
 import { CheckDomain, ConnectDomain, CopyValue, RemoveDomain } from "./domain-forms";
 import { date } from "@/lib/format";
@@ -28,30 +28,28 @@ function Record({ view }: { view: DomainView }) {
   return (
     <div className="flex flex-col gap-2">
       <p className="text-md font-semibold">Add this record where {r.zone} is managed</p>
-      <Scroll axis="x" size="lg" fade label="The record to add" className="rounded-lg border border-line">
-        <table className="w-full min-w-[420px] text-left text-md">
-          <THead>
-            <tr>
-              <Th>Type</Th>
-              <Th>Name</Th>
-              <Th>Value</Th>
-              <Th>
-                <span className="sr-only">Copy</span>
-              </Th>
-            </tr>
-          </THead>
-          <tbody>
-            <tr>
-              <td className="px-3.5 py-2.5 font-semibold">{r.type}</td>
-              <td className="px-3.5 py-2.5 font-mono">{r.name}</td>
-              <td className="px-3.5 py-2.5 font-mono [overflow-wrap:anywhere]">{r.value}</td>
-              <td className="px-2.5 py-1.5 text-right">
-                <CopyValue value={r.value} />
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </Scroll>
+      <Table box="rounded-lg border border-line" label="The record to add" className="min-w-[420px] text-left">
+        <THead>
+          <tr>
+            <Th>Type</Th>
+            <Th>Name</Th>
+            <Th>Value</Th>
+            <Th>
+              <span className="sr-only">Copy</span>
+            </Th>
+          </tr>
+        </THead>
+        <tbody>
+          <tr>
+            <td className="px-3.5 py-2.5 font-semibold">{r.type}</td>
+            <td className="px-3.5 py-2.5 font-mono">{r.name}</td>
+            <td className="px-3.5 py-2.5 font-mono [overflow-wrap:anywhere]">{r.value}</td>
+            <td className="px-2.5 py-1.5 text-right">
+              <CopyValue value={r.value} />
+            </td>
+          </tr>
+        </tbody>
+      </Table>
     </div>
   );
 }
