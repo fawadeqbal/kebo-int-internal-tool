@@ -6,7 +6,7 @@ import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { MoreHorizontal } from "lucide-react";
 
-import { buttonClass, cn } from "@kebo/ui";
+import { cn, Button } from "@kebo/ui";
 import { toast } from "@kebo/ui/client";
 
 import { FloatingMenu } from "@/components/common/floating";
@@ -45,7 +45,7 @@ export function RequestMore({
   const item = "flex w-full items-center rounded-md px-2.5 py-1.5 text-left text-sm hover:bg-surface-2 focus:bg-surface-2 focus:outline-none";
   return (
     <>
-      <button
+      <Button
         ref={ref}
         type="button"
         aria-haspopup="menu"
@@ -53,11 +53,13 @@ export function RequestMore({
         aria-label={`More for ${name}`}
         disabled={pending}
         // ⋯, the quiet end of a row (design "list pages" 18 Nov).
-        className={buttonClass("ghost", "icon-sm", "text-text-2")}
+        variant="ghost"
+        size="icon-sm"
+        className="text-text-2"
         onClick={() => setOpen((o) => !o)}
       >
         <MoreHorizontal aria-hidden />
-      </button>
+      </Button>
       {open && (
         <FloatingMenu anchor={() => ref.current} onClose={() => setOpen(false)} label={`${name}: request`} width={220}>
           {status !== "declined" && (

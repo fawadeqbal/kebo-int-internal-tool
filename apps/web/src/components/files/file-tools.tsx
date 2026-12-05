@@ -255,17 +255,19 @@ export function FileMenuButton({ file, set, className }: { file: OrderFile; set?
   const ref = useRef<HTMLButtonElement>(null);
   return (
     <>
-      <button
+      <Button
         ref={ref}
         type="button"
         aria-label={`More for ${file.name}`}
         aria-haspopup="menu"
         aria-expanded={open}
-        className={cn(buttonClass("ghost", "icon-xs"), className)}
+        variant="ghost"
+        size="icon-xs"
+        className={className}
         onClick={() => setOpen((o) => !o)}
       >
         <MoreHorizontal aria-hidden />
-      </button>
+      </Button>
       {open && <FileMenu file={file} set={set} anchor={() => ref.current} onClose={() => setOpen(false)} />}
     </>
   );
@@ -333,14 +335,15 @@ export function FileChip({
         <span className="truncate">{full.name}</span>
       </button>
       <span className="hidden items-center sm:inline-flex">
-        <button
+        <Button
           type="button"
-          className={buttonClass("ghost", "icon-sm")}
+          variant="ghost"
+          size="icon-sm"
           aria-label={`View ${full.name}`}
           onClick={() => tools.view(full, set)}
         >
           <Eye aria-hidden />
-        </button>
+        </Button>
         <a href={full.href} download className={buttonClass("ghost", "icon-sm")} aria-label={`Download ${full.name}`}>
           <Download aria-hidden />
         </a>
