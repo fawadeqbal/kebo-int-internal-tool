@@ -9,7 +9,7 @@ import { BANK_PAPERS, paperDone, type FlowStep, type PaperKind } from "@kebo/sha
 import { Badge, Button, buttonClass, Card, CardHeader, cn, capsClass } from "@kebo/ui";
 import { toast } from "@kebo/ui/client";
 import { useConfirm } from "@/components/common/dialog";
-import { FloatingMenu } from "@/components/common/floating";
+import { FloatingMenu, MenuItem, MenuSeparator, menuItemClass } from "@/components/common/floating";
 import type { ActionState } from "@/lib/actions";
 import type { PaperRow } from "@/lib/types-papers";
 import { downloadHref, FileChip, uploadToOrder, useFileTools } from "@/components/files/file-tools";
@@ -261,16 +261,17 @@ export function PapersTable({
             )}
             {canMake && makeable.length > 0 && (
               <>
-                <button
+                <Button
                   ref={makeRef}
                   type="button"
-                  className={buttonClass("ghost", "xs")}
+                  variant="ghost"
+                  size="xs"
                   aria-haspopup="menu"
                   aria-expanded={makeMenu}
                   onClick={() => setMakeMenu((o) => !o)}
                 >
                   <Plus aria-hidden /> Make a document
-                </button>
+                </Button>
                 {makeMenu && (
                   <FloatingMenu anchor={() => makeRef.current} onClose={() => setMakeMenu(false)} label="Make a document" width={260}>
                     {makeable.map((r) => (
@@ -278,7 +279,7 @@ export function PapersTable({
                         key={r.key}
                         role="menuitem"
                         href={windowOf(orderId, r)}
-                        className="flex w-full items-center justify-between gap-3 rounded-md px-2.5 py-1.5 text-sm hover:bg-surface-2 focus:bg-surface-2 focus:outline-none"
+                        className={cn(menuItemClass, "justify-between gap-3")}
                       >
                         <span className="truncate">{r.label}</span>
                         <span className="text-xs text-muted">{r.stateLabel.toLowerCase()}</span>
@@ -479,23 +480,18 @@ export function PaperMenu({
   const record = (mode: "upload" | "elsewhere") => (onRecord ? onRecord(mode) : router.push(papersHref));
 
   const item = (label: string, on: () => void, hint?: string, danger?: boolean) => (
-    <button
-      type="button"
-      role="menuitem"
-      className={cn(
-        "flex w-full items-center justify-between gap-3 rounded-md px-2.5 py-1.5 text-left text-sm hover:bg-surface-2 focus:bg-surface-2 focus:outline-none",
-        danger && "text-bad",
-      )}
+    <MenuItem
+      hint={hint}
+      danger={danger}
       onClick={() => {
         setMenu(false);
         on();
       }}
     >
-      <span>{label}</span>
-      {hint && <span className="text-xs text-muted">{hint}</span>}
-    </button>
+      {label}
+    </MenuItem>
   );
-  const sep = <span role="separator" className="my-1 block h-px bg-line" />;
+  const sep = <MenuSeparator />;
   const finalApp = r.source === "app" && r.state === "ready" && r.makeable && !r.draft && r.version !== null;
   const sendScan = (f: File | undefined) =>
     f &&
@@ -513,17 +509,18 @@ export function PaperMenu({
   return (
     <>
       {busy && <span className="text-xs text-muted">…</span>}
-      <button
+      <Button
         ref={more}
         type="button"
         aria-label={`More for ${r.label}`}
         aria-haspopup="menu"
         aria-expanded={menu}
-        className={buttonClass("ghost", size)}
+        variant="ghost"
+        size={size}
         onClick={() => setMenu((m) => !m)}
       >
         <MoreHorizontal aria-hidden />
-      </button>
+      </Button>
       {menu && (
         <FloatingMenu anchor={() => more.current} onClose={() => setMenu(false)} label={r.label} width={260}>
           {leading}

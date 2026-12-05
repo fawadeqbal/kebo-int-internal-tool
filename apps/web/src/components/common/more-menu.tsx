@@ -8,7 +8,7 @@ import { toast } from "@kebo/ui/client";
 import type { ActionState } from "@/lib/actions";
 import { ConfirmDialog } from "./dialog";
 import { ShareNow, type ShareProps } from "@/components/send/send";
-import { FloatingMenu, useIsPhone } from "./floating";
+import { FloatingMenu, MenuItem, MenuSeparator, menuItemClass, useIsPhone } from "./floating";
 import { useOpenPanel } from "./panel";
 import { useOpenHere } from "@/components/files/viewer";
 
@@ -28,9 +28,6 @@ export type MenuEntry =
   /** Share… (WhatsApp, WeChat…): the app's Share, opened at ⋯ (design "Email and Share", 26 Nov). */
   | { label: string; share: ShareProps }
   | { separator: true };
-
-const itemClass =
-  "flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-sm text-text hover:bg-surface-2 focus-visible:bg-surface-2 focus-visible:outline-offset-[-2px]";
 
 /**
  * ⋯ and its menu: everything a page or a row can do other than its one main
@@ -126,14 +123,14 @@ export function MoreMenu({
         <FloatingMenu anchor={() => button.current} onClose={() => setOpen(false)} label={label} width={220}>
           {entries.map((e, i) =>
             "separator" in e ? (
-              <span key={`sep-${i}`} role="separator" className="my-1 block h-px bg-line" />
+              <MenuSeparator key={`sep-${i}`} />
             ) : "href" in e && e.download ? (
               <a
                 key={e.label}
                 role="menuitem"
                 href={e.href}
                 download
-                className={itemClass}
+                className={menuItemClass}
                 onClick={() => {
                   button.current?.focus({ preventScroll: true });
                   setOpen(false);
@@ -142,15 +139,9 @@ export function MoreMenu({
                 {e.label}
               </a>
             ) : (
-              <button
-                key={e.label}
-                type="button"
-                role="menuitem"
-                onClick={() => run(e)}
-                className={cn(itemClass, "danger" in e && e.danger && "text-bad hover:bg-bad-soft focus-visible:bg-bad-soft")}
-              >
+              <MenuItem key={e.label} onClick={() => run(e)} danger={"danger" in e && e.danger}>
                 {e.label}
-              </button>
+              </MenuItem>
             ),
           )}
         </FloatingMenu>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ComponentProps, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Button, cn, Grip, Scrim } from "@kebo/ui";
 
@@ -100,6 +100,47 @@ const emptyNote = (
     {EMPTY}
   </p>
 );
+/** One line of a menu (⋯, Make a document, Assign to…): its look, for a link that is an item (an <a role="menuitem">). */
+export const menuItemClass =
+  "flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-sm text-text hover:bg-surface-2 focus-visible:bg-surface-2 focus-visible:outline-offset-[-2px]";
+/** An item that removes: red, last in its menu, after a line. */
+export const menuItemDanger = "text-bad hover:bg-bad-soft focus-visible:bg-bad-soft";
+
+/**
+ * One line of a menu that does something: its words on one line, and an optional hint on its right in grey (a
+ * count, "as printed"; two lines at most); `danger` for a removal. On a phone the menu's sheet makes it a large row.
+ */
+export function MenuItem({
+  hint,
+  danger,
+  className,
+  children,
+  ...props
+}: ComponentProps<"button"> & { hint?: ReactNode; danger?: boolean }) {
+  return (
+    <button
+      type="button"
+      role="menuitem"
+      className={cn(menuItemClass, hint != null && "justify-between gap-3", danger && menuItemDanger, className)}
+      {...props}
+    >
+      {hint != null ? (
+        <>
+          <span className="shrink-0">{children}</span>
+          <span className="line-clamp-2 min-w-0 text-right text-xs text-muted">{hint}</span>
+        </>
+      ) : (
+        children
+      )}
+    </button>
+  );
+}
+
+/** The line between a menu's groups. */
+export function MenuSeparator() {
+  return <span role="separator" className="my-1 block h-px bg-line" />;
+}
+
 /** The note hides itself as soon as the menu has an item. */
 const HIDE_EMPTY = "[&:has([role=menuitem])>[data-menu-empty]]:hidden [&:has([role=menuitemradio])>[data-menu-empty]]:hidden";
 /** The items of a menu: actions, or choices (a filter's). */

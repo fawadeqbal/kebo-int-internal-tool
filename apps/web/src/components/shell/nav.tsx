@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useState, type ReactNode } from "react";
 import { Bell, Building2, Inbox, LayoutDashboard, Menu as MenuIcon, PanelLeftClose, PanelLeftOpen, Plus, type LucideIcon } from "lucide-react";
-import { buttonClass, cn, RULES, CountDot } from "@kebo/ui";
+import { buttonClass, cn, RULES, CountDot, Button } from "@kebo/ui";
 import { NavMemoryKeeper } from "@kebo/ui/client";
 import { FOLD_COOKIE, HOME_HREF, moduleOf, OPEN_COOKIE, type ModuleKey, type NavModule } from "@/lib/nav";
 import { PRODUCT_NAME } from "@/lib/product";
@@ -108,9 +108,9 @@ export function AppShell({
   };
   /** The button beside the logo: it opens a menu shown as the strip, and folds one shown open. */
   const foldButton = (shownFolded: boolean, className: string) => (
-    <button type="button" className={cn(buttonClass("ghost", "icon"), className)} onClick={() => choose(!shownFolded)} aria-label={shownFolded ? "Open the menu" : "Fold the menu"} aria-pressed={shownFolded}>
+    <Button type="button" variant="ghost" size="icon" className={className} onClick={() => choose(!shownFolded)} aria-label={shownFolded ? "Open the menu" : "Fold the menu"} aria-pressed={shownFolded}>
       {shownFolded ? <PanelLeftOpen aria-hidden /> : <PanelLeftClose aria-hidden />}
-    </button>
+    </Button>
   );
 
   const tab = (href: string, label: string, Icon: LucideIcon, badge?: number) => {
@@ -171,18 +171,18 @@ export function AppShell({
         {/* On a phone a record's own top bar (← and its name) takes this one's place (globals.css). */}
         <header data-shell-top="" className="no-print sticky top-0 z-30 border-b border-line bg-surface">
           <div className={cn(RULES.page.width, RULES.page.sides, "flex h-14 items-center gap-2 md:pl-3")}>
-            <button type="button" className={cn(buttonClass("ghost", "icon"), "-ml-2 md:hidden")} onClick={() => setDrawer(true)} aria-label="Open menu" aria-expanded={drawer}>
+            <Button type="button" variant="ghost" size="icon" className="-ml-2 md:hidden" onClick={() => setDrawer(true)} aria-label="Open menu" aria-expanded={drawer}>
               <MenuIcon aria-hidden />
-            </button>
+            </Button>
             {/* On a phone a top page's own name takes this one's place (PageHeader's data-page-title, globals.css). */}
             <Link data-shell-logo="" href={HOME_HREF} className="flex min-w-0 shrink-0 items-center gap-2.5 rounded-lg md:hidden" aria-label={`${PRODUCT_NAME}, ${companyName}, home`}>
               <Logo companyName={companyName} logo={logo} size={32} />
               <span className="text-lead font-bold tracking-tight text-text max-[380px]:hidden">{PRODUCT_NAME}</span>
             </Link>
             {/* Under 1280 px the menu is the strip: the button opens the whole menu over the page. */}
-            <button type="button" className={cn(buttonClass("ghost", "icon"), "hidden md:inline-flex xl:hidden")} onClick={() => setDrawer(true)} aria-label="Open the menu" aria-expanded={drawer}>
+            <Button type="button" variant="ghost" size="icon" className="hidden md:inline-flex xl:hidden" onClick={() => setDrawer(true)} aria-label="Open the menu" aria-expanded={drawer}>
               <PanelLeftOpen aria-hidden />
-            </button>
+            </Button>
             {auto ? (
               <>
                 {foldButton(true, "hidden xl:max-[1439.98px]:inline-flex")}
