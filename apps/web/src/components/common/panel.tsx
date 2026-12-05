@@ -4,7 +4,7 @@ import { lockScroll } from "@/lib/scroll-lock";
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { buttonClass, cn, RULES, type ButtonSize, type ButtonVariant, Button } from "@kebo/ui";
+import { buttonClass, cn, RULES, type ButtonSize, type ButtonVariant, Button, Scrim } from "@kebo/ui";
 import { useChanges, watchChanges } from "./changes";
 import { useFormNotice } from "./form-notice";
 import { focusables, ThrowAwayConfirm, useBackGuard, useFocusTrap, useMounted, WINDOW_BOX, WINDOW_LAYER, WindowHead, type LostInfo } from "./dialog";
@@ -154,7 +154,7 @@ export function SidePanel({
   return createPortal(
     <div className={cn(WINDOW_LAYER, "z-[80]")}>
       {/* The dim page behind it: a click closes (the keyboard has Escape and ✕). */}
-      <div aria-hidden className="absolute inset-0 animate-in bg-black/40" onClick={() => request()} />
+      <Scrim onClick={() => request()} />
       <div
         ref={box}
         role="dialog"

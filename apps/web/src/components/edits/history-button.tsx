@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { Clock, X } from "lucide-react";
 import type { CSSProperties } from "react";
-import { Button, cn, linkClass, subTitleClass } from "@kebo/ui";
+import { Button, cn, linkClass, subTitleClass, Scrim } from "@kebo/ui";
 import { ChangeText } from "@/components/common/change-words";
 
 /** One change in a box's or a line's history: what changed (a line each), why, who and when. */
@@ -62,7 +62,7 @@ export function HistoryButton({ title, entries, allHref }: { title: string; entr
       {open &&
         createPortal(
           <>
-            <div aria-hidden className="fixed inset-0 z-[90] bg-black/40 sm:hidden" onClick={() => setOpen(false)} />
+            <Scrim className="fixed z-[90] sm:hidden" onClick={() => setOpen(false)} />
             <div
               ref={pop}
               id={`${id}-pop`}
