@@ -654,9 +654,17 @@ export const tableClass = "w-full border-collapse text-md max-sm:[&_tbody_td:fir
 
 /**
  * `box`: the box around it, which scrolls sideways (a border, a width it hides at). `label`: what it holds; the box
- * then takes the keyboard only while there is more to scroll to (Scroll's label), instead of always.
+ * then takes the keyboard only while there is more to scroll to (Scroll's label), instead of always. `pagePart={false}`:
+ * a small table inside a card or a window (the domain record, a ledger entry), not one of the page's parts that its
+ * loading shape draws (lib/page-shapes.ts).
  */
-export function Table({ className, box, label, ...props }: ComponentProps<"table"> & { box?: string; label?: string }) {
+export function Table({
+  className,
+  box,
+  label,
+  pagePart = true,
+  ...props
+}: ComponentProps<"table"> & { box?: string; label?: string; pagePart?: boolean }) {
   return (
     // Focusable so a keyboard can scroll a wide table sideways; the edge with more fades on a phone.
     // On a phone, a table whose columns do not fit becomes one card per row (stack).
@@ -666,7 +674,7 @@ export function Table({ className, box, label, ...props }: ComponentProps<"table
       fade
       stack
       label={label}
-      data-part="table"
+      data-part={pagePart ? "table" : undefined}
       className={cn("w-full focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none", box)}
       tabIndex={label ? undefined : 0}
     >

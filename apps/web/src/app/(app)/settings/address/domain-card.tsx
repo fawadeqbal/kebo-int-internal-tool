@@ -28,7 +28,7 @@ function Record({ view }: { view: DomainView }) {
   return (
     <div className="flex flex-col gap-2">
       <p className="text-md font-semibold">Add this record where {r.zone} is managed</p>
-      <Table box="rounded-lg border border-line" label="The record to add" className="min-w-[420px] text-left">
+      <Table box="rounded-lg border border-line" label="The record to add" pagePart={false} className="min-w-[420px] text-left">
         <THead>
           <tr>
             <Th>Type</Th>

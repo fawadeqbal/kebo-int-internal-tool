@@ -102,6 +102,7 @@ export function EntryBody({ e, main, back }: { e: LedgerEntry; main: string; bac
         box="rounded-lg border border-line"
         className="text-sm"
         label={`Entry ${e.entryNo}: both sides`}
+        pagePart={false}
         aria-label={`Entry ${e.entryNo}: both sides`}
       >
         <THead>
