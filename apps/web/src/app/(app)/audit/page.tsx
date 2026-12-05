@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { can, STORED } from "@kebo/shared";
-import { Badge, buildHref, ButtonLink, Card, cn, DataRow, Scroll, EmptyState, LinkTabs, PageHeader, Pager, PhoneList, PhoneRow, Td, Th, THead, toPage, toPageSize, Tr, linkClass, Stack } from "@kebo/ui";
+import { Badge, buildHref, ButtonLink, Card, cn, DataRow, Table, EmptyState, LinkTabs, PageHeader, Pager, PhoneList, PhoneRow, Td, Th, THead, toPage, toPageSize, Tr, linkClass, Stack } from "@kebo/ui";
 import { DataTable } from "@/components/common/data-table";
 import { FilterCard } from "@/components/common/filter-card";
 import { RowMenu, type MenuEntry } from "@/components/common/more-menu";
@@ -99,26 +99,24 @@ function Changes({ r }: { r: AuditRow }) {
         <span className="hidden group-open:inline">{diff.changed ? "Hide changes" : "Hide values"}</span>
       </summary>
       {!diff.changed && <p className="mt-1.5 text-xs text-text-2">None of these fields changed{r.entityType === "customer" ? " (only contacts were edited)" : ""}.</p>}
-      <Scroll axis="x" size="lg" fade stack label="What changed" className="mt-2 rounded-lg border border-line">
-        <table className="w-full text-xs">
-          <thead className="bg-surface-2/60 text-text-2">
-            <tr>
-              <th className="px-3 py-1.5 text-left font-medium">Field</th>
-              <th className="px-3 py-1.5 text-left font-medium">Before</th>
-              <th className="px-3 py-1.5 text-left font-medium">After</th>
+      <Table box="mt-2 rounded-lg border border-line" label="What changed" className="text-xs">
+        <thead className="bg-surface-2/60 text-text-2">
+          <tr>
+            <th className="px-3 py-1.5 text-left font-medium">Field</th>
+            <th className="px-3 py-1.5 text-left font-medium">Before</th>
+            <th className="px-3 py-1.5 text-left font-medium">After</th>
+          </tr>
+        </thead>
+        <tbody>
+          {diff.rows.map((c) => (
+            <tr key={c.key} className="border-t border-line align-top">
+              <td className="px-3 py-1.5 whitespace-nowrap text-text-2">{c.key.startsWith("#") ? "Changed" : fieldLabel(c.key)}</td>
+              <td className={cn("max-w-72 px-3 py-1.5 break-words", diff.changed ? "text-bad line-through decoration-bad/40" : "text-text-2")}>{c.key.startsWith("#") ? "" : valueText(c.from)}</td>
+              <td className={cn("max-w-72 px-3 py-1.5 break-words", diff.changed ? "text-ok" : "text-text-2")}>{c.key.startsWith("#") ? readableHistory(String(c.to)) : valueText(c.to)}</td>
             </tr>
-          </thead>
-          <tbody>
-            {diff.rows.map((c) => (
-              <tr key={c.key} className="border-t border-line align-top">
-                <td className="px-3 py-1.5 whitespace-nowrap text-text-2">{c.key.startsWith("#") ? "Changed" : fieldLabel(c.key)}</td>
-                <td className={cn("max-w-72 px-3 py-1.5 break-words", diff.changed ? "text-bad line-through decoration-bad/40" : "text-text-2")}>{c.key.startsWith("#") ? "" : valueText(c.from)}</td>
-                <td className={cn("max-w-72 px-3 py-1.5 break-words", diff.changed ? "text-ok" : "text-text-2")}>{c.key.startsWith("#") ? readableHistory(String(c.to)) : valueText(c.to)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </Scroll>
+          ))}
+        </tbody>
+      </Table>
     </details>
   );
 }

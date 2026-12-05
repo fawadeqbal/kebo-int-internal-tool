@@ -2,7 +2,7 @@
 
 import { SegmentedChoice } from "@kebo/ui/client";
 import { useState, type ReactNode } from "react";
-import { Card, CardHeader, cn, Scroll } from "@kebo/ui";
+import { Card, CardHeader, cn, Table } from "@kebo/ui";
 
 export interface ChartTable {
   columns: string[];
@@ -64,42 +64,40 @@ export function ChartCard({
 function FiguresTable({ table }: { table: ChartTable }) {
   const text = new Set([0, ...(table.textColumns ?? [])]);
   return (
-    <Scroll axis="x" fade stack label="Figures">
-      <table className="w-full border-collapse text-sm">
-        <thead>
-          <tr>
-            {table.columns.map((c, i) => (
-              <th
-                key={c}
-                scope="col"
+    <Table label="Figures" className="text-sm">
+      <thead>
+        <tr>
+          {table.columns.map((c, i) => (
+            <th
+              key={c}
+              scope="col"
+              className={cn(
+                "h-9 border-b border-line px-3 text-xs font-medium whitespace-nowrap text-muted first:pl-0 last:pr-0",
+                text.has(i) ? "text-left" : "text-right",
+              )}
+            >
+              {c}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {table.rows.map((r, n) => (
+          <tr key={n} className="last:[&>td]:border-b-0">
+            {r.map((v, i) => (
+              <td
+                key={i}
                 className={cn(
-                  "h-9 border-b border-line px-3 text-xs font-medium whitespace-nowrap text-muted first:pl-0 last:pr-0",
-                  text.has(i) ? "text-left" : "text-right",
+                  "h-10 border-b border-line px-3 whitespace-nowrap first:pl-0 last:pr-0",
+                  text.has(i) ? "text-left" : "text-right tabular",
                 )}
               >
-                {c}
-              </th>
+                {v}
+              </td>
             ))}
           </tr>
-        </thead>
-        <tbody>
-          {table.rows.map((r, n) => (
-            <tr key={n} className="last:[&>td]:border-b-0">
-              {r.map((v, i) => (
-                <td
-                  key={i}
-                  className={cn(
-                    "h-10 border-b border-line px-3 whitespace-nowrap first:pl-0 last:pr-0",
-                    text.has(i) ? "text-left" : "text-right tabular",
-                  )}
-                >
-                  {v}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </Scroll>
+        ))}
+      </tbody>
+    </Table>
   );
 }
