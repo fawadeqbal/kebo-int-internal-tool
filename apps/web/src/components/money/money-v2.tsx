@@ -229,7 +229,7 @@ export function ReceivedFields({
             <p className="text-sm font-semibold">
               Counts as {fmt(a.countsMinor, currency)} · goes to
             </p>
-            <Table label="Where the payment goes" className="min-w-[22rem] text-sm">
+            <Table label="Where the payment goes" pagePart={false} className="min-w-[22rem] text-sm">
               <thead>
                 <tr className="text-left text-xs text-text-2">
                   <th scope="col" className="py-1.5 pr-2 font-medium">Order</th>
@@ -478,7 +478,7 @@ function ReceiptFields({
             {order.length === 0 ? (
               <EmptyLine>No open {currency} orders: it all becomes {customer}&apos;s credit.</EmptyLine>
             ) : (
-              <Table label="Where the payment goes" className="min-w-[22rem] text-sm">
+              <Table label="Where the payment goes" pagePart={false} className="min-w-[22rem] text-sm">
                 <thead>
                   <tr className="text-left text-xs text-text-2">
                     <th scope="col" className="py-1.5 pr-2 font-medium">Order</th>

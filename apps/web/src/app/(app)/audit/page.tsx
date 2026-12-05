@@ -99,7 +99,7 @@ function Changes({ r }: { r: AuditRow }) {
         <span className="hidden group-open:inline">{diff.changed ? "Hide changes" : "Hide values"}</span>
       </summary>
       {!diff.changed && <p className="mt-1.5 text-xs text-text-2">None of these fields changed{r.entityType === "customer" ? " (only contacts were edited)" : ""}.</p>}
-      <Table box="mt-2 rounded-lg border border-line" label="What changed" className="text-xs">
+      <Table box="mt-2 rounded-lg border border-line" label="What changed" pagePart={false} className="text-xs">
         <thead className="bg-surface-2/60 text-text-2">
           <tr>
             <th className="px-3 py-1.5 text-left font-medium">Field</th>

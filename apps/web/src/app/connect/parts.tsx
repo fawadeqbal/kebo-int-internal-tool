@@ -39,7 +39,7 @@ export function CheckForm({ action, value = "", label = "Check the record" }: { 
 /** The one record, as a table to copy from. */
 export function RecordTable({ name = "the first part, e.g. staff" }: { name?: string }) {
   return (
-    <Table box="rounded-lg border border-line" label="The record to add" className="min-w-[460px] text-left">
+    <Table box="rounded-lg border border-line" label="The record to add" pagePart={false} className="min-w-[460px] text-left">
       <thead className="bg-surface-2 text-xs text-text-2">
         <tr>
           <th className="px-3.5 py-2 font-semibold">Type</th>

@@ -64,7 +64,7 @@ export function ChartCard({
 function FiguresTable({ table }: { table: ChartTable }) {
   const text = new Set([0, ...(table.textColumns ?? [])]);
   return (
-    <Table label="Figures" className="text-sm">
+    <Table label="Figures" pagePart={false} className="text-sm">
       <thead>
         <tr>
           {table.columns.map((c, i) => (
