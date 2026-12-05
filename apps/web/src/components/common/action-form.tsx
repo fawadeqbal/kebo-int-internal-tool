@@ -256,7 +256,7 @@ export function ActionForm({
           <ul className="mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5">
             {problems.map((p) => (
               <li key={p.name}>
-                <TextButton tone="bad" className="font-normal underline" onClick={() => {
+                <TextButton tone="bad" className="font-normal underline hover:opacity-80" onClick={() => {
                     // In a steps window, its step first (`reveal`), then the field.
                     const here = fieldOf(formRef.current, p.name, fieldId);
                     if (here && !here.closest(".hidden,[hidden]")) here.focus();

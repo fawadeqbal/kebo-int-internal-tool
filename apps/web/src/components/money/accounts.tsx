@@ -161,7 +161,7 @@ export function AccountSelect({
             )}
           </>
         ) : canAdd ? (
-          <TextButton tone="quiet" className="inline-flex min-h-6 items-center underline" onClick={() => setAdding(true)}>
+          <TextButton tone="quiet" className="inline-flex min-h-6 items-center font-normal underline" onClick={() => setAdding(true)}>
             Add another account
           </TextButton>
         ) : undefined

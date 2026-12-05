@@ -63,7 +63,7 @@ function ImageControl({ f, text, error }: { f: SettingField; text: string; error
         <div className="flex flex-col gap-2">
           <FileZone label={value ? `Replace the ${noun}` : `Add the ${noun}`} inputId={id} optional={false} compact one accept="image/png,image/jpeg,image/webp" hint={f.hint ?? "PNG, JPG or WebP"} onFiles={(fs) => choose(fs[0])} />
           {value && (
-            <TextButton tone="bad" className="self-start text-sm" onClick={() => setValue("")}>
+            <TextButton tone="bad" className="self-start text-sm font-normal" onClick={() => setValue("")}>
               Remove the {noun}
             </TextButton>
           )}
