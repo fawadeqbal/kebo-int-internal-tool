@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ChevronRight, Columns3, List } from "lucide-react";
 import { REQUEST_CHANNEL_LABEL } from "@kebo/shared";
-import { THead, Th, Tr, Badge, cn, EmptyLine, Notice, RULES, subTitleClass, Dash } from "@kebo/ui";
+import { THead, Th, Tr, Badge, cn, EmptyLine, Notice, RULES, subTitleClass, Dash, Table } from "@kebo/ui";
 import { requirePermission } from "@/lib/session";
 import { dayMonth, money, qty, companyToday } from "@/lib/format";
 import { dealOf, quotationOf, sourcingOf } from "@/features/deals/data";
@@ -237,80 +237,78 @@ export default async function SourcingPage({
                 </li>
               ))}
             </ul>
-            <div className="scroll-x max-md:hidden">
-              <table aria-label="Supplier offers" className="w-full border-collapse text-md">
-                <THead>
-                  <tr>
-                    <Th className={th}>Supplier</Th>
-                    <Th className={cn(th, "text-right")}>Amount</Th>
-                    <Th className={th}>Covers</Th>
-                    <Th className={th}>Lead time</Th>
-                    <Th className={th}>Incoterm</Th>
-                    <Th className={cn(th, "text-right")}>Deposit</Th>
-                    <Th className={th}>Status</Th>
-                    <Th className={th}>
-                      <span className="sr-only">Open</span>
-                    </Th>
-                  </tr>
-                </THead>
-                <tbody>
-                  {s.quotes.map((x) => {
-                    const f = offerFigures(x);
-                    const href = `/inquiries/${d.id}/offers/${x.id}`;
-                    return (
-                      <Tr key={x.id} href={href}>
-                        <td className={td}>
-                          <Link href={href} className="font-semibold text-text hover:text-primary">
-                            {x.supplier.name}
-                          </Link>
-                          <span className="block text-xs text-text-2">{offerLine(x)}</span>
-                        </td>
-                        <td className={cn(td, "text-right whitespace-nowrap tabular")}>
-                          {x.lines.length && unpriced(x) ? (
-                            <span className="font-semibold text-warn">No prices yet</span>
-                          ) : x.lines.length ? (
-                            <>
-                              <b className="block font-semibold">{money(f.withTax, x.currency)}</b>
-                              <span className="block text-xs text-text-2">{f.taxWord}</span>
-                            </>
-                          ) : (
-                            dash
-                          )}
-                        </td>
-                        <td className={cn(td, "whitespace-nowrap", !x.lines.length && "text-warn")}>
-                          {covers(x)}
-                          {x.unpriced > 0 && <span className="block text-xs text-warn">{x.unpriced} without a price</span>}
-                        </td>
-                        <td className={cn(td, "whitespace-nowrap")}>{two(f.lead)}</td>
-                        <td className={cn(td, "whitespace-nowrap")}>{two(f.basis)}</td>
-                        <td className={cn(td, "text-right tabular")}>{f.deposit ?? dash}</td>
-                        <td className={td}>{status(x)}</td>
-                        <td className={cn(td, "w-8 text-text-2")}>
-                          <ChevronRight className="size-4" aria-hidden />
-                        </td>
-                      </Tr>
-                    );
-                  })}
-                  {others.map((r) => (
-                    <Tr key={r.id} href={`/suppliers/${r.supplier.id}`}>
+            <Table box="max-md:hidden" label="Supplier offers" aria-label="Supplier offers">
+              <THead>
+                <tr>
+                  <Th className={th}>Supplier</Th>
+                  <Th className={cn(th, "text-right")}>Amount</Th>
+                  <Th className={th}>Covers</Th>
+                  <Th className={th}>Lead time</Th>
+                  <Th className={th}>Incoterm</Th>
+                  <Th className={cn(th, "text-right")}>Deposit</Th>
+                  <Th className={th}>Status</Th>
+                  <Th className={th}>
+                    <span className="sr-only">Open</span>
+                  </Th>
+                </tr>
+              </THead>
+              <tbody>
+                {s.quotes.map((x) => {
+                  const f = offerFigures(x);
+                  const href = `/inquiries/${d.id}/offers/${x.id}`;
+                  return (
+                    <Tr key={x.id} href={href}>
                       <td className={td}>
-                        <Link href={`/suppliers/${r.supplier.id}`} className="font-semibold text-text hover:text-primary">
-                          {r.supplier.name}
+                        <Link href={href} className="font-semibold text-text hover:text-primary">
+                          {x.supplier.name}
                         </Link>
-                        <span className={cn("block text-xs text-text-2", r.late && "text-bad")}>{askedLine(r)}</span>
+                        <span className="block text-xs text-text-2">{offerLine(x)}</span>
                       </td>
-                      <td className={cn(td, "text-right")}>{dash}</td>
-                      <td className={td}>{dash}</td>
-                      <td className={td}>{dash}</td>
-                      <td className={td}>{dash}</td>
-                      <td className={cn(td, "text-right")}>{dash}</td>
-                      <td className={td}>{requestStatus(r)}</td>
-                      <td className={cn(td, "w-8")}>{more(r)}</td>
+                      <td className={cn(td, "text-right whitespace-nowrap tabular")}>
+                        {x.lines.length && unpriced(x) ? (
+                          <span className="font-semibold text-warn">No prices yet</span>
+                        ) : x.lines.length ? (
+                          <>
+                            <b className="block font-semibold">{money(f.withTax, x.currency)}</b>
+                            <span className="block text-xs text-text-2">{f.taxWord}</span>
+                          </>
+                        ) : (
+                          dash
+                        )}
+                      </td>
+                      <td className={cn(td, "whitespace-nowrap", !x.lines.length && "text-warn")}>
+                        {covers(x)}
+                        {x.unpriced > 0 && <span className="block text-xs text-warn">{x.unpriced} without a price</span>}
+                      </td>
+                      <td className={cn(td, "whitespace-nowrap")}>{two(f.lead)}</td>
+                      <td className={cn(td, "whitespace-nowrap")}>{two(f.basis)}</td>
+                      <td className={cn(td, "text-right tabular")}>{f.deposit ?? dash}</td>
+                      <td className={td}>{status(x)}</td>
+                      <td className={cn(td, "w-8 text-text-2")}>
+                        <ChevronRight className="size-4" aria-hidden />
+                      </td>
                     </Tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  );
+                })}
+                {others.map((r) => (
+                  <Tr key={r.id} href={`/suppliers/${r.supplier.id}`}>
+                    <td className={td}>
+                      <Link href={`/suppliers/${r.supplier.id}`} className="font-semibold text-text hover:text-primary">
+                        {r.supplier.name}
+                      </Link>
+                      <span className={cn("block text-xs text-text-2", r.late && "text-bad")}>{askedLine(r)}</span>
+                    </td>
+                    <td className={cn(td, "text-right")}>{dash}</td>
+                    <td className={td}>{dash}</td>
+                    <td className={td}>{dash}</td>
+                    <td className={td}>{dash}</td>
+                    <td className={cn(td, "text-right")}>{dash}</td>
+                    <td className={td}>{requestStatus(r)}</td>
+                    <td className={cn(td, "w-8")}>{more(r)}</td>
+                  </Tr>
+                ))}
+              </tbody>
+            </Table>
           </>
         )}
       </TabList>
