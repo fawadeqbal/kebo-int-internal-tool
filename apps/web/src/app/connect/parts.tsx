@@ -1,6 +1,6 @@
 import { headers } from "next/headers";
 import { CONNECT_SUB, connectTarget } from "@kebo/shared";
-import { Field, Input, Scroll, Button } from "@kebo/ui";
+import { Field, Input, Table, Button } from "@kebo/ui";
 
 /** The address the record points to: connect.<BASE_DOMAIN> (or a stand-in where companies have no addresses of their own). */
 export const target = () => (process.env.BASE_DOMAIN ? connectTarget(process.env.BASE_DOMAIN) : `${CONNECT_SUB}.your-rfq-desk-address`);
@@ -39,23 +39,21 @@ export function CheckForm({ action, value = "", label = "Check the record" }: { 
 /** The one record, as a table to copy from. */
 export function RecordTable({ name = "the first part, e.g. staff" }: { name?: string }) {
   return (
-    <Scroll axis="x" size="lg" fade stack label="The record to add" className="rounded-lg border border-line">
-      <table className="w-full min-w-[460px] text-left text-md">
-        <thead className="bg-surface-2 text-xs text-text-2">
-          <tr>
-            <th className="px-3.5 py-2 font-semibold">Type</th>
-            <th className="px-3.5 py-2 font-semibold">Name (or Host)</th>
-            <th className="px-3.5 py-2 font-semibold">Value (or Points to)</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td className="px-3.5 py-2.5 font-semibold">CNAME</td>
-            <td className="px-3.5 py-2.5 font-mono">{name}</td>
-            <td className="px-3.5 py-2.5 font-mono [overflow-wrap:anywhere]">{target()}</td>
-          </tr>
-        </tbody>
-      </table>
-    </Scroll>
+    <Table box="rounded-lg border border-line" label="The record to add" pagePart={false} className="min-w-[460px] text-left">
+      <thead className="bg-surface-2 text-xs text-text-2">
+        <tr>
+          <th className="px-3.5 py-2 font-semibold">Type</th>
+          <th className="px-3.5 py-2 font-semibold">Name (or Host)</th>
+          <th className="px-3.5 py-2 font-semibold">Value (or Points to)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td className="px-3.5 py-2.5 font-semibold">CNAME</td>
+          <td className="px-3.5 py-2.5 font-mono">{name}</td>
+          <td className="px-3.5 py-2.5 font-mono [overflow-wrap:anywhere]">{target()}</td>
+        </tr>
+      </tbody>
+    </Table>
   );
 }

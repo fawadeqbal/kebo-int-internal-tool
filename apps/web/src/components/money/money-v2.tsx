@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { CheckCircle2, Circle, Info, Lock, Plus, Square } from "lucide-react";
 import { divideMinor, formatMinor, fromMinor, toMinor, type Minor } from "@kebo/money";
 import { allocateOldestFirst, PAYMENT_METHOD_LABEL, PAYMENT_METHODS, type LcCheck, type PaymentMethod } from "@kebo/shared";
-import { Button, cn, Field, Input, RULES, Select, Textarea, Notice, EmptyLine, RefCode, Scroll } from "@kebo/ui";
+import { Button, cn, Field, Input, RULES, Select, Textarea, Notice, EmptyLine, RefCode, Table } from "@kebo/ui";
 import { SubmitButton } from "@kebo/ui/client";
 import { FormButtons } from "@/components/common/route-window";
 import { ActionForm } from "@/components/common/action-form";
@@ -229,38 +229,36 @@ export function ReceivedFields({
             <p className="text-sm font-semibold">
               Counts as {fmt(a.countsMinor, currency)} · goes to
             </p>
-            <Scroll axis="x" stack>
-              <table className="w-full min-w-[22rem] border-collapse text-sm">
-                <thead>
-                  <tr className="text-left text-xs text-text-2">
-                    <th scope="col" className="py-1.5 pr-2 font-medium">Order</th>
-                    <th scope="col" className="py-1.5 pr-2 font-medium">What for</th>
-                    <th scope="col" className="py-1.5 pr-2 text-right font-medium">Still due</th>
-                    <th scope="col" className="py-1.5 text-right font-medium">This payment</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr className="border-t border-line">
-                    <td className="py-2 pr-2">
-                      <RefCode>{refNo}</RefCode>
-                    </td>
-                    <td className="py-2 pr-2">{forWhat ?? "Balance"}</td>
-                    <td className="py-2 pr-2 text-right tabular">{fmt(dueMinor, currency)}</td>
-                    <td className="py-2 text-right">
-                      <div className="ml-auto w-40">
-                        <MoneyInput aria-label={`This payment on ${refNo}`} currency={currency} className="text-right" value={part ?? fromMinor(auto)} onChange={(e) => setPart(e.target.value)} />
-                      </div>
-                    </td>
-                  </tr>
-                  <tr className="border-t border-line">
-                    <td colSpan={3} className="py-2 pr-2 text-right font-semibold">
-                      Left over
-                    </td>
-                    <td className={cn("py-2 text-right font-semibold tabular", leftMinor < 0 && "text-bad")}>{fmt(leftMinor, currency)}</td>
-                  </tr>
-                </tbody>
-              </table>
-            </Scroll>
+            <Table label="Where the payment goes" pagePart={false} className="min-w-[22rem] text-sm">
+              <thead>
+                <tr className="text-left text-xs text-text-2">
+                  <th scope="col" className="py-1.5 pr-2 font-medium">Order</th>
+                  <th scope="col" className="py-1.5 pr-2 font-medium">What for</th>
+                  <th scope="col" className="py-1.5 pr-2 text-right font-medium">Still due</th>
+                  <th scope="col" className="py-1.5 text-right font-medium">This payment</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr className="border-t border-line">
+                  <td className="py-2 pr-2">
+                    <RefCode>{refNo}</RefCode>
+                  </td>
+                  <td className="py-2 pr-2">{forWhat ?? "Balance"}</td>
+                  <td className="py-2 pr-2 text-right tabular">{fmt(dueMinor, currency)}</td>
+                  <td className="py-2 text-right">
+                    <div className="ml-auto w-40">
+                      <MoneyInput aria-label={`This payment on ${refNo}`} currency={currency} className="text-right" value={part ?? fromMinor(auto)} onChange={(e) => setPart(e.target.value)} />
+                    </div>
+                  </td>
+                </tr>
+                <tr className="border-t border-line">
+                  <td colSpan={3} className="py-2 pr-2 text-right font-semibold">
+                    Left over
+                  </td>
+                  <td className={cn("py-2 text-right font-semibold tabular", leftMinor < 0 && "text-bad")}>{fmt(leftMinor, currency)}</td>
+                </tr>
+              </tbody>
+            </Table>
             {tooMuch && <p className="text-xs text-bad">That is more than is still due on {refNo}.</p>}
             {leftMinor > 0 && (
               <p className="flex items-start gap-2 rounded-md border border-info/30 bg-info-soft px-2.5 py-2 text-xs">
@@ -480,49 +478,47 @@ function ReceiptFields({
             {order.length === 0 ? (
               <EmptyLine>No open {currency} orders: it all becomes {customer}&apos;s credit.</EmptyLine>
             ) : (
-              <Scroll axis="x" stack>
-                <table className="w-full min-w-[22rem] border-collapse text-sm">
-                  <thead>
-                    <tr className="text-left text-xs text-text-2">
-                      <th scope="col" className="py-1.5 pr-2 font-medium">Order</th>
-                      <th scope="col" className="py-1.5 pr-2 font-medium">What for</th>
-                      <th scope="col" className="py-1.5 pr-2 text-right font-medium">Due</th>
-                      <th scope="col" className="py-1.5 text-right font-medium">Takes</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {order.map((o) => (
-                      <tr key={o.id} className="border-t border-line">
-                        <td className="py-2 pr-2">
-                          <RefCode>{o.refNo}</RefCode>
-                        </td>
-                        <td className="py-2 pr-2">
-                          {o.next?.label ?? "Balance"}
-                          {o.next?.dueOn && <span className="block text-xs text-muted">due {dayMonth(o.next.dueOn)}</span>}
-                        </td>
-                        <td className="py-2 pr-2 text-right tabular">{grouped(o.due)}</td>
-                        <td className="py-2 text-right">
-                          <div className="ml-auto w-40">
-                            <MoneyInput
-                              aria-label={`${o.refNo} takes`}
-                              currency={currency}
-                              className="text-right"
-                              value={typed[o.id] ?? fromMinor(takes(o.id))}
-                              onChange={(e) => setTyped((t) => ({ ...t, [o.id]: e.target.value }))}
-                            />
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                    <tr className="border-t border-line">
-                      <td colSpan={3} className="py-2 pr-2 text-right font-semibold">
-                        Customer credit
+              <Table label="Where the payment goes" pagePart={false} className="min-w-[22rem] text-sm">
+                <thead>
+                  <tr className="text-left text-xs text-text-2">
+                    <th scope="col" className="py-1.5 pr-2 font-medium">Order</th>
+                    <th scope="col" className="py-1.5 pr-2 font-medium">What for</th>
+                    <th scope="col" className="py-1.5 pr-2 text-right font-medium">Due</th>
+                    <th scope="col" className="py-1.5 text-right font-medium">Takes</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {order.map((o) => (
+                    <tr key={o.id} className="border-t border-line">
+                      <td className="py-2 pr-2">
+                        <RefCode>{o.refNo}</RefCode>
                       </td>
-                      <td className={cn("py-2 text-right font-semibold tabular", leftMinor < 0 && "text-bad")}>{grouped(fromMinor(leftMinor))}</td>
+                      <td className="py-2 pr-2">
+                        {o.next?.label ?? "Balance"}
+                        {o.next?.dueOn && <span className="block text-xs text-muted">due {dayMonth(o.next.dueOn)}</span>}
+                      </td>
+                      <td className="py-2 pr-2 text-right tabular">{grouped(o.due)}</td>
+                      <td className="py-2 text-right">
+                        <div className="ml-auto w-40">
+                          <MoneyInput
+                            aria-label={`${o.refNo} takes`}
+                            currency={currency}
+                            className="text-right"
+                            value={typed[o.id] ?? fromMinor(takes(o.id))}
+                            onChange={(e) => setTyped((t) => ({ ...t, [o.id]: e.target.value }))}
+                          />
+                        </div>
+                      </td>
                     </tr>
-                  </tbody>
-                </table>
-              </Scroll>
+                  ))}
+                  <tr className="border-t border-line">
+                    <td colSpan={3} className="py-2 pr-2 text-right font-semibold">
+                      Customer credit
+                    </td>
+                    <td className={cn("py-2 text-right font-semibold tabular", leftMinor < 0 && "text-bad")}>{grouped(fromMinor(leftMinor))}</td>
+                  </tr>
+                </tbody>
+              </Table>
             )}
             {over && <p className="text-xs text-bad">{over.refNo} takes more than it owes.</p>}
             {leftMinor > 0 && (
