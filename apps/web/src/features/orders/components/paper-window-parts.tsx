@@ -3,7 +3,7 @@
 import { useCallback, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { FileText } from "lucide-react";
-import { capsClass, linkClass } from "@kebo/ui";
+import { capsClass, TextButton } from "@kebo/ui";
 import {
   choicesOf,
   PaperStage,
@@ -182,9 +182,9 @@ export function Versions({ list, shown, onShow }: { list: { n: number; words: st
             {v.n === shown ? (
               <span className="text-xs font-semibold text-ok">Showing</span>
             ) : (
-              <button type="button" className={linkClass} onClick={() => onShow(v.n)}>
+              <TextButton type="button" onClick={() => onShow(v.n)}>
                 Show
-              </button>
+              </TextButton>
             )}
           </li>
         ))}

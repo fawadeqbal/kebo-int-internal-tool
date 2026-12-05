@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check, Paperclip, Upload } from "lucide-react";
 import { PAPER_STATE_TONE, paperDone, type PaperState } from "@kebo/shared";
-import { Badge, Button, buttonClass, Card, CardHeader, cn, Field, Input, Notice, EmptyLine, linkClass } from "@kebo/ui";
+import { Badge, Button, buttonClass, Card, CardHeader, cn, Field, Input, Notice, EmptyLine, TextButton } from "@kebo/ui";
 import type { ActionState } from "@/lib/actions";
 import type { PaperRow } from "@/lib/types-papers";
 import { bodyOf } from "@/lib/quiet";
@@ -213,14 +213,14 @@ export function PapersCard({
             if ("more" in r)
               return (
                 <li key={`more-${r.more}`} className={cn("py-2.5", main && "px-2")}>
-                  <button
+                  <TextButton
                     type="button"
-                    className={cn(linkClass, "text-sm")}
+                    className="text-sm"
                     onClick={() => setExpanded((e) => new Set(e).add(r.more))}
                   >
                     Show {r.hidden} earlier {r.label.toLowerCase()}
                     {r.hidden === 1 ? "" : "s"}
-                  </button>
+                  </TextButton>
                 </li>
               );
             const view = viewHref(base, r, back);
