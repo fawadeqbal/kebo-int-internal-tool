@@ -118,7 +118,7 @@ export function PersonSpendingCard({ s, year }: { s: PersonSpending; year: strin
               />
             ))}
           </PhoneList>
-          <Table box="border-t border-line max-sm:hidden" label="Spending, kind by kind">
+          <Table box="border-t border-line max-sm:hidden" label="Spending, kind by kind" pagePart={false}>
             <THead>
               <tr>
                 <Th scope="col">
