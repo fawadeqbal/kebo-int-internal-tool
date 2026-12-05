@@ -6,10 +6,10 @@ import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { MoreHorizontal } from "lucide-react";
 
-import { buttonClass, cn } from "@kebo/ui";
+import { buttonClass } from "@kebo/ui";
 import { toast } from "@kebo/ui/client";
 
-import { FloatingMenu } from "@/components/common/floating";
+import { FloatingMenu, MenuItem, MenuSeparator } from "@/components/common/floating";
 import { WhatHappens } from "@/components/common/panel";
 import type { ActionState } from "@/lib/actions";
 
@@ -42,7 +42,6 @@ export function RequestMore({
       router.refresh();
     });
   };
-  const item = "flex w-full items-center rounded-md px-2.5 py-1.5 text-left text-sm hover:bg-surface-2 focus:bg-surface-2 focus:outline-none";
   return (
     <>
       <button
@@ -61,32 +60,24 @@ export function RequestMore({
       {open && (
         <FloatingMenu anchor={() => ref.current} onClose={() => setOpen(false)} label={`${name}: request`} width={220}>
           {status !== "declined" && (
-            <button type="button" role="menuitem" className={item} onClick={run(setStatus, { status: "declined" })}>
-              They declined
-            </button>
+            <MenuItem onClick={run(setStatus, { status: "declined" })}>They declined</MenuItem>
           )}
           {status !== "no_reply" && status !== "quoted" && (
-            <button type="button" role="menuitem" className={item} onClick={run(setStatus, { status: "no_reply" })}>
-              No reply
-            </button>
+            <MenuItem onClick={run(setStatus, { status: "no_reply" })}>No reply</MenuItem>
           )}
           {(status === "declined" || status === "no_reply") && (
-            <button type="button" role="menuitem" className={item} onClick={run(setStatus, { status: "sent" })}>
-              Still waiting
-            </button>
+            <MenuItem onClick={run(setStatus, { status: "sent" })}>Still waiting</MenuItem>
           )}
-          <span role="separator" className="my-1 block h-px bg-line" />
-          <button
-            type="button"
-            role="menuitem"
-            className={cn(item, "text-bad")}
+          <MenuSeparator />
+          <MenuItem
+            danger
             onClick={() => {
               setOpen(false);
               setAsking(true);
             }}
           >
             Remove the request
-          </button>
+          </MenuItem>
         </FloatingMenu>
       )}
       {asking && (

@@ -9,7 +9,7 @@ import { BANK_PAPERS, paperDone, type FlowStep, type PaperKind } from "@kebo/sha
 import { Badge, Button, buttonClass, Card, CardHeader, cn, capsClass } from "@kebo/ui";
 import { toast } from "@kebo/ui/client";
 import { useConfirm } from "@/components/common/dialog";
-import { FloatingMenu } from "@/components/common/floating";
+import { FloatingMenu, MenuItem, MenuSeparator, menuItemClass } from "@/components/common/floating";
 import type { ActionState } from "@/lib/actions";
 import type { PaperRow } from "@/lib/types-papers";
 import { downloadHref, FileChip, uploadToOrder, useFileTools } from "@/components/files/file-tools";
@@ -278,7 +278,7 @@ export function PapersTable({
                         key={r.key}
                         role="menuitem"
                         href={windowOf(orderId, r)}
-                        className="flex w-full items-center justify-between gap-3 rounded-md px-2.5 py-1.5 text-sm hover:bg-surface-2 focus:bg-surface-2 focus:outline-none"
+                        className={cn(menuItemClass, "justify-between gap-3")}
                       >
                         <span className="truncate">{r.label}</span>
                         <span className="text-xs text-muted">{r.stateLabel.toLowerCase()}</span>
@@ -479,23 +479,18 @@ export function PaperMenu({
   const record = (mode: "upload" | "elsewhere") => (onRecord ? onRecord(mode) : router.push(papersHref));
 
   const item = (label: string, on: () => void, hint?: string, danger?: boolean) => (
-    <button
-      type="button"
-      role="menuitem"
-      className={cn(
-        "flex w-full items-center justify-between gap-3 rounded-md px-2.5 py-1.5 text-left text-sm hover:bg-surface-2 focus:bg-surface-2 focus:outline-none",
-        danger && "text-bad",
-      )}
+    <MenuItem
+      hint={hint}
+      danger={danger}
       onClick={() => {
         setMenu(false);
         on();
       }}
     >
-      <span>{label}</span>
-      {hint && <span className="text-xs text-muted">{hint}</span>}
-    </button>
+      {label}
+    </MenuItem>
   );
-  const sep = <span role="separator" className="my-1 block h-px bg-line" />;
+  const sep = <MenuSeparator />;
   const finalApp = r.source === "app" && r.state === "ready" && r.makeable && !r.draft && r.version !== null;
   const sendScan = (f: File | undefined) =>
     f &&
