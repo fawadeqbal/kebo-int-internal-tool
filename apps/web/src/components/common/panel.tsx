@@ -41,7 +41,7 @@ export function PanelCloseProvider({ value, children }: { value: (arg?: CloseArg
 export function WindowCancel({ label = "Cancel", onClick, disabled, className }: { label?: string; onClick?: () => void; disabled?: boolean; className?: string }) {
   const close = useClosePanel();
   return (
-    <Button type="button" data-window-cancel="" disabled={disabled} onClick={onClick ?? (() => close())} variant="secondary" size="md" className={className}>
+    <Button type="button" data-window-cancel="" disabled={disabled} onClick={onClick ?? (() => close())} className={className}>
       {label}
     </Button>
   );

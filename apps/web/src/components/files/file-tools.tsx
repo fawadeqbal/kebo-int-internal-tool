@@ -261,7 +261,9 @@ export function FileMenuButton({ file, set, className }: { file: OrderFile; set?
         aria-label={`More for ${file.name}`}
         aria-haspopup="menu"
         aria-expanded={open}
-        variant="ghost" size="icon-xs" className={className}
+        variant="ghost"
+        size="icon-xs"
+        className={className}
         onClick={() => setOpen((o) => !o)}
       >
         <MoreHorizontal aria-hidden />
@@ -335,7 +337,8 @@ export function FileChip({
       <span className="hidden items-center sm:inline-flex">
         <Button
           type="button"
-          variant="ghost" size="icon-sm"
+          variant="ghost"
+          size="icon-sm"
           aria-label={`View ${full.name}`}
           onClick={() => tools.view(full, set)}
         >

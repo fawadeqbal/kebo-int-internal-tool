@@ -264,7 +264,8 @@ export function PapersTable({
                 <Button
                   ref={makeRef}
                   type="button"
-                  variant="ghost" size="xs"
+                  variant="ghost"
+                  size="xs"
                   aria-haspopup="menu"
                   aria-expanded={makeMenu}
                   onClick={() => setMakeMenu((o) => !o)}
@@ -519,7 +520,8 @@ export function PaperMenu({
         aria-label={`More for ${r.label}`}
         aria-haspopup="menu"
         aria-expanded={menu}
-        variant="ghost" size={size}
+        variant="ghost"
+        size={size}
         onClick={() => setMenu((m) => !m)}
       >
         <MoreHorizontal aria-hidden />

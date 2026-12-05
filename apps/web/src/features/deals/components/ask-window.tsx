@@ -53,7 +53,9 @@ export function RequestMore({
         aria-label={`More for ${name}`}
         disabled={pending}
         // ⋯, the quiet end of a row (design "list pages" 18 Nov).
-        variant="ghost" size="icon-sm" className="text-text-2"
+        variant="ghost"
+        size="icon-sm"
+        className="text-text-2"
         onClick={() => setOpen((o) => !o)}
       >
         <MoreHorizontal aria-hidden />

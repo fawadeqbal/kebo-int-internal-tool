@@ -147,7 +147,8 @@ export default async function CompanyPage({ params, searchParams }: { params: Pr
             <form action={openCompanyAction.bind(null, id)}>
               <Button
                 type="submit"
-                variant="primary" size="sm"
+                variant="primary"
+                size="sm"
                 disabled={off}
                 aria-describedby={off ? "open-reason" : undefined}
                 title={off ? "Switch it on to open it" : "Work inside the company (it is logged)"}
