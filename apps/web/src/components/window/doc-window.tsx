@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 import { Badge, Button, buttonClass, capsClass, cn, Grip, Scrim } from "@kebo/ui";
 import { SegmentedChoice } from "@kebo/ui/client";
-import { FloatingMenu, useIsPhone } from "@/components/common/floating";
+import { FloatingMenu, MenuItem, MenuSeparator, useIsPhone } from "@/components/common/floating";
 import { useFocusTrap, useMounted } from "@/components/common/dialog";
 import { lockScroll } from "@/lib/scroll-lock";
 import type { PaperChoice } from "@/components/print/copies";
@@ -314,18 +314,19 @@ export function DocWindow(p: DocWindowProps) {
               close={() => setMore(false)}
             />
           )}
-          {phone && moreItems.length > 0 && <span role="separator" className="my-1 block h-px bg-line" />}
+          {phone && moreItems.length > 0 && <MenuSeparator />}
           {moreItems.map((x) => (
-            <MenuRow
+            <MenuItem
               key={x.label}
-              label={x.label}
-              hint={x.hint}
+              note={x.hint || undefined}
               danger={x.danger}
               onClick={() => {
                 setMore(false);
                 x.onClick();
               }}
-            />
+            >
+              {x.label}
+            </MenuItem>
           ))}
         </FloatingMenu>
       )}
@@ -514,26 +515,6 @@ function Zoom({ zoom }: { zoom: NonNullable<ViewBarProps["zoom"]> }) {
   );
 }
 
-function MenuRow({ label, hint, onClick, danger, children }: { label: string; hint?: string; onClick: () => void; danger?: boolean; children?: ReactNode }) {
-  return (
-    <button
-      type="button"
-      role="menuitem"
-      onClick={onClick}
-      className={cn(
-        "flex min-h-10 w-full items-center gap-2.5 rounded-md px-3 py-1.5 text-left text-md hover:bg-surface-2 focus:bg-surface-2 focus:outline-none",
-        danger && "text-bad",
-      )}
-    >
-      {children}
-      <span className="min-w-0 flex-1">
-        <span className="block truncate">{label}</span>
-        {hint && <span className="block text-xs text-muted">{hint}</span>}
-      </span>
-    </button>
-  );
-}
-
 /** ⋯ on a phone: how you see it, Download and Print, then the others of the set; the rare things follow. */
 function PhoneMore({
   choices,
@@ -560,7 +541,7 @@ function PhoneMore({
     <>
       {choices.map((c) => (
         <div key={c.label} role="group" aria-label={c.label} className="flex flex-col pb-1">
-          <p className={cn(capsClass, "px-3 pt-2 pb-1")}>{c.label}</p>
+          <p className={cn(capsClass, "px-2.5 pt-2 pb-1")}>{c.label}</p>
           {c.options.map((o) => (
             <button
               key={o.value}
@@ -568,7 +549,7 @@ function PhoneMore({
               role="menuitemradio"
               aria-checked={o.value === c.value}
               onClick={run(() => c.pick(o.value))}
-              className="flex min-h-10 w-full items-center justify-between gap-3 rounded-md px-3 text-left text-md hover:bg-surface-2 focus:bg-surface-2 focus:outline-none aria-checked:font-semibold"
+              className="flex min-h-10 w-full items-center justify-between gap-3 rounded-md px-2.5 text-left text-md hover:bg-surface-2 focus-visible:bg-surface-2 focus-visible:outline-offset-[-2px] aria-checked:font-semibold"
             >
               {o.word}
               {o.value === c.value && <Check className="size-4 text-primary" aria-hidden />}
@@ -576,25 +557,25 @@ function PhoneMore({
           ))}
         </div>
       ))}
-      {choices.length > 0 && <span role="separator" className="my-1 block h-px bg-line" />}
+      {choices.length > 0 && <MenuSeparator />}
       {download && (
-        <MenuRow label={download.word} onClick={run(() => saveHref(download.href, download.name))}>
-          <Download className="size-4 shrink-0 text-text-2" aria-hidden />
-        </MenuRow>
+        <MenuItem icon={<Download aria-hidden />} onClick={run(() => saveHref(download.href, download.name))}>
+          {download.word}
+        </MenuItem>
       )}
       {onPrint && (
-        <MenuRow label="Print" onClick={run(onPrint)}>
-          <Printer className="size-4 shrink-0 text-text-2" aria-hidden />
-        </MenuRow>
+        <MenuItem icon={<Printer aria-hidden />} onClick={run(onPrint)}>
+          Print
+        </MenuItem>
       )}
       {items.length > 1 && (
         <>
-          <span role="separator" className="my-1 block h-px bg-line" />
-          <p className={cn(capsClass, "px-3 pt-2 pb-1")}>{itemsLabel ?? "The others here"}</p>
+          <MenuSeparator />
+          <p className={cn(capsClass, "px-2.5 pt-2 pb-1")}>{itemsLabel ?? "The others here"}</p>
           {items.map((x, i) => (
-            <MenuRow key={x.key} label={i === at ? `${x.name} · showing` : x.name} onClick={run(i === at ? () => {} : x.go)}>
-              <DocMark state={x.state} />
-            </MenuRow>
+            <MenuItem key={x.key} icon={<DocMark state={x.state} />} onClick={run(i === at ? () => {} : x.go)}>
+              <span className="min-w-0 truncate">{i === at ? `${x.name} · showing` : x.name}</span>
+            </MenuItem>
           ))}
         </>
       )}

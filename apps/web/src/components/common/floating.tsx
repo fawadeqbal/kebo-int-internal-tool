@@ -107,16 +107,40 @@ export const menuItemClass =
 export const menuItemDanger = "text-bad hover:bg-bad-soft focus-visible:bg-bad-soft";
 
 /**
- * One line of a menu that does something: its words on one line, and an optional hint on its right in grey (a
- * count, "as printed"; two lines at most); `danger` for a removal. On a phone the menu's sheet makes it a large row.
+ * What a menu line shows: an icon (or a mark) before its words, and a grey note under them ("To +92…", "For the
+ * team"). Inside MenuItem, and inside an <a role="menuitem" className={menuItemClass}> for a line that is a link.
+ * A bare icon (an <svg>) is drawn 16px; anything else keeps its own size.
+ */
+export function MenuLine({ icon, note, children }: { icon?: ReactNode; note?: ReactNode; children: ReactNode }) {
+  return (
+    <>
+      {icon != null && <span className="grid shrink-0 place-items-center text-text-2 [&>svg]:size-4">{icon}</span>}
+      {note != null ? (
+        <span className="min-w-0 flex-1">
+          <span className="block">{children}</span>
+          <span className="block text-xs text-muted">{note}</span>
+        </span>
+      ) : (
+        children
+      )}
+    </>
+  );
+}
+
+/**
+ * One line of a menu that does something: its words on one line, and either an optional hint on its right in grey
+ * (a count, "as printed"; two lines at most) or an icon before them and a note under them (MenuLine); `danger`
+ * for a removal. On a phone the menu's sheet makes it a large row.
  */
 export function MenuItem({
   hint,
+  icon,
+  note,
   danger,
   className,
   children,
   ...props
-}: ComponentProps<"button"> & { hint?: ReactNode; danger?: boolean }) {
+}: ComponentProps<"button"> & { hint?: ReactNode; icon?: ReactNode; note?: ReactNode; danger?: boolean }) {
   return (
     <button
       type="button"
@@ -130,15 +154,17 @@ export function MenuItem({
           <span className="line-clamp-2 min-w-0 text-right text-xs text-muted">{hint}</span>
         </>
       ) : (
-        children
+        <MenuLine icon={icon} note={note}>
+          {children}
+        </MenuLine>
       )}
     </button>
   );
 }
 
 /** The line between a menu's groups. */
-export function MenuSeparator() {
-  return <span role="separator" className="my-1 block h-px bg-line" />;
+export function MenuSeparator({ className }: { className?: string }) {
+  return <span role="separator" className={cn("my-1 block h-px shrink-0 bg-line", className)} />;
 }
 
 /** The note hides itself as soon as the menu has an item. */
