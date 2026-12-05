@@ -74,7 +74,7 @@ export const PAGE_SHAPES: Record<string, string> = {
   "/reports/suppliers": "header · table",
   "/reports/funnel": "header · table",
   "/reports/people": "header · table",
-  "/reports/people/targets": "header · ~form:1",
+  "/reports/people/targets": "header · table",
   "/reports/spending": "header · table",
   "/insights": "header · tiles:4 · ~charts:4",
 
