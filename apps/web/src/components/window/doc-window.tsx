@@ -549,7 +549,7 @@ function PhoneMore({
               role="menuitemradio"
               aria-checked={o.value === c.value}
               onClick={run(() => c.pick(o.value))}
-              className="flex min-h-10 w-full items-center justify-between gap-3 rounded-md px-2.5 text-left text-md hover:bg-surface-2 focus:bg-surface-2 focus:outline-none aria-checked:font-semibold"
+              className="flex min-h-10 w-full items-center justify-between gap-3 rounded-md px-2.5 text-left text-md hover:bg-surface-2 focus-visible:bg-surface-2 focus-visible:outline-offset-[-2px] aria-checked:font-semibold"
             >
               {o.word}
               {o.value === c.value && <Check className="size-4 text-primary" aria-hidden />}
