@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useTransition, type ReactNode } from "reac
 import { createPortal } from "react-dom";
 import { usePathname, useRouter } from "next/navigation";
 import { Check, ChevronDown, ChevronLeft, ChevronRight, ListFilter, LoaderCircle, Search, X } from "lucide-react";
-import { cn, RULES, searchFrameClass, controlSizes, EmptyLine, Button, CountDot, TextButton } from "@kebo/ui";
+import { cn, RULES, searchFrameClass, controlSizes, EmptyLine, Button, CountDot, TextButton, Grip, Scrim } from "@kebo/ui";
 import { isMonth, monthOf } from "@kebo/utils";
 import { useFocusTrap } from "./dialog";
 import { FloatingMenu, MenuSeparator, useIsPhone } from "./floating";
@@ -239,9 +239,9 @@ function FilterSheet({
   }, [onClose]);
   return createPortal(
     <div className="fixed inset-x-0 top-[var(--vvt,0px)] z-[110] flex h-[var(--vvh,100dvh)] flex-col justify-end">
-      <button type="button" aria-label="Close the filters" tabIndex={-1} className="absolute inset-0 bg-black/40 animate-in fade-in" onClick={onClose} />
+      <Scrim onClick={onClose} />
       <div ref={box} role="dialog" aria-modal="true" aria-label="Filters" className="relative flex max-h-[88dvh] flex-col rounded-t-2xl border-t border-line bg-surface shadow-pop">
-        <span className="mx-auto mt-2 h-1 w-10 rounded-full bg-line-strong" aria-hidden />
+        <Grip />
         <div className="flex items-center justify-between border-b border-line py-1 pr-1.5 pl-4">
           <p className="text-lg font-bold text-text">Filters</p>
           <button type="button" data-sheet-close aria-label="Close" onClick={onClose} className="grid size-11 place-items-center rounded-full text-text-2 hover:bg-surface-2">

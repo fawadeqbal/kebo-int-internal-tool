@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type ComponentProps, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { Trash2, X } from "lucide-react";
-import { Button, cn, RULES } from "@kebo/ui";
+import { Button, cn, RULES, Grip, Scrim } from "@kebo/ui";
 import { SubmitButton } from "@kebo/ui/client";
 import { lockScroll } from "@/lib/scroll-lock";
 import { useChanges, watchChanges } from "./changes";
@@ -219,7 +219,7 @@ export function ConfirmDialog({
   return createPortal(
     <div className={cn("fixed inset-0 z-[100] grid place-items-center p-4", FIT_VIEW)} data-layer>
       {/* The dim backdrop: a click on it is the way back (the keyboard has Escape and the button). */}
-      <div aria-hidden className="absolute inset-0 bg-black/40" onClick={() => !busy && onCancel()} />
+      <Scrim onClick={() => !busy && onCancel()} />
       <div
         ref={box}
         role="alertdialog"
@@ -356,7 +356,7 @@ export function ThrowAwayConfirm({ what, lost, onKeep, onThrow }: { what?: React
   const text = lost?.text ?? (what ? <>What you changed in &ldquo;{what}&rdquo; isn’t saved yet.</> : "It isn’t saved yet.");
   return createPortal(
     <div className={cn("fixed inset-0 z-[100] grid place-items-center p-4 max-sm:items-end max-sm:p-0", FIT_VIEW)} data-layer>
-      <div aria-hidden className="absolute inset-0 bg-black/40" onClick={onKeep} />
+      <Scrim onClick={onKeep} />
       <div
         ref={box}
         role="alertdialog"
@@ -370,7 +370,7 @@ export function ThrowAwayConfirm({ what, lost, onKeep, onThrow }: { what?: React
         }}
         className="relative w-full max-w-[440px] animate-in rounded-2xl border border-line bg-surface p-5 shadow-pop max-sm:max-w-none max-sm:rounded-b-none max-sm:pb-[max(1.25rem,env(safe-area-inset-bottom))]"
       >
-        <span aria-hidden className="mx-auto -mt-2 mb-3 block h-1 w-10 rounded-full bg-line sm:hidden" />
+        <Grip className="-mt-2 mb-3 sm:hidden" />
         <h2 id={`${id}-t`} className="text-lg font-bold">
           {title}
         </h2>
@@ -549,7 +549,7 @@ export function Modal({
   if (!mounted) return null;
   return createPortal(
     <div className={`${WINDOW_LAYER} z-[100]`} data-layer>
-      <div aria-hidden className="fixed inset-0 animate-in bg-black/40" onClick={close} />
+      <Scrim className="fixed" onClick={close} />
       <div
         ref={box}
         role="dialog"

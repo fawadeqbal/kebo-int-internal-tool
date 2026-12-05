@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { lockScroll } from "@/lib/scroll-lock";
-import { Button, ButtonLink, cn, RULES } from "@kebo/ui";
+import { Button, ButtonLink, cn, RULES, Scrim } from "@kebo/ui";
 import { useChanges, watchChanges } from "./changes";
 import { focusables, ThrowAwayConfirm, useBackGuard, useFocusTrap, useMounted, WINDOW_BOX, WINDOW_LAYER, WindowHead } from "./dialog";
 import { PanelCloseProvider, WindowFooter } from "./panel";
@@ -67,7 +67,7 @@ export function RouteWindow({
   if (!mounted || closed) return null;
   return (
     <div className={cn(WINDOW_LAYER, "z-[80]")}>
-      <div aria-hidden className="absolute inset-0 animate-in bg-black/40" onClick={request} />
+      <Scrim onClick={request} />
       <div
         ref={box}
         role="dialog"

@@ -18,7 +18,7 @@ import {
   Printer,
   X,
 } from "lucide-react";
-import { Badge, Button, buttonClass, capsClass, cn } from "@kebo/ui";
+import { Badge, Button, buttonClass, capsClass, cn, Grip, Scrim } from "@kebo/ui";
 import { SegmentedChoice } from "@kebo/ui/client";
 import { FloatingMenu, MenuItem, MenuSeparator, useIsPhone } from "@/components/common/floating";
 import { useFocusTrap, useMounted } from "@/components/common/dialog";
@@ -420,7 +420,7 @@ export function DocWindow(p: DocWindowProps) {
 
   return createPortal(
     <div className={cn("fixed inset-0 flex", p.kind === "viewer" ? "z-[80]" : "z-[70]")} data-doc-window={p.kind}>
-      <button type="button" aria-label="Close" tabIndex={-1} className="absolute inset-0 bg-black/50" onClick={onClose} />
+      <Scrim onClick={onClose} />
       <section
         ref={box}
         role="dialog"
@@ -477,9 +477,9 @@ export function DocWindow(p: DocWindowProps) {
         )}
         {phone && panel && sheet && (
           <div className="absolute inset-0 z-20 flex flex-col justify-end">
-            <button type="button" aria-label="Close" tabIndex={-1} className="absolute inset-0 bg-black/45" onClick={() => setSheet(false)} />
+            <Scrim onClick={() => setSheet(false)} />
             <div role="dialog" aria-label={panel.label} className="relative flex max-h-[88%] flex-col rounded-t-2xl bg-surface shadow-pop">
-              <div aria-hidden className="mx-auto mt-2 mb-1 h-1 w-10 shrink-0 rounded-full bg-line-strong" />
+              <Grip />
               {tabs}
               {panelBody}
               <div className="flex shrink-0 gap-2.5 border-t border-line px-4 pt-2.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] [&>*:last-child]:flex-1">

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronRight, X } from "lucide-react";
-import { Button, cn } from "@kebo/ui";
+import { Button, cn, Scrim } from "@kebo/ui";
 import { useFocusTrap } from "./dialog";
 
 /**
@@ -56,7 +56,7 @@ export function SideSheet({ title, summary, children }: { title: string; summary
         <ChevronRight className="size-4 shrink-0 text-text-2" aria-hidden />
       </button>
       <div className={cn("max-lg:hidden", open && "max-lg:fixed max-lg:inset-0 max-lg:z-[70] max-lg:block")}>
-        {open && <div aria-hidden className="absolute inset-0 animate-in bg-black/40 lg:hidden" onClick={close} />}
+        {open && <Scrim className="lg:hidden" onClick={close} />}
         <div
           ref={sheet}
           role={open ? "dialog" : undefined}
