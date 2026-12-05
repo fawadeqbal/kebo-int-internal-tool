@@ -29,7 +29,6 @@ export type MenuEntry =
   | { label: string; share: ShareProps }
   | { separator: true };
 
-
 /**
  * ⋯ and its menu: everything a page or a row can do other than its one main
  * thing (duplicate, export, copy link…; delete last, in red, with a confirm).

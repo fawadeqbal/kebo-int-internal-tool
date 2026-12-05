@@ -110,9 +110,20 @@ export const menuItemDanger = "text-bad hover:bg-bad-soft focus-visible:bg-bad-s
  * One line of a menu that does something: its words on one line, and an optional hint on its right in grey (a
  * count, "as printed"; two lines at most); `danger` for a removal. On a phone the menu's sheet makes it a large row.
  */
-export function MenuItem({ hint, danger, className, children, ...props }: ComponentProps<"button"> & { hint?: ReactNode; danger?: boolean }) {
+export function MenuItem({
+  hint,
+  danger,
+  className,
+  children,
+  ...props
+}: ComponentProps<"button"> & { hint?: ReactNode; danger?: boolean }) {
   return (
-    <button type="button" role="menuitem" className={cn(menuItemClass, hint != null && "justify-between gap-3", danger && menuItemDanger, className)} {...props}>
+    <button
+      type="button"
+      role="menuitem"
+      className={cn(menuItemClass, hint != null && "justify-between gap-3", danger && menuItemDanger, className)}
+      {...props}
+    >
       {hint != null ? (
         <>
           <span className="shrink-0">{children}</span>
