@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { ChevronDown, Download, FileSpreadsheet, FileUp, Loader2, Table2 } from "lucide-react";
 import { Button, cn } from "@kebo/ui";
-import { FloatingMenu } from "@/components/common/floating";
+import { FloatingMenu, MenuItem, MenuLine, menuItemClass } from "@/components/common/floating";
 import type { ReadSheet, SheetSpec } from "@/lib/sheet-spec";
 import { useExcelAllowed } from "@/components/common/features";
 import { bodyOf } from "@/lib/quiet";
@@ -75,26 +75,16 @@ export function useSheetPicker(onUpload: ((sheet: ReadSheet, fileName: string) =
   return { input, pick: () => picker.current?.click(), busy, error };
 }
 
-const itemClass = "flex items-start gap-2.5 rounded-md px-2.5 py-2 text-left text-sm hover:bg-surface-2 [&_svg]:mt-0.5 [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted";
-
-function Item({ icon, title, hint, onClick, href }: { icon: React.ReactNode; title: string; hint?: string; onClick: () => void; href?: string }) {
-  const body = (
-    <>
-      {icon}
-      <span className="min-w-0">
-        <span className="block font-medium">{title}</span>
-        {hint && <span className="block text-xs text-muted">{hint}</span>}
-      </span>
-    </>
-  );
+/** One line of the Excel menu: a button, or a link that downloads (the whole list, made by the server). */
+function Item({ icon, title, onClick, href }: { icon: React.ReactNode; title: string; onClick: () => void; href?: string }) {
   return href ? (
-    <a role="menuitem" href={href} download onClick={onClick} className={itemClass}>
-      {body}
+    <a role="menuitem" href={href} download onClick={onClick} className={menuItemClass}>
+      <MenuLine icon={icon}>{title}</MenuLine>
     </a>
   ) : (
-    <button type="button" role="menuitem" onClick={onClick} className={itemClass}>
-      {body}
-    </button>
+    <MenuItem icon={icon} onClick={onClick}>
+      {title}
+    </MenuItem>
   );
 }
 

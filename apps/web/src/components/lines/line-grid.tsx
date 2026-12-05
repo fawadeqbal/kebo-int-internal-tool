@@ -22,7 +22,7 @@ import {
   X,
 } from "lucide-react";
 import { Button, cn, Input, Badge, Dash } from "@kebo/ui";
-import { FloatingMenu } from "@/components/common/floating";
+import { FloatingMenu, MenuSeparator } from "@/components/common/floating";
 import { downloadSheet, ExcelMenu } from "@/components/sheets/excel-menu";
 import { lineExport, lineTemplate } from "@/components/sheets/line-sheets";
 import { isChoice, an, hasParts, isBlank, countWords, STICKY_HEAD } from "./line-model";
@@ -178,7 +178,7 @@ export function MoreWays({ t }: { t: LineTableState }) {
             </MenuItem>
           )}
           {/* The rest of the Excel button: its template, and the lines as a file. */}
-          {sheet && excelAllowed && (canUpload || rows.length > 0) && <span role="separator" className="my-1 block h-px bg-line" />}
+          {sheet && excelAllowed && (canUpload || rows.length > 0) && <MenuSeparator />}
           {sheet && canUpload && excelAllowed && (
             <MenuItem
               icon={<Download />}
@@ -203,7 +203,7 @@ export function MoreWays({ t }: { t: LineTableState }) {
           )}
           {rows.length > 0 && (
             <>
-              <span role="separator" className="my-1 block h-px bg-line" />
+              <MenuSeparator />
               <MenuItem
                 icon={<SquareCheck />}
                 onClick={() => {

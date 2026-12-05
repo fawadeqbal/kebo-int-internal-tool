@@ -7,7 +7,7 @@ import { Check, ChevronDown, ChevronLeft, ChevronRight, ListFilter, LoaderCircle
 import { cn, RULES, searchFrameClass, controlSizes, EmptyLine, Button, CountDot, TextButton, Grip, Scrim } from "@kebo/ui";
 import { isMonth, monthOf } from "@kebo/utils";
 import { useFocusTrap } from "./dialog";
-import { FloatingMenu, useIsPhone } from "./floating";
+import { FloatingMenu, MenuSeparator, useIsPhone } from "./floating";
 
 export interface FilterSelect {
   /** The URL parameter. */
@@ -142,7 +142,7 @@ function FilterButton({ s, onPick }: { s: FilterSelect; onPick: (name: string, v
           {!find.trim() && (
             <>
               <Choice label={s.all ?? "All"} on={!chosen} onPick={() => pick(undefined)} />
-              <span role="separator" className="mx-1 my-1 block h-px shrink-0 bg-line" />
+              <MenuSeparator className="mx-1" />
             </>
           )}
           {shown.map((o) => (

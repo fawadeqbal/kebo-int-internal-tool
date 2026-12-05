@@ -6,7 +6,7 @@ import { SENT_VIA, SENT_VIA_LABEL, SENT_VIA_TEXT, SHARE_VIA_TEXT, type SentVia, 
 import { Button, cn, Field, Input, linkClass, Notice, RULES, Select, Textarea, type ButtonSize, type ButtonVariant } from "@kebo/ui";
 import { SubmitButton, toast } from "@kebo/ui/client";
 import { ActionForm } from "@/components/common/action-form";
-import { FloatingMenu, useIsPhone } from "@/components/common/floating";
+import { FloatingMenu, MenuItem, useIsPhone } from "@/components/common/floating";
 import { useConfirm } from "@/components/common/dialog";
 import { PANEL_FORM, PanelBody, SidePanel, useClosePanel, WhatHappens, WindowFooter } from "@/components/common/panel";
 import { saveHref } from "@/components/window/doc-window";
@@ -449,18 +449,13 @@ export function useShare(p: ShareProps) {
     setAnchor(el ?? document.body);
   };
   const item = (label: string, icon: ReactNode, onClick: () => void, hint?: string) => (
-    <button
-      type="button"
-      role="menuitem"
+    <MenuItem
       onClick={onClick}
-      className="flex min-h-10 w-full items-center gap-2.5 rounded-md px-3 py-1.5 text-left text-md hover:bg-surface-2 focus:bg-surface-2 focus:outline-none"
+      icon={<span className="grid size-7 place-items-center rounded-lg bg-surface-2">{icon}</span>}
+      note={hint || undefined}
     >
-      <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-surface-2 text-text-2">{icon}</span>
-      <span className="min-w-0">
-        <span className="block">{label}</span>
-        {hint && <span className="block text-xs text-muted">{hint}</span>}
-      </span>
-    </button>
+      {label}
+    </MenuItem>
   );
   const chat = <MessageCircle className="size-4" aria-hidden />;
   const node = (
