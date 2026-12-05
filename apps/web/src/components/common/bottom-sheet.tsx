@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Button } from "@kebo/ui";
+import { Button, Grip, Scrim } from "@kebo/ui";
 import { useFocusTrap, useMounted } from "./dialog";
 
 /**
@@ -37,7 +37,7 @@ export function BottomSheet({
   if (!mounted) return null;
   return createPortal(
     <div data-layer="" className="fixed inset-0 z-[120] flex flex-col justify-end">
-      <div aria-hidden className="absolute inset-0 animate-in bg-black/40" onClick={onClose} />
+      <Scrim onClick={onClose} />
       <div
         ref={box}
         role="dialog"
@@ -52,7 +52,7 @@ export function BottomSheet({
         }}
         className="relative flex max-h-[85dvh] animate-in flex-col rounded-t-2xl border-t border-line bg-surface pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-pop outline-none md:mx-auto md:mb-6 md:w-[420px] md:rounded-2xl md:border"
       >
-        <span aria-hidden className="mx-auto mt-2 mb-1 h-1 w-10 rounded-full bg-line-strong" />
+        <Grip />
         <div className="border-b border-line px-4 pt-1 pb-2.5">
           <h2 id={`${id}-t`} className="text-base leading-snug font-semibold [overflow-wrap:anywhere]">
             {title}

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { LogOut, Plus, User, X } from "lucide-react";
-import { Avatar, buttonClass, cn } from "@kebo/ui";
+import { Avatar, buttonClass, cn, Scrim } from "@kebo/ui";
 import { SegmentedChoice } from "@kebo/ui/client";
 import { logoutAction } from "@/lib/auth-actions";
 import { useFocusTrap } from "@/components/common/dialog";
@@ -236,7 +236,7 @@ export function PhoneMenu({ onClose, children }: { onClose: () => void; children
   useFocusTrap(box, true);
   return (
     <div className="no-print fixed inset-0 z-50 xl:hidden" data-layer>
-      <div className="absolute inset-0 bg-black/40" onClick={onClose} aria-hidden />
+      <Scrim onClick={onClose} />
       <aside
         ref={box}
         role="dialog"

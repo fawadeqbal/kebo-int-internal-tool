@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Button, cn } from "@kebo/ui";
+import { Button, cn, Grip, Scrim } from "@kebo/ui";
 
 type Anchor = () => HTMLElement | null;
 
@@ -174,16 +174,10 @@ export function FloatingMenu({
   if (phone)
     return createPortal(
       <div data-layer="" className="fixed inset-x-0 top-[var(--vvt,0px)] z-[110] flex h-[var(--vvh,100dvh)] flex-col justify-end">
-        <button
-          type="button"
-          aria-label="Close the menu"
-          className="absolute inset-0 bg-black/40 animate-in fade-in"
-          onClick={onClose}
-          tabIndex={-1}
-        />
+        <Scrim onClick={onClose} />
         {/* The sheet: its name (or header), its items, then Cancel at the bottom (canvas row "Cancel, not ✕"). */}
         <div onKeyDown={keys} className="relative flex max-h-[80dvh] flex-col rounded-t-2xl border-t border-line bg-surface pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-pop">
-          <span className="mx-auto mt-2 mb-1 h-1 w-10 shrink-0 rounded-full bg-line-strong" aria-hidden />
+          <Grip />
           <div className="shrink-0 px-2">{header ?? <p className="px-2.5 pt-1 pb-2 text-xs font-medium text-muted">{label}</p>}</div>
           <div
             ref={panel}
