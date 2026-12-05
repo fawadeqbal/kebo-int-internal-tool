@@ -13,7 +13,8 @@
  *   tabs:n        a list's tabs (LinkTabs, TabRow chips on a phone)
  *   record-tabs:n a record's tabs
  *   filter:n      FilterCard with n choices
- *   table         a list's table (DataTable, Table, PhoneList) or its empty state
+ *   table         a list's table (DataTable, Table, PhoneList) or its empty state; not a Table with pagePart={false}
+ *                 (a small table inside a card or a window)
  *   record-body   RecordBody; record-body:panel with the side panel
  * Parts drawn but not checked (no data-part on the page): ~greeting, ~board:n, ~form:n, ~charts:n, ~cards:n, ~pager.
  */
