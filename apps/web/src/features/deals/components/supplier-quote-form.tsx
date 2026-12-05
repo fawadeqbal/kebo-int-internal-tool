@@ -10,7 +10,7 @@ import {
   WARRANTY_FROM_LABEL,
   type Incoterm,
 } from "@kebo/shared";
-import { Button, cn, Field, Input, Select, Textarea, EmptyLine, linkClass } from "@kebo/ui";
+import { Button, cn, Field, Input, Select, Textarea, EmptyLine, TextButton } from "@kebo/ui";
 import { SubmitButton } from "@kebo/ui/client";
 import { ActionForm } from "@/components/common/action-form";
 import type { ActionState } from "@/lib/actions";
@@ -477,9 +477,9 @@ export function OfferHeaderForm({
                       ) : !daysTyped && s.leadTime ? (
                         <>
                           Their words: “{s.leadTime}”, kept until you type the days.{" "}
-                          <button type="button" className={linkClass} onClick={() => set("leadTime", "")}>
+                          <TextButton type="button" onClick={() => set("leadTime", "")}>
                             Clear
-                          </button>
+                          </TextButton>
                         </>
                       ) : leadWordsWere && daysTyped ? (
                         `Worked out from their words “${leadWordsWere}”`

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import type { OrderSection } from "@kebo/shared";
 import { FileChip, guessKind, uploadToOrder, useFileTools } from "@/components/files/file-tools";
 import { FileZone } from "@/components/common/file-zone";
-import { RULES, cn } from "@kebo/ui";
+import { RULES, cn, TextButton } from "@kebo/ui";
 
 /** The files of one section, from the order's one list (the layout loads it once). */
 export function useSectionFiles(section: OrderSection) {
@@ -49,9 +49,9 @@ export function SectionFiles({ orderId, section, canAdd, quiet }: { orderId: str
       {canAdd && (
         <>
           <input ref={input} type="file" multiple hidden onChange={(e) => (send(e.target.files), (e.target.value = ""))} />
-          <button type="button" disabled={busy} className="tap text-xs font-medium text-text-2 hover:text-primary hover:underline disabled:opacity-60" onClick={() => input.current?.click()}>
+          <TextButton tone="quiet" disabled={busy} className="tap text-xs" onClick={() => input.current?.click()}>
             {busy ? "Sending…" : "+ Add a file"}
-          </button>
+          </TextButton>
         </>
       )}
       {error && (

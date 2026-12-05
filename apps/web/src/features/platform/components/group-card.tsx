@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Card, cn, linkClass, subTitleClass, Dash } from "@kebo/ui";
+import { Card, cn, subTitleClass, Dash, TextButton } from "@kebo/ui";
 import { EditButton } from "@/components/common/edit-button";
 import { useSidePanel } from "@/components/common/panel";
 
@@ -69,14 +69,13 @@ export function GroupCard({
             <dd className="min-w-0 text-right text-sm font-medium break-words text-text sm:text-left">
               {missing(i.value) ? (
                 panel && !i.readOnly ? (
-                  <button
+                  <TextButton
                     type="button"
                     onClick={() => p.openPanel()}
                     aria-label={`Add ${i.label.toLowerCase()}`}
-                    className={linkClass}
                   >
                     + Add
-                  </button>
+                  </TextButton>
                 ) : (
                   <Dash />
                 )

@@ -2,7 +2,7 @@ import Form from "next/form";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { CURRENCIES, LEDGER_ENTRY_TYPE_LABEL, LEDGER_ENTRY_TYPES, type LedgerEntryType, type LedgerPartyKind } from "@kebo/shared";
-import { Badge, buildHref, cn, FactsLine, FilterChip, Dash } from "@kebo/ui";
+import { Badge, buildHref, cn, FactsLine, FilterChip, Dash, TextButton } from "@kebo/ui";
 import { AutoSelect } from "@kebo/ui/client";
 import { monthEnd, monthStart } from "@kebo/utils";
 import { date, money, dayMonth } from "@/lib/format";
@@ -144,9 +144,9 @@ export function LedgerFilters({
           ))}
         </AutoSelect>
         <noscript>
-          <button type="submit" className="text-xs underline">
+          <TextButton type="submit" className="text-xs">
             Apply
-          </button>
+          </TextButton>
         </noscript>
       </Form>
       {removedChip && (

@@ -4,7 +4,7 @@ import { FileZone } from "@/components/common/file-zone";
 import { useEffect, useRef, useState } from "react";
 import { restateRates } from "@kebo/money";
 import { brandMarkOf, CURRENCIES, CURRENCY_LABEL } from "@kebo/shared";
-import { Checkbox, cn, Field, Input, Select, Textarea } from "@kebo/ui";
+import { Checkbox, cn, Field, Input, Select, Textarea, TextButton } from "@kebo/ui";
 import type { SettingField } from "@/features/settings/groups";
 import { useTime } from "@/lib/time-client";
 
@@ -63,9 +63,9 @@ function ImageControl({ f, text, error }: { f: SettingField; text: string; error
         <div className="flex flex-col gap-2">
           <FileZone label={value ? `Replace the ${noun}` : `Add the ${noun}`} inputId={id} optional={false} compact one accept="image/png,image/jpeg,image/webp" hint={f.hint ?? "PNG, JPG or WebP"} onFiles={(fs) => choose(fs[0])} />
           {value && (
-            <button type="button" className="self-start text-sm text-bad underline-offset-2 hover:underline" onClick={() => setValue("")}>
+            <TextButton tone="bad" className="self-start text-sm" onClick={() => setValue("")}>
               Remove the {noun}
-            </button>
+            </TextButton>
           )}
         </div>
       </div>

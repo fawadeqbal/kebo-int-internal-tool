@@ -2,7 +2,7 @@
 
 import { Fragment, useActionState, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { Notice } from "@kebo/ui";
+import { Notice, TextButton } from "@kebo/ui";
 import { toast, toastsShown, type ToastInput } from "@kebo/ui/client";
 import type { ActionState } from "@/lib/actions";
 import { ONCE_FIELD, newOnceKey } from "@/lib/once";
@@ -256,7 +256,7 @@ export function ActionForm({
           <ul className="mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5">
             {problems.map((p) => (
               <li key={p.name}>
-                <button type="button" className="text-left underline underline-offset-2 hover:opacity-80" onClick={() => {
+                <TextButton tone="bad" className="font-normal underline" onClick={() => {
                     // In a steps window, its step first (`reveal`), then the field.
                     const here = fieldOf(formRef.current, p.name, fieldId);
                     if (here && !here.closest(".hidden,[hidden]")) here.focus();
@@ -268,7 +268,7 @@ export function ActionForm({
                   }}
                 >
                   {p.message}
-                </button>
+                </TextButton>
               </li>
             ))}
           </ul>

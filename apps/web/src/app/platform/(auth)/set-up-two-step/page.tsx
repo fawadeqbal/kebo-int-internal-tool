@@ -11,7 +11,7 @@ import {
   platformNoopAction,
   platformStartTwoStepAction,
 } from "@/features/platform/actions";
-import { linkClass, cn } from "@kebo/ui";
+import { linkClass, cn, TextButton } from "@kebo/ui";
 
 export const metadata = { title: "Set up two-step sign-in" };
 
@@ -47,9 +47,9 @@ export default async function PlatformSetUpTwoStepPage() {
         </div>
       ) : (
         <form action={platformLogoutAction} className="mt-6 border-t border-line pt-4 text-center">
-          <button type="submit" className="text-xs font-medium text-muted hover:text-text">
+          <TextButton type="submit" tone="quiet" className="text-xs">
             Not now: sign out
-          </button>
+          </TextButton>
         </form>
       )}
     </AuthShell>

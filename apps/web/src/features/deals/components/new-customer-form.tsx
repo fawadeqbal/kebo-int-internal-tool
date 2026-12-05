@@ -7,7 +7,7 @@ import {
   PARTY_TYPES,
   UNKNOWN_COUNTRY,
 } from "@kebo/shared";
-import { Button, cn, Field, Input, Notice, linkClass, capsClass } from "@kebo/ui";
+import { Button, cn, Field, Input, Notice, capsClass, TextButton } from "@kebo/ui";
 import { CountrySelect } from "@/components/people/country-select";
 import { CurrencySelect } from "@/components/common/currency-select";
 import { countryName } from "@/lib/countries";
@@ -200,15 +200,15 @@ export function NewCustomerForm({
           )}
         </Field>
       </div>
-      <button
+      <TextButton
         type="button"
         aria-expanded={more}
         onClick={() => setMore((m) => !m)}
-        className={cn(linkClass, "flex items-center gap-1.5 self-start text-sm")}
+        className="flex items-center gap-1.5 self-start text-sm"
       >
         <ChevronRight aria-hidden className={cn("size-4 transition-transform", more && "rotate-90")} /> More: address, tax no., currency,
         initials
-      </button>
+      </TextButton>
       {more && (
         <div className="grid gap-x-4 gap-y-3.5 md:grid-cols-3">
           <Field label="Address" htmlFor="qc-address" optional error={err("address")} className="md:col-span-3">

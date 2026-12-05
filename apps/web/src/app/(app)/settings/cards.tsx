@@ -2,7 +2,7 @@
 
 import { FACT_LABEL, FACT_VALUE, FACTS_GRID } from "@/components/common/record-box";
 import { CURRENCIES, CURRENCY_LABEL, type ColourSet } from "@kebo/shared";
-import { Card, CardBody, CardHeader, cn, linkClass } from "@kebo/ui";
+import { Card, CardBody, CardHeader, cn, TextButton } from "@kebo/ui";
 import { SubmitButton, toast } from "@kebo/ui/client";
 import { ActionForm } from "@/components/common/action-form";
 import { EditButton } from "@/components/common/edit-button";
@@ -155,9 +155,9 @@ export function SettingsCard({
                     <CurrenciesText values={values} />
                   ) : empty(value) ? (
                     // 24px high at least: a tap target of its own in the tight facts rows (WCAG 2.2 target size).
-                    <button type="button" onClick={() => panel.openPanel()} className={cn(linkClass, "inline-flex min-h-6 items-center")}>
+                    <TextButton type="button" onClick={() => panel.openPanel()} className="inline-flex min-h-6 items-center">
                       + Add
-                    </button>
+                    </TextButton>
                   ) : (
                     <ValueText f={f} value={value} />
                   )}

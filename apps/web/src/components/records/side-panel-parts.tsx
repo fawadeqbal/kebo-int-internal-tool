@@ -1,7 +1,7 @@
 "use client";
 
 import { Children, useEffect, useRef, useState, type ReactNode } from "react";
-import { boxTitleClass, cardClass, cn, EmptyLine, linkClass, RULES } from "@kebo/ui";
+import { boxTitleClass, cardClass, cn, EmptyLine, RULES, TextButton } from "@kebo/ui";
 
 /** How many rows a section shows before it folds behind "Show all n" (phone); on a wide screen it scrolls after about six. */
 const ROWS = 5;
@@ -108,9 +108,9 @@ export function SideSection({
         empty && <EmptyLine className="my-1.5">{empty}</EmptyLine>
       )}
       {rows.length > ROWS && !all && (
-        <button type="button" className={cn(linkClass, "mt-1 text-sm lg:hidden")} onClick={() => setAll(true)}>
+        <TextButton type="button" className="mt-1 text-sm lg:hidden" onClick={() => setAll(true)}>
           Show all {rows.length}
-        </button>
+        </TextButton>
       )}
       {footer}
     </section>
