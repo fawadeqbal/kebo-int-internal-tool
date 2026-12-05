@@ -2,7 +2,7 @@
 
 import { useActionState, useRef, useState } from "react";
 import { KeyRound, Mail } from "lucide-react";
-import { Field, Input, Notice, linkClass } from "@kebo/ui";
+import { Field, Input, Notice, TextButton } from "@kebo/ui";
 import { SubmitButton } from "@kebo/ui/client";
 import { forgetAccountAction, loginAction, twoStepAction } from "@/lib/auth-actions";
 import { initialsOf } from "@/lib/initials";
@@ -72,9 +72,9 @@ export function LoginForm({ next, demo, remembered }: { next?: string; demo?: De
             <span className={remembered.name ? "block truncate text-md text-text-2" : "block truncate text-base font-semibold text-text"}>{remembered.email}</span>
           </span>
           {/* Not a submit button: Enter in the password field must sign in, not forget the account. */}
-          <button type="button" onClick={() => void forgetAccountAction()} className={`${linkClass} min-h-11 shrink-0 px-1 text-sm font-medium`}>
+          <TextButton type="button" onClick={() => void forgetAccountAction()} className="min-h-11 shrink-0 px-1 text-sm font-medium">
             Not you?
-          </button>
+          </TextButton>
         </div>
       ) : (
         <Field label="Work email" required htmlFor="email" error={state.errors?.email}>
@@ -180,9 +180,9 @@ export function TwoStepForm({ next, send = twoStepAction }: { next?: string; /**
       </SubmitButton>
       <p className="text-md text-muted">
         {recovery ? "Have your phone? " : "Lost your phone? "}
-        <button type="button" onClick={() => setRecovery((r) => !r)} className={linkClass}>
+        <TextButton type="button" onClick={() => setRecovery((r) => !r)}>
           {recovery ? "Use the 6-digit code" : "Use a recovery code"}
-        </button>
+        </TextButton>
       </p>
     </form>
   );

@@ -17,7 +17,7 @@ import {
   Search,
   Trash2,
 } from "lucide-react";
-import { Button, cn, Input } from "@kebo/ui";
+import { Button, cn, Input, TextButton } from "@kebo/ui";
 import { FloatingMenu } from "@/components/common/floating";
 import { lineNeeds, linePhoneParts, PhoneLineRow, PhonePriceBox } from "./phone-lines";
 import { BottomSheet } from "@/components/common/bottom-sheet";
@@ -209,9 +209,9 @@ export function PhoneList({ t }: { t: LineTableState }) {
         <div className="flex items-start gap-2 rounded-[10px] border border-info/20 bg-info-soft px-3 py-2 text-md text-text">
           <Info className="mt-0.5 size-4 shrink-0 text-info" aria-hidden />
           <span className={cn("min-w-0 flex-1", !noticeOpen && "truncate")}>{notice}</span>
-          <button type="button" onClick={() => setNoticeOpen((o) => !o)} aria-expanded={noticeOpen} className="shrink-0 font-bold text-info underline underline-offset-2">
+          <TextButton onClick={() => setNoticeOpen((o) => !o)} aria-expanded={noticeOpen} className="shrink-0 font-bold text-info underline">
             {noticeOpen ? "Less" : "More"}
-          </button>
+          </TextButton>
         </div>
       )}
       {needing > 0 && !readOnly && !selecting && (
@@ -327,9 +327,9 @@ export function PhoneList({ t }: { t: LineTableState }) {
       {suggest && !q && !selecting && rows.length > 0 && (
         <div className="flex items-center gap-2 rounded-xl border-[1.5px] border-dashed border-line-strong px-3 py-2.5 text-md text-text-2">
           <span className="min-w-0 flex-1">{suggest.text}</span>
-          <button type="button" onClick={suggest.onSelect} className="shrink-0 font-bold text-primary">
+          <TextButton onClick={suggest.onSelect} className="shrink-0 font-bold">
             {suggest.label}
-          </button>
+          </TextButton>
         </div>
       )}
       {/* The totals: in the window's footer (nothing floats over the items); without a footer place, under them. */}

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Plus } from "lucide-react";
 import { PAYMENT_KIND_LABEL, PAYMENT_KINDS, PAYMENT_METHOD_LABEL, PAYMENT_METHODS, type PaymentKind, type PaymentMethod } from "@kebo/shared";
-import { Button, Field, Input, RULES, Select, Textarea, Notice, linkClass } from "@kebo/ui";
+import { Button, Field, Input, RULES, Select, Textarea, Notice, TextButton } from "@kebo/ui";
 import { SubmitButton } from "@kebo/ui/client";
 import { FormButtons } from "@/components/common/route-window";
 import { ActionForm } from "@/components/common/action-form";
@@ -385,9 +385,9 @@ export function SupplierPaymentForm({
                 <>
                   {m.inPer !== null && m.currency !== orderCurrency && <span className="tabular">≈ {money(m.inPer, orderCurrency)} </span>}
                   {left && (
-                    <button type="button" className={linkClass} onClick={() => m.setAmount(left)}>
+                    <TextButton type="button" onClick={() => m.setAmount(left)}>
                       Pay what is left ({money(left, m.currency)})
-                    </button>
+                    </TextButton>
                   )}
                 </>
               }

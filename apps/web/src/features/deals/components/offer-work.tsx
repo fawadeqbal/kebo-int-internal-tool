@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Copy, Pencil, Plus, Trash2 } from "lucide-react";
 import { formatMinor, toMinor } from "@kebo/money";
 import { ATTACHMENT_KIND_LABEL, offerTaxText, PAPER, type AttachmentKind } from "@kebo/shared";
-import { Button, cn, Field, RULES, Select, Textarea, Notice, linkClass } from "@kebo/ui";
+import { Button, cn, Field, RULES, Select, Textarea, Notice, linkClass, TextButton } from "@kebo/ui";
 import { toast } from "@kebo/ui/client";
 import { LineTable, type LineRow } from "@/components/lines/line-table";
 import { OpenPanelButton, PanelBody, SidePanel, useClosePanel, useSidePanel, WhatHappens } from "@/components/common/panel";
@@ -326,9 +326,9 @@ function OfferWindow({
             </span>
           </span>
           {removeFile && (
-            <button type="button" onClick={() => (setAskError(null), setAsking(f))} className="shrink-0 font-semibold text-bad hover:underline">
+            <TextButton tone="bad" onClick={() => (setAskError(null), setAsking(f))} className="shrink-0 font-semibold">
               Remove
-            </button>
+            </TextButton>
           )}
         </div>
       ))}
@@ -521,9 +521,14 @@ function OfferWindow({
         onAnother={onAnother ? () => (another.current = true) : undefined}
         footerStart={
           q && removeAction && !only ? (
-            <button type="button" onClick={() => (setAskError(null), setWhy(""), setAsking("offer"))} aria-label="Remove this offer" className="inline-flex min-h-9 items-center gap-1.5 text-md font-semibold text-bad hover:underline max-sm:min-w-9 max-sm:justify-center pointer-coarse:min-h-8">
+            <TextButton
+              tone="bad"
+              onClick={() => (setAskError(null), setWhy(""), setAsking("offer"))}
+              aria-label="Remove this offer"
+              className="inline-flex min-h-9 items-center gap-1.5 text-md font-semibold max-sm:min-w-9 max-sm:justify-center pointer-coarse:min-h-8"
+            >
               <Trash2 className="size-4 max-sm:size-5" aria-hidden /> <span className="max-sm:sr-only">Remove this offer</span>
-            </button>
+            </TextButton>
           ) : undefined
         }
       />

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useTransition, type ReactNode } from "reac
 import { createPortal } from "react-dom";
 import { usePathname, useRouter } from "next/navigation";
 import { Check, ChevronDown, ChevronLeft, ChevronRight, ListFilter, LoaderCircle, Search, X } from "lucide-react";
-import { cn, RULES, searchFrameClass, controlSizes, EmptyLine, Button, linkClass, CountDot } from "@kebo/ui";
+import { cn, RULES, searchFrameClass, controlSizes, EmptyLine, Button, CountDot, TextButton } from "@kebo/ui";
 import { isMonth, monthOf } from "@kebo/utils";
 import { useFocusTrap } from "./dialog";
 import { FloatingMenu, useIsPhone } from "./floating";
@@ -474,9 +474,9 @@ export function FilterCard({
           ))}
           {month && <MonthStep m={month} onPick={pick} />}
           {anyOn && (
-            <button type="button" onClick={clear} className={cn(linkClass, "h-10 shrink-0 rounded-md px-1.5 text-md whitespace-nowrap max-sm:hidden")}>
+            <TextButton type="button" onClick={clear} className="h-10 shrink-0 rounded-md px-1.5 text-md whitespace-nowrap max-sm:hidden">
               Clear all
-            </button>
+            </TextButton>
           )}
         </div>
       )}

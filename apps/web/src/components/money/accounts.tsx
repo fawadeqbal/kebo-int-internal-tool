@@ -3,7 +3,7 @@
 import { createContext, useContext, useState, useSyncExternalStore, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { MONEY_ACCOUNT_KIND_LABEL, MONEY_ACCOUNT_KINDS, PAYMENT_METHOD_LABEL, type MoneyAccountKind, type PaymentMethod } from "@kebo/shared";
-import { Button, Field, Input, Select } from "@kebo/ui";
+import { Button, Field, Input, Select, TextButton } from "@kebo/ui";
 import { quickAccountAction } from "@/lib/money-actions";
 
 /** One of our accounts, as offered when money is recorded. */
@@ -153,17 +153,17 @@ export function AccountSelect({
           <>
             No {currency} account yet.{" "}
             {canAdd ? (
-              <button type="button" className="inline-flex min-h-6 items-center font-medium text-primary underline underline-offset-2" onClick={() => setAdding(true)}>
+              <TextButton className="inline-flex min-h-6 items-center underline" onClick={() => setAdding(true)}>
                 Add one
-              </button>
+              </TextButton>
             ) : (
               "A manager adds accounts on Cash & bank."
             )}
           </>
         ) : canAdd ? (
-          <button type="button" className="inline-flex min-h-6 items-center text-text-2 underline underline-offset-2 hover:text-text" onClick={() => setAdding(true)}>
+          <TextButton tone="quiet" className="inline-flex min-h-6 items-center font-normal underline" onClick={() => setAdding(true)}>
             Add another account
-          </button>
+          </TextButton>
         ) : undefined
       }
     >

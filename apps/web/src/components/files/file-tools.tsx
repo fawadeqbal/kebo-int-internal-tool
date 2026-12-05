@@ -18,7 +18,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Download, Eye, FileText, Image as ImageIcon, MoreHorizontal } from "lucide-react";
 import { ATTACHMENT_KIND_LABEL, ATTACHMENT_KINDS, fileSize, FLOW_STEP_LABEL, type AttachmentKind } from "@kebo/shared";
-import { Button, buttonClass, cn, Field, Input, Select, Notice, linkClass } from "@kebo/ui";
+import { Button, buttonClass, cn, Field, Input, Select, Notice, linkClass, TextButton } from "@kebo/ui";
 import { Modal } from "@/components/common/dialog";
 import { FloatingMenu, useIsPhone } from "@/components/common/floating";
 import type { ActionState } from "@/lib/actions";
@@ -387,9 +387,9 @@ function toView(
         <span key="w">
           {[file.note, file.kindLabel].filter(Boolean).join(" · ") || "—"}
           {file.can.describe && (
-            <button type="button" className={cn(linkClass, "ml-1.5")} onClick={then({ kind: "describe", file })}>
+            <TextButton type="button" className="ml-1.5" onClick={then({ kind: "describe", file })}>
               change
-            </button>
+            </TextButton>
           )}
         </span>,
       ],

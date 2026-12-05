@@ -17,7 +17,7 @@ import {
   type ExpenseCategory,
   type InquiryStage,
 } from "@kebo/shared";
-import { Button, cn, Field, Input, Select, Textarea, Notice, RULES, linkClass } from "@kebo/ui";
+import { Button, cn, Field, Input, Select, Textarea, Notice, RULES, linkClass, TextButton } from "@kebo/ui";
 import { SubmitButton } from "@kebo/ui/client";
 import { ActionForm } from "@/components/common/action-form";
 import { CurrencySelect } from "@/components/common/currency-select";
@@ -328,9 +328,9 @@ export function CostForm({
   const personName = s0.people.find((p) => p.id === paidBy)?.name ?? (paidBy === me.id ? me.name : null);
 
   const footerStart = expense && onRemove ? (
-    <button type="button" onClick={onRemove} className="inline-flex items-center gap-1.5 text-md font-semibold text-bad hover:underline">
+    <TextButton tone="bad" onClick={onRemove} className="inline-flex items-center gap-1.5 text-md font-semibold">
       <Trash2 className="size-4" aria-hidden /> Remove this cost…
-    </button>
+    </TextButton>
   ) : expense ? undefined : (
     <RecordedBy verify={!!send} className="text-xs text-text-2" />
   );
@@ -385,9 +385,9 @@ export function CostForm({
                   {forLabel}
                 </span>
                 {!send && !month && (
-                  <button type="button" onClick={() => setChoosing(true)} className={cn(linkClass, "shrink-0 text-md")}>
+                  <TextButton type="button" onClick={() => setChoosing(true)} className="shrink-0 text-md">
                     Change
-                  </button>
+                  </TextButton>
                 )}
               </div>
             ) : (
@@ -487,9 +487,9 @@ export function CostForm({
                 </button>
               ))}
               {!allKinds && (
-                <button type="button" onClick={() => setAllKinds(true)} className={cn(linkClass, "h-8 px-2 text-md")}>
+                <TextButton type="button" onClick={() => setAllKinds(true)} className="h-8 px-2 text-md">
                   More kinds
-                </button>
+                </TextButton>
               )}
             </div>
             {st.errors?.category && <p className="text-xs text-bad">{st.errors.category[0]}</p>}

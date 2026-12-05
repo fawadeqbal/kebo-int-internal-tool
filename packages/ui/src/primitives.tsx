@@ -281,6 +281,36 @@ export const capsClass = "text-2xs font-semibold tracking-wide text-text-2 upper
 /** A link in text (a list's "Show all", a cross-link, "Open the order →"): one look everywhere; its size comes from the text around it. */
 export const linkClass = "font-medium text-primary underline-offset-2 hover:underline";
 
+const textButtonTones = {
+  primary: linkClass,
+  quiet: "font-medium text-text-2 underline-offset-2 hover:text-text hover:underline",
+  bad: "font-medium text-bad underline-offset-2 hover:underline",
+} as const;
+
+/**
+ * A link in text that does something here rather than go somewhere (Change, Add one, More kinds, Remove): the look
+ * of linkClass, as a button. tone: primary, the theme colour; quiet, grey (Not now: sign out); bad, red (Remove).
+ * Its size comes from the text around it (or a text-… class); a submit button says type="submit".
+ */
+export function TextButton({
+  tone = "primary",
+  type = "button",
+  className,
+  ...props
+}: ComponentProps<"button"> & { tone?: keyof typeof textButtonTones }) {
+  return (
+    <button
+      type={type}
+      className={cn(
+        textButtonTones[tone],
+        "rounded-sm text-left focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
 /** A card's look, for the few boxes that cannot be a Card element (the side panel, which measures itself). */
 export const cardClass = "rounded-2xl border border-line bg-surface";
 /** Parts one under another, RULES.page.gap apart: a page's header, tabs, filters and boxes. */
