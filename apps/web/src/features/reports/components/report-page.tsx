@@ -2,7 +2,7 @@ import { Suspense } from "react";
 
 import { redirect } from "next/navigation";
 import { can } from "@kebo/shared";
-import { buildHref, buttonClass, cardClass, cn, Input, PageHeader, Segmented, toPage, Notice, Stack } from "@kebo/ui";
+import { buildHref, cardClass, cn, Input, PageHeader, Segmented, toPage, Notice, Stack, Button } from "@kebo/ui";
 import { CardSkeleton, TilesSkeleton } from "@/components/common/skeletons";
 import { hasFeature, requirePermission } from "@/lib/session";
 import { crumbsFor, labelFor } from "@/lib/nav";
@@ -164,7 +164,9 @@ export async function ReportPage({ kind, searchParams }: { kind: ReportKind; sea
             To
             <Input name="to" type="date" defaultValue={p.to} className="mt-1 w-40" />
           </label>
-          <button className={buttonClass("secondary", "sm")}>Show</button>
+          <Button type="submit" size="sm">
+            Show
+          </Button>
           <span className="pb-1.5 text-xs text-muted">compared with the same number of days just before</span>
         </form>
       )}

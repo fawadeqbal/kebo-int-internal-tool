@@ -4,7 +4,7 @@ import { can } from "@kebo/shared";
 import { Toast } from "@kebo/ui/client";
 import { moneyAccountChoices, submissionCounts, unreadAlerts } from "@/lib/reads";
 import { getCompany, requireUser, timeStyleOf } from "@/lib/session";
-import { Notice, linkClass, cn } from "@kebo/ui";
+import { Notice, TextButton } from "@kebo/ui";
 import { FeaturesProvider } from "@/components/common/features";
 import { leaveCompanyAction } from "@/lib/auth-actions";
 import { demoMode } from "@/lib/demo";
@@ -93,9 +93,9 @@ export default async function AppLayout({ children, window: win }: { children: R
             <span>
               <strong className="font-semibold">Platform admin</strong> · you are working in {company?.name ?? "this company"}. Everything you do is in its history under your name.
             </span>
-            <button type="submit" className={cn(linkClass, "text-sm")}>
+            <TextButton type="submit" className="text-sm">
               Back to the platform
-            </button>
+            </TextButton>
           </form>
         )}
         {isFailed(accountsPart) && <CouldNotLoad what={accountsPart.what} className="no-print" />}

@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { Check, RefreshCw, X } from "lucide-react";
 import { orderTabPath, type PaperCheck } from "@kebo/shared";
-import { Button, capsClass, cn, controlClass, controlSizes, Input, linkClass } from "@kebo/ui";
+import { Button, capsClass, cn, controlClass, controlSizes, Input, linkClass, TextButton } from "@kebo/ui";
 import {
 } from "@/components/window/doc-window";
 import type { HsLine, PaperChecks } from "@/lib/types-papers";
@@ -128,14 +128,14 @@ export function CheckRow({
               </form>
               {/* The code the same item had on an earlier order: taken with one click, never filled in by itself. */}
               {l.suggest && !hs[l.id]?.trim() && (
-                <button
+                <TextButton
                   type="button"
-                  className={cn(linkClass, "mt-1 text-xs")}
+                  className="mt-1 text-xs"
                   disabled={pending}
                   onClick={() => save(l.id, l.suggest!.hsCode, () => onFix("hs", l.suggest!.hsCode, l.id))}
                 >
                   Use {l.suggest.hsCode}, as on {l.suggest.from}
-                </button>
+                </TextButton>
               )}
             </li>
           ))}

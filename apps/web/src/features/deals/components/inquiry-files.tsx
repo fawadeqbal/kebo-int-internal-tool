@@ -5,7 +5,7 @@ import { useConfirmSubmit } from "@/components/common/dialog";
 import { useRouter } from "next/navigation";
 import { Download, Eye, Trash2 } from "lucide-react";
 import { ATTACHMENT_KIND_LABEL, type AttachmentKind } from "@kebo/shared";
-import { Badge, Button, buttonClass, Card, CardBody, Field, Input, Select, Table, Td, Th, THead, Tr } from "@kebo/ui";
+import { Badge, Button, buttonClass, Card, CardBody, Field, Input, Select, Table, Td, Th, THead, Tr, TextButton } from "@kebo/ui";
 import { SubmitButton } from "@kebo/ui/client";
 import { ActionForm } from "@/components/common/action-form";
 import { FileRow, FileZone, fileSize } from "@/components/common/file-zone";
@@ -130,9 +130,9 @@ export function FilesTable({ files }: { files: FileLine[] }) {
                 </Td>
                 <Td>
                   {change ? (
-                    <button type="button" onClick={change} className="text-left hover:underline">
+                    <TextButton tone="quiet" onClick={change} className="font-normal text-text">
                       {f.note ?? <span className="sr-only">Add a note to {f.fileName}</span>}
-                    </button>
+                    </TextButton>
                   ) : (
                     f.note
                   )}

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { ChevronRight } from "lucide-react";
-import { Button, capsClass, cn, Field, Input, Notice, Textarea, linkClass } from "@kebo/ui";
+import { Button, capsClass, cn, Field, Input, Notice, Textarea, TextButton } from "@kebo/ui";
 import type { SupplierOption } from "@/lib/types-deals";
 import type { QuickSupplier, QuickSupplierResult } from "@/features/deals/sourcing-actions";
 import { failedWhenRejected, isFailed, type Failed } from "@/lib/failed";
@@ -123,14 +123,14 @@ export function NewSupplierForm({
           <Input id="qs-wechat" value={q.wechat} onChange={(e) => set("wechat", e.target.value)} maxLength={80} />
         </Field>
       </div>
-      <button
+      <TextButton
         type="button"
         aria-expanded={more}
         onClick={() => setMore((m) => !m)}
-        className={cn(linkClass, "flex items-center gap-1.5 self-start text-sm")}
+        className="flex items-center gap-1.5 self-start text-sm"
       >
         <ChevronRight aria-hidden className={cn("size-4 transition-transform", more && "rotate-90")} /> More: address, bank details, notes
-      </button>
+      </TextButton>
       {more && (
         <div className="grid gap-x-4 gap-y-3.5">
           <Field label="Address" htmlFor="qs-address" optional error={err("address")} hint="End it with the city: the supplier list shows and filters by it">
