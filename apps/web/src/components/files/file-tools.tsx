@@ -20,7 +20,7 @@ import { Download, Eye, FileText, Image as ImageIcon, MoreHorizontal } from "luc
 import { ATTACHMENT_KIND_LABEL, ATTACHMENT_KINDS, fileSize, FLOW_STEP_LABEL, type AttachmentKind } from "@kebo/shared";
 import { Button, buttonClass, cn, Field, Input, Select, Notice, linkClass, TextButton } from "@kebo/ui";
 import { Modal } from "@/components/common/dialog";
-import { FloatingMenu, useIsPhone } from "@/components/common/floating";
+import { FloatingMenu, useIsPhone, MenuItem, MenuSeparator } from "@/components/common/floating";
 import type { ActionState } from "@/lib/actions";
 import type { AttachTarget, OrderFile } from "@/lib/types-files";
 import { useFileViewer, type ViewFile } from "@/components/files/viewer";
@@ -167,19 +167,6 @@ export function FileToolsProvider({
 
 /* ---------------------------------------------------------------- the ⋯ menu */
 
-const itemClass =
-  "flex w-full items-center justify-between gap-3 rounded-md px-2.5 py-1.5 text-left text-sm hover:bg-surface-2 focus:bg-surface-2 focus:outline-none";
-
-function MenuItem({ label, hint, onClick, danger }: { label: string; hint?: string; onClick: () => void; danger?: boolean }) {
-  return (
-    <button type="button" role="menuitem" className={cn(itemClass, danger && "text-bad")} onClick={onClick}>
-      <span>{label}</span>
-      {hint && <span className="truncate text-xs text-muted">{hint}</span>}
-    </button>
-  );
-}
-
-const Sep = () => <span role="separator" className="my-1 block h-px bg-line" />;
 
 /** One file's menu: View, Download, Share…, Rename, Say what it is, Attach to…, Replace with a newer one, Delete. */
 export function FileMenu({
@@ -215,34 +202,28 @@ export function FileMenu({
         </div>
       }
     >
-      <MenuItem label="View" onClick={run(() => tools.view(file, set))} />
-      <MenuItem label="Download" onClick={run(() => downloadHref(file.href))} />
-      <MenuItem label="Email…" onClick={run(() => tools.open({ kind: "email", out: [outOfFile(file)], title: `Email ${file.name}` }))} />
-      <MenuItem label="Share…" onClick={run(() => tools.open({ kind: "share", out: [outOfFile(file)], at: anchor }))} />
-      {(file.can.rename || file.can.describe || file.can.attach || file.can.replace) && <Sep />}
-      {file.can.rename && <MenuItem label="Rename" onClick={run(() => tools.open({ kind: "rename", file }))} />}
+      <MenuItem onClick={run(() => tools.view(file, set))}>View</MenuItem>
+      <MenuItem onClick={run(() => downloadHref(file.href))}>Download</MenuItem>
+      <MenuItem onClick={run(() => tools.open({ kind: "email", out: [outOfFile(file)], title: `Email ${file.name}` }))}>Email…</MenuItem>
+      <MenuItem onClick={run(() => tools.open({ kind: "share", out: [outOfFile(file)], at: anchor }))}>Share…</MenuItem>
+      {(file.can.rename || file.can.describe || file.can.attach || file.can.replace) && <MenuSeparator />}
+      {file.can.rename && <MenuItem onClick={run(() => tools.open({ kind: "rename", file }))}>Rename</MenuItem>}
       {file.can.describe && (
-        <MenuItem
-          label="Say what it is"
-          hint={file.note ?? file.kindLabel ?? undefined}
-          onClick={run(() => tools.open({ kind: "describe", file }))}
-        />
+        <MenuItem hint={file.note ?? file.kindLabel ?? undefined} onClick={run(() => tools.open({ kind: "describe", file }))}>
+          Say what it is
+        </MenuItem>
       )}
-      {file.can.attach && <MenuItem label="Attach to…" onClick={run(() => tools.open({ kind: "attach", file }))} />}
+      {file.can.attach && <MenuItem onClick={run(() => tools.open({ kind: "attach", file }))}>Attach to…</MenuItem>}
       {file.can.replace && (
-        <MenuItem
-          label="Replace with a newer one"
-
-          onClick={run(() => tools.open({ kind: "replace", file }))}
-        />
+        <MenuItem onClick={run(() => tools.open({ kind: "replace", file }))}>Replace with a newer one</MenuItem>
       )}
       {file.versions.length > 0 && (
-        <MenuItem label="Versions" hint={String(file.versions.length + 1)} onClick={run(() => tools.view(file, set))} />
+        <MenuItem hint={String(file.versions.length + 1)} onClick={run(() => tools.view(file, set))}>Versions</MenuItem>
       )}
       {file.can.remove && (
         <>
-          <Sep />
-          <MenuItem label="Delete" danger onClick={run(() => tools.open({ kind: "delete", files: [file] }))} />
+          <MenuSeparator />
+          <MenuItem danger onClick={run(() => tools.open({ kind: "delete", files: [file] }))}>Delete</MenuItem>
         </>
       )}
     </FloatingMenu>

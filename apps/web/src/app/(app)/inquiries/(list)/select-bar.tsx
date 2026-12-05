@@ -9,7 +9,7 @@ import { Button, buttonClass, cn, Field, Input } from "@kebo/ui";
 import { toast } from "@kebo/ui/client";
 import { Modal } from "@/components/common/dialog";
 import { useExcelAllowed } from "@/components/common/features";
-import { FloatingMenu } from "@/components/common/floating";
+import { FloatingMenu, MenuItem } from "@/components/common/floating";
 import { ReasonDialog } from "@/components/edits/edits";
 import { SelectBar, useSelection } from "@/components/lists/selection";
 import { manyInquiriesAction, type ManyInquiries } from "@/features/deals/actions";
@@ -77,15 +77,9 @@ export function InquirySelectBar({ rows, people, meId, canAssign, today }: { row
                 {menu && (
                   <FloatingMenu anchor={() => anchor.current} onClose={() => setMenu(false)} label="Responsible person" align="start" width={240}>
                     {[{ id: meId, name: "Me" }, ...people.filter((p) => p.id !== meId), { id: "", name: "Nobody" }].map((p) => (
-                      <button
-                        key={p.id || "none"}
-                        type="button"
-                        role="menuitem"
-                        onClick={() => assignTo(p.id || null, p.id === meId ? (people.find((x) => x.id === meId)?.name ?? "you") : p.name)}
-                        className="flex min-h-9 w-full items-center rounded-md px-2.5 text-left text-sm text-text hover:bg-surface-2 focus-visible:bg-surface-2 focus-visible:outline-none"
-                      >
+                      <MenuItem key={p.id || "none"} onClick={() => assignTo(p.id || null, p.id === meId ? (people.find((x) => x.id === meId)?.name ?? "you") : p.name)}>
                         {p.name}
-                      </button>
+                      </MenuItem>
                     ))}
                   </FloatingMenu>
                 )}
