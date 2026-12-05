@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { requestWords } from "@/lib/requests";
 import type { ReactNode } from "react";
 import { ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, Banknote } from "lucide-react";
-import { buildHref, Card, CardBody, CardHeader, LinkTabs, Table, Td, Th, THead, Tr, Notice, buttonClass } from "@kebo/ui";
+import { buildHref, Card, CardBody, CardHeader, LinkTabs, Table, Td, Th, THead, Tr, Notice, Button } from "@kebo/ui";
 import { date, money, companyToday, numberOnSave } from "@/lib/format";
 import { customerNames, customerPaymentsOf, expenseTargets, moneyAccounts, openOrders, paymentsOn } from "@/features/money/data";
 import { requireUser } from "@/lib/session";
@@ -249,7 +249,7 @@ async function OnOrder({
             ))}
           </AutoSelect>
           <noscript>
-            <button className={buttonClass("secondary", "sm")}>Continue</button>
+            <Button type="submit" variant="secondary" size="sm">Continue</Button>
           </noscript>
         </ChooseForm>
       </CardBody>
@@ -279,7 +279,7 @@ async function OnOrder({
                 ))}
             </AutoSelect>
             <noscript>
-              <button className={buttonClass("secondary", "sm")}>Continue</button>
+              <Button type="submit" variant="secondary" size="sm">Continue</Button>
             </noscript>
           </ChooseForm>
         </CardBody>

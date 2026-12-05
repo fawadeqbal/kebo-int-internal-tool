@@ -1,6 +1,6 @@
 import { headers } from "next/headers";
 import { CONNECT_SUB, connectTarget } from "@kebo/shared";
-import { buttonClass, Field, Input, Scroll } from "@kebo/ui";
+import { Field, Input, Scroll, Button } from "@kebo/ui";
 
 /** The address the record points to: connect.<BASE_DOMAIN> (or a stand-in where companies have no addresses of their own). */
 export const target = () => (process.env.BASE_DOMAIN ? connectTarget(process.env.BASE_DOMAIN) : `${CONNECT_SUB}.your-rfq-desk-address`);
@@ -29,9 +29,9 @@ export function CheckForm({ action, value = "", label = "Check the record" }: { 
           className="font-mono"
         />
       </Field>
-      <button type="submit" className={buttonClass("primary", "md")}>
+      <Button type="submit" variant="primary" size="md">
         {label}
-      </button>
+      </Button>
     </form>
   );
 }

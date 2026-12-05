@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { Button, buttonClass, Input, cn } from "@kebo/ui";
+import { Button, Input, cn } from "@kebo/ui";
 import { ChoiceChips } from "@/components/common/choice-chips";
 import { BottomSheet } from "@/components/common/bottom-sheet";
 
@@ -116,9 +116,9 @@ export function ReasonSheet({
           <Button type="button" variant="secondary" onClick={onClose}>
             Cancel
           </Button>
-          <button type="submit" form={formId} disabled={!value.trim()} className={buttonClass("primary", "md")}>
+          <Button type="submit" form={formId} disabled={!value.trim()} variant="primary" size="md">
             {saveLabel}
-          </button>
+          </Button>
         </>
       }
     >

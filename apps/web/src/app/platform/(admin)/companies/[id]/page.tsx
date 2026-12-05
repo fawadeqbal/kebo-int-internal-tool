@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Download, LogIn } from "lucide-react";
 import { COMPANY_KIND_LABEL } from "@kebo/shared";
-import { buttonClass, PageHeader, SectionList, StatusBadge, toPage, Notice, linkClass } from "@kebo/ui";
+import { buttonClass, PageHeader, SectionList, StatusBadge, toPage, Notice, linkClass, Button } from "@kebo/ui";
 import { todayIn } from "@kebo/utils";
 import { companyDetailOf, companyHistoryOf, planList } from "@/features/platform/data";
 import { loadPlatform, readFlash } from "@/features/platform/admin";
@@ -145,15 +145,16 @@ export default async function CompanyPage({ params, searchParams }: { params: Pr
         primary={
           live && (
             <form action={openCompanyAction.bind(null, id)}>
-              <button
+              <Button
                 type="submit"
-                className={buttonClass("primary", "sm")}
+                variant="primary"
+                size="sm"
                 disabled={off}
                 aria-describedby={off ? "open-reason" : undefined}
                 title={off ? "Switch it on to open it" : "Work inside the company (it is logged)"}
               >
                 <LogIn aria-hidden /> Open company
-              </button>
+              </Button>
             </form>
           )
         }
