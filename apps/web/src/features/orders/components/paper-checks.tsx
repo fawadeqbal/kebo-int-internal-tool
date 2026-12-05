@@ -205,7 +205,14 @@ function RefreshBuyerWindow({
           Documents made from now on print the customer as it is now. Documents already made final keep the buyer they were printed with.
         </p>
         <Field label="Why?" htmlFor={`${id}-reason`} hint="Kept in the order's history.">
-          <Input id={`${id}-reason`} value={reason} maxLength={300} data-autofocus="" onChange={(e) => setReason(e.target.value)} />
+          <Input
+            id={`${id}-reason`}
+            value={reason}
+            maxLength={300}
+            data-autofocus=""
+            aria-describedby={`${id}-reason-hint`}
+            onChange={(e) => setReason(e.target.value)}
+          />
         </Field>
       </form>
     </Modal>

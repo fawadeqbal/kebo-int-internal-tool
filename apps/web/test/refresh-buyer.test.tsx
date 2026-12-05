@@ -37,12 +37,14 @@ function open(onSave = vi.fn(), pending = false) {
 describe("Refresh from customer", () => {
   it("asks why in a named window that says what changed and what happens", () => {
     open();
-    const window = screen.getByRole("dialog", { name: TITLE });
-    expect(window.getAttribute("aria-modal")).toBe("true");
-    expect(window.textContent).toContain("The customer's address, tax no. changed since the order was made.");
-    expect(window.textContent).toContain("Documents already made final keep the buyer they were printed with.");
-    expect(window.textContent).toContain("Kept in the order's history.");
-    expect((screen.getByLabelText("Why?") as HTMLInputElement).maxLength).toBe(300);
+    const box = screen.getByRole("dialog", { name: TITLE });
+    expect(box.getAttribute("aria-modal")).toBe("true");
+    expect(box.textContent).toContain("The customer's address, tax no. changed since the order was made.");
+    expect(box.textContent).toContain("Documents already made final keep the buyer they were printed with.");
+    const reason = screen.getByLabelText("Why?") as HTMLInputElement;
+    expect(reason.maxLength).toBe(300);
+    // The hint under the field is read with it.
+    expect(document.getElementById(reason.getAttribute("aria-describedby")!)?.textContent).toBe("Kept in the order's history.");
   });
 
   it("puts the focus in the reason, and saves only once one is typed", async () => {
@@ -57,7 +59,7 @@ describe("Refresh from customer", () => {
     expect(onSave).toHaveBeenCalledWith("new address");
   });
 
-  it("closes on Escape and on Cancel, gives the focus back, and starts empty again", async () => {
+  it("closes on Escape and on Cancel, and gives the focus back", async () => {
     const { button } = open();
     await vi.waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("Why?")));
     act(() => {
@@ -67,11 +69,28 @@ describe("Refresh from customer", () => {
     await vi.waitFor(() => expect(document.activeElement).toBe(button));
 
     fireEvent.click(button);
-    const reason = screen.getByLabelText("Why?") as HTMLInputElement;
-    expect(reason.value).toBe("");
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     await vi.waitFor(() => expect(document.activeElement).toBe(button));
+  });
+
+  it("asks before a typed reason is thrown away, and opens empty again", async () => {
+    const { button } = open();
+    const reason = screen.getByLabelText("Why?");
+    await vi.waitFor(() => expect(document.activeElement).toBe(reason));
+    fireEvent.keyDown(reason, { key: "n" });
+    fireEvent.change(reason, { target: { value: "new address" } });
+    act(() => {
+      fireEvent.keyDown(screen.getByRole("dialog", { name: TITLE }), { key: "Escape" });
+    });
+    // Still open, with the question over it.
+    expect(screen.getByRole("alertdialog", { name: "Discard your change?" })).toBeTruthy();
+    expect(screen.getByRole("dialog", { name: TITLE, hidden: true })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Discard" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    fireEvent.click(button);
+    expect((screen.getByLabelText("Why?") as HTMLInputElement).value).toBe("");
   });
 
   it("stays open while it saves", () => {
