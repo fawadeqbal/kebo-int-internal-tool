@@ -162,9 +162,9 @@ export function LineTable(props: LineTableProps) {
             {message && !editing && (
               <p role="alert" className="flex items-center justify-between gap-2 rounded-lg border border-bad/30 bg-bad-soft px-3 py-2 text-sm text-bad shadow-pop">
                 {message}
-                <button type="button" onClick={() => setMessage(null)} aria-label="Close" className="text-muted">
-                  <X className="size-4" />
-                </button>
+                <Button size="icon-xs" variant="ghost" onClick={() => setMessage(null)} aria-label="Close">
+                  <X aria-hidden />
+                </Button>
               </p>
             )}
 

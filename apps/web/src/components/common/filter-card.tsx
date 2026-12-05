@@ -244,9 +244,9 @@ function FilterSheet({
         <Grip />
         <div className="flex items-center justify-between border-b border-line py-1 pr-1.5 pl-4">
           <p className="text-lg font-bold text-text">Filters</p>
-          <button type="button" data-sheet-close aria-label="Close" onClick={onClose} className="grid size-11 place-items-center rounded-full text-text-2 hover:bg-surface-2">
-            <X className="size-5" aria-hidden />
-          </button>
+          <Button size="icon" variant="ghost" data-sheet-close aria-label="Close" onClick={onClose} className="rounded-full [&_svg]:size-5">
+            <X aria-hidden />
+          </Button>
         </div>
         <div className="min-h-0 flex-1 scroll-y px-4 pt-1 pb-4">
           {selects.map((f) => {

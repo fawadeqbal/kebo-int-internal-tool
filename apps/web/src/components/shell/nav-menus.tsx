@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { LogOut, Plus, User, X } from "lucide-react";
-import { Avatar, buttonClass, cn, Scrim } from "@kebo/ui";
+import { Avatar, Button, buttonClass, cn, Scrim } from "@kebo/ui";
 import { SegmentedChoice } from "@kebo/ui/client";
 import { logoutAction } from "@/lib/auth-actions";
 import { useFocusTrap } from "@/components/common/dialog";
@@ -250,9 +250,14 @@ export function PhoneMenu({ onClose, children }: { onClose: () => void; children
         }}
         className="outline-none absolute inset-y-0 left-0 flex w-80 max-w-[85vw] animate-slide-in flex-col border-r border-line bg-bg shadow-pop max-md:w-full max-md:max-w-none max-md:border-r-0"
       >
-        <button className="absolute top-3 right-3 grid size-10 place-items-center rounded-full border border-line bg-surface text-text-2 hover:bg-surface-2" onClick={onClose} aria-label="Close menu">
-          <X className="size-[18px]" />
-        </button>
+        <Button
+          size="icon"
+          onClick={onClose}
+          aria-label="Close menu"
+          className="absolute top-3 right-3 rounded-full text-text-2 [&_svg]:size-[18px]"
+        >
+          <X aria-hidden />
+        </Button>
         {children}
       </aside>
     </div>

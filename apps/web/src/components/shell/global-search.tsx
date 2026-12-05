@@ -6,7 +6,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNod
 import { createPortal } from "react-dom";
 import { ArrowLeft, Clock, Loader2, Search, X } from "lucide-react";
 import { SEARCH_KIND_LABEL, type SearchKind, type SearchResult } from "@kebo/shared";
-import { Badge, cn, Kbd, controlClass, controlSizes, EmptyLine, capsClass } from "@kebo/ui";
+import { Badge, Button, cn, Kbd, controlClass, controlSizes, EmptyLine, capsClass } from "@kebo/ui";
 import { useBackGuard, useFocusTrap } from "@/components/common/dialog";
 import { lockScroll } from "@/lib/scroll-lock";
 import { ResultText, kindCount, kindOne, SEARCH_ICON as ICON, searchHref } from "./search-bits";
@@ -351,9 +351,15 @@ function PhoneSearchScreen({ onClose }: { onClose: () => void }) {
           else if (q.length >= 2) go(searchHref(q));
         }}
       >
-        <button type="button" onClick={onClose} aria-label="Close search" className="grid size-11 shrink-0 place-items-center rounded-md text-text">
-          <ArrowLeft className="size-[22px]" aria-hidden />
-        </button>
+        <Button
+          size="icon"
+          variant="ghost"
+          onClick={onClose}
+          aria-label="Close search"
+          className="rounded-md text-text [&_svg]:size-[22px]"
+        >
+          <ArrowLeft aria-hidden />
+        </Button>
         <label htmlFor="phone-search" className="sr-only">
           Search everything
         </label>
