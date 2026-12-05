@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import Link from "next/link";
-import { Check, RefreshCw, X } from "lucide-react";
+import { Check, RefreshCw } from "lucide-react";
 import { orderTabPath, type PaperCheck } from "@kebo/shared";
-import { Button, capsClass, cn, controlClass, controlSizes, Input, linkClass, TextButton } from "@kebo/ui";
+import { Button, capsClass, cn, controlClass, controlSizes, Field, Input, linkClass, TextButton } from "@kebo/ui";
 import {
 } from "@/components/window/doc-window";
+import { Modal } from "@/components/common/dialog";
 import type { HsLine, PaperChecks } from "@/lib/types-papers";
 import { useTime } from "@/lib/time-client";
 
@@ -146,7 +147,11 @@ export function CheckRow({
   );
 }
 
-/** "Refresh from customer": asks why (kept in the order's history) before the buyer is taken again. */
+/**
+ * "Refresh from customer": asks why (kept in the order's history) before the buyer is taken again. A window like
+ * every other (Modal): Escape, ✕, Back or a click beside it closes it (asking first when a reason was typed);
+ * the reason starts empty each time it opens.
+ */
 export function RefreshBuyer({
   open,
   onClose,
@@ -160,63 +165,50 @@ export function RefreshBuyer({
   pending: boolean;
   changes: string[];
 }) {
-  const ref = useRef<HTMLDialogElement>(null);
+  return open ? <RefreshBuyerWindow onClose={onClose} onSave={onSave} pending={pending} changes={changes} /> : null;
+}
+
+function RefreshBuyerWindow({
+  onClose,
+  onSave,
+  pending,
+  changes,
+}: {
+  onClose: () => void;
+  onSave: (reason: string) => void;
+  pending: boolean;
+  changes: string[];
+}) {
   const [reason, setReason] = useState("");
   const id = useId();
-  useEffect(() => {
-    const d = ref.current;
-    if (!d) return;
-    if (open && !d.open) d.showModal();
-    if (!open && d.open) d.close();
-  }, [open]);
   return (
-    <dialog
-      ref={ref}
+    <Modal
+      title="Refresh the buyer from the customer?"
       onClose={onClose}
-      aria-labelledby={`${id}-title`}
-      className="m-auto w-[min(30rem,calc(100vw-2rem))] rounded-2xl border border-line bg-surface p-0 text-text shadow-pop backdrop:bg-black/40"
+      busy={pending}
+      footer={
+        <Button type="submit" form={`${id}-form`} variant="primary" disabled={pending || !reason.trim()}>
+          {pending ? "Saving…" : "Refresh the buyer"}
+        </Button>
+      }
     >
-      {open && (
-        <form
-          className="flex flex-col gap-3 p-5"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (reason.trim()) onSave(reason.trim());
-          }}
-        >
-          <div className="flex items-start justify-between gap-3">
-            <h2 id={`${id}-title`} className="text-base font-semibold">
-              Refresh the buyer from the customer?
-            </h2>
-            <button type="button" onClick={onClose} aria-label="Close" className="rounded-md p-1 text-muted hover:bg-surface-2">
-              <X className="size-4" aria-hidden />
-            </button>
-          </div>
-          <p className="text-sm text-text-2">
-            {changes.length ? `The customer's ${changes.join(", ")} changed since the order was made. ` : ""}
-            Documents made from now on print the customer as it is now. Documents already made final keep the buyer they were printed with.
-          </p>
-          <label htmlFor={`${id}-reason`} className="text-sm font-medium">
-            Why? <span className="font-normal text-muted">Kept in the order&apos;s history.</span>
-          </label>
-          <Input
-            id={`${id}-reason`}
-            value={reason}
-            maxLength={300}
-            autoFocus
-            onChange={(e) => setReason(e.target.value)}
-          />
-          <div className="flex flex-wrap justify-end gap-2">
-            <Button type="button" size="sm" variant="ghost" onClick={onClose}>
-              Cancel
-            </Button>
-            <Button type="submit" size="sm" variant="primary" disabled={pending || !reason.trim()}>
-              {pending ? "Saving…" : "Refresh the buyer"}
-            </Button>
-          </div>
-        </form>
-      )}
-    </dialog>
+      <form
+        id={`${id}-form`}
+        className="flex flex-col gap-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (reason.trim()) onSave(reason.trim());
+        }}
+      >
+        <p className="text-sm text-text-2">
+          {changes.length ? `The customer's ${changes.join(", ")} changed since the order was made. ` : ""}
+          Documents made from now on print the customer as it is now. Documents already made final keep the buyer they were printed with.
+        </p>
+        <Field label="Why?" htmlFor={`${id}-reason`} hint="Kept in the order's history.">
+          <Input id={`${id}-reason`} value={reason} maxLength={300} data-autofocus="" onChange={(e) => setReason(e.target.value)} />
+        </Field>
+      </form>
+    </Modal>
   );
 }
 
