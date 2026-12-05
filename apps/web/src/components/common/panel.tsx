@@ -4,7 +4,7 @@ import { lockScroll } from "@/lib/scroll-lock";
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { buttonClass, cn, RULES, type ButtonSize, type ButtonVariant } from "@kebo/ui";
+import { buttonClass, cn, RULES, type ButtonSize, type ButtonVariant, Button } from "@kebo/ui";
 import { useChanges, watchChanges } from "./changes";
 import { useFormNotice } from "./form-notice";
 import { focusables, ThrowAwayConfirm, useBackGuard, useFocusTrap, useMounted, WINDOW_BOX, WINDOW_LAYER, WindowHead, type LostInfo } from "./dialog";
@@ -41,9 +41,9 @@ export function PanelCloseProvider({ value, children }: { value: (arg?: CloseArg
 export function WindowCancel({ label = "Cancel", onClick, disabled, className }: { label?: string; onClick?: () => void; disabled?: boolean; className?: string }) {
   const close = useClosePanel();
   return (
-    <button type="button" data-window-cancel="" disabled={disabled} onClick={onClick ?? (() => close())} className={buttonClass("secondary", "md", className)}>
+    <Button type="button" data-window-cancel="" disabled={disabled} onClick={onClick ?? (() => close())} variant="secondary" size="md" className={className}>
       {label}
-    </button>
+    </Button>
   );
 }
 

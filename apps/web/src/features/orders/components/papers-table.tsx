@@ -261,16 +261,16 @@ export function PapersTable({
             )}
             {canMake && makeable.length > 0 && (
               <>
-                <button
+                <Button
                   ref={makeRef}
                   type="button"
-                  className={buttonClass("ghost", "xs")}
+                  variant="ghost" size="xs"
                   aria-haspopup="menu"
                   aria-expanded={makeMenu}
                   onClick={() => setMakeMenu((o) => !o)}
                 >
                   <Plus aria-hidden /> Make a document
-                </button>
+                </Button>
                 {makeMenu && (
                   <FloatingMenu anchor={() => makeRef.current} onClose={() => setMakeMenu(false)} label="Make a document" width={260}>
                     {makeable.map((r) => (
@@ -513,17 +513,17 @@ export function PaperMenu({
   return (
     <>
       {busy && <span className="text-xs text-muted">…</span>}
-      <button
+      <Button
         ref={more}
         type="button"
         aria-label={`More for ${r.label}`}
         aria-haspopup="menu"
         aria-expanded={menu}
-        className={buttonClass("ghost", size)}
+        variant="ghost" size={size}
         onClick={() => setMenu((m) => !m)}
       >
         <MoreHorizontal aria-hidden />
-      </button>
+      </Button>
       {menu && (
         <FloatingMenu anchor={() => more.current} onClose={() => setMenu(false)} label={r.label} width={260}>
           {leading}
