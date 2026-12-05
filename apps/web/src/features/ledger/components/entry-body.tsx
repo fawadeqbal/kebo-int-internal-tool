@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { THead, Th, buttonClass, cn, linkClass, capsClass } from "@kebo/ui";
+import { THead, Th, buttonClass, cn, linkClass, capsClass, Table } from "@kebo/ui";
 import { dateTime, money } from "@/lib/format";
 import type { LedgerEntry } from "@/lib/types-ledger";
 import { amount, TypeBadge } from "./ledger-parts";
@@ -98,48 +98,52 @@ export function EntryBody({ e, main, back }: { e: LedgerEntry; main: string; bac
   ];
   return (
     <>
-      <div className="overflow-hidden rounded-lg border border-line">
-        <table className="w-full border-collapse text-sm" aria-label={`Entry ${e.entryNo}: both sides`}>
-          <THead>
-            <tr>
-              <Th scope="col" className="text-left">
-                Account
-              </Th>
-              <Th scope="col" className="text-right">
-                Debit
-              </Th>
-              <Th scope="col" className="text-right">
-                Credit
-              </Th>
-            </tr>
-          </THead>
-          <tbody>
-            {e.rows.map((r) => {
-              const v = (x: string, base: string) =>
-                Number(x) || Number(base) ? (
-                  <>
-                    {single ? amount(Number(x)) : money(x, r.currency)}
-                    {r.currency !== main && Number(base) > 0 && <span className="block text-xs text-muted">{money(base, main)}</span>}
-                  </>
-                ) : null;
-              return (
-                <tr key={r.id} className="border-t border-line">
-                  <td className="px-3 py-2.5">{r.accountLabel}</td>
-                  <td className="px-3 py-2.5 text-right tabular">{v(r.debit, r.debitBase)}</td>
-                  <td className="px-3 py-2.5 text-right tabular">{v(r.credit, r.creditBase)}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-          <tfoot>
-            <tr className="border-t border-line bg-surface-2/40 text-xs text-text-2">
-              <td className="px-3 py-2">In {main}: debits equal credits</td>
-              <td className="px-3 py-2 text-right font-semibold tabular">{amount(Number(e.totals.debit))}</td>
-              <td className="px-3 py-2 text-right font-semibold tabular">{amount(Number(e.totals.credit))}</td>
-            </tr>
-          </tfoot>
-        </table>
-      </div>
+      <Table
+        box="rounded-lg border border-line"
+        className="text-sm"
+        label={`Entry ${e.entryNo}: both sides`}
+        pagePart={false}
+        aria-label={`Entry ${e.entryNo}: both sides`}
+      >
+        <THead>
+          <tr>
+            <Th scope="col" className="text-left">
+              Account
+            </Th>
+            <Th scope="col" className="text-right">
+              Debit
+            </Th>
+            <Th scope="col" className="text-right">
+              Credit
+            </Th>
+          </tr>
+        </THead>
+        <tbody>
+          {e.rows.map((r) => {
+            const v = (x: string, base: string) =>
+              Number(x) || Number(base) ? (
+                <>
+                  {single ? amount(Number(x)) : money(x, r.currency)}
+                  {r.currency !== main && Number(base) > 0 && <span className="block text-xs text-muted">{money(base, main)}</span>}
+                </>
+              ) : null;
+            return (
+              <tr key={r.id} className="border-t border-line">
+                <td className="px-3 py-2.5">{r.accountLabel}</td>
+                <td className="px-3 py-2.5 text-right tabular">{v(r.debit, r.debitBase)}</td>
+                <td className="px-3 py-2.5 text-right tabular">{v(r.credit, r.creditBase)}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+        <tfoot>
+          <tr className="border-t border-line bg-surface-2/40 text-xs text-text-2">
+            <td className="px-3 py-2">In {main}: debits equal credits</td>
+            <td className="px-3 py-2 text-right font-semibold tabular">{amount(Number(e.totals.debit))}</td>
+            <td className="px-3 py-2 text-right font-semibold tabular">{amount(Number(e.totals.credit))}</td>
+          </tr>
+        </tfoot>
+      </Table>
       <dl className="grid grid-cols-[8rem_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-sm">
         {details.map(([k, v]) => (
           <div key={k} className="contents">

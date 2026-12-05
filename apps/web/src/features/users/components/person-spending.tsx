@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { THead, Th, Card, cn, Scroll, EmptyLine, CardHeader, PhoneList, PhoneRow } from "@kebo/ui";
+import { THead, Th, Card, cn, EmptyLine, CardHeader, PhoneList, PhoneRow, Table } from "@kebo/ui";
 import { costKind } from "@/components/money/cost-kinds";
 import { RepayWindow } from "@/components/money/costs-windows";
 import { date, money, dayMonth, num0 as n0 } from "@/lib/format";
@@ -118,51 +118,49 @@ export function PersonSpendingCard({ s, year }: { s: PersonSpending; year: strin
               />
             ))}
           </PhoneList>
-          <Scroll axis="x" size="lg" fade label="Spending, kind by kind" className="border-t border-line max-sm:hidden">
-            <table className="w-full border-collapse text-md">
-              <THead>
-                <tr>
-                  <Th scope="col">
-                    Date
-                  </Th>
-                  <Th scope="col">
-                    What for
-                  </Th>
-                  <Th scope="col">
-                    For
-                  </Th>
-                  <Th scope="col" className="text-right">
-                    Amount {c}
-                  </Th>
-                  <Th scope="col">
-                    Paid
-                  </Th>
+          <Table box="border-t border-line max-sm:hidden" label="Spending, kind by kind">
+            <THead>
+              <tr>
+                <Th scope="col">
+                  Date
+                </Th>
+                <Th scope="col">
+                  What for
+                </Th>
+                <Th scope="col">
+                  For
+                </Th>
+                <Th scope="col" className="text-right">
+                  Amount {c}
+                </Th>
+                <Th scope="col">
+                  Paid
+                </Th>
+              </tr>
+            </THead>
+            <tbody>
+              {s.latest.map((e) => (
+                <tr key={e.id} className="border-t border-line">
+                  <td className="px-4 py-2.5 whitespace-nowrap text-text-2">{dayMonth(e.spentOn)}</td>
+                  <td className="px-3 py-2.5">
+                    {e.description}
+                    <span className="block text-xs text-text-2">{costKind(e.category)}</span>
+                  </td>
+                  <td className="px-3 py-2.5">
+                    <Target e={e} />
+                  </td>
+                  <td className="px-3 py-2.5 text-right whitespace-nowrap tabular">
+                    {n0(e.inMain)}
+                    {e.currency !== c && <span className="block text-xs text-text-2">{money(e.amount, e.currency)}</span>}
+                  </td>
+                  <td className={cn("px-4 py-2.5 text-text-2", e.paid === "own" && "text-warn")}>
+                    {paidWords(e, name)}
+                    {e.recordedOnly && <span className="block text-xs">recorded by them</span>}
+                  </td>
                 </tr>
-              </THead>
-              <tbody>
-                {s.latest.map((e) => (
-                  <tr key={e.id} className="border-t border-line">
-                    <td className="px-4 py-2.5 whitespace-nowrap text-text-2">{dayMonth(e.spentOn)}</td>
-                    <td className="px-3 py-2.5">
-                      {e.description}
-                      <span className="block text-xs text-text-2">{costKind(e.category)}</span>
-                    </td>
-                    <td className="px-3 py-2.5">
-                      <Target e={e} />
-                    </td>
-                    <td className="px-3 py-2.5 text-right whitespace-nowrap tabular">
-                      {n0(e.inMain)}
-                      {e.currency !== c && <span className="block text-xs text-text-2">{money(e.amount, e.currency)}</span>}
-                    </td>
-                    <td className={cn("px-4 py-2.5 text-text-2", e.paid === "own" && "text-warn")}>
-                      {paidWords(e, name)}
-                      {e.recordedOnly && <span className="block text-xs">recorded by them</span>}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </Scroll>
+              ))}
+            </tbody>
+          </Table>
         </>
       )}
     </Card>
